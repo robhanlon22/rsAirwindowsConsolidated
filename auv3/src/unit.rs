@@ -288,7 +288,7 @@ impl Unit {
         reason = "Publish a replacement parameter tree and timing changes"
     )]
     fn changed(&self) {
-        let tree = parameters::tree(&self.ivars().session);
+        let tree = parameters::tree(&self.ivars().session, self);
         // SAFETY: The AU superclass retains the tree. This runs only on control paths.
         unsafe {
             self.setParameterTree(Some(&tree));
@@ -300,7 +300,7 @@ impl Unit {
         unsafe_code,
         reason = "Notify KVO observers after changing the selected processor"
     )]
-    fn timing_changed(&self) {
+    pub(super) fn timing_changed(&self) {
         for key in ["latency", "tailTime"] {
             let key = NSString::from_str(key);
             // SAFETY: The unit is alive through this balanced notification pair.

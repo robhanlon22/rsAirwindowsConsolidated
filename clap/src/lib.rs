@@ -19,7 +19,7 @@ use clack_plugin::{
     prelude::*,
     stream::{InputStream, OutputStream},
 };
-use rs_consolidated::{COUNT, Layout, STATE_SIZE, Session};
+use rs_consolidated::{Layout, STATE_SIZE, Session};
 use rs_consolidated_catalog::{ID, NAME, VENDOR};
 use std::{
     cell::Cell,
@@ -103,9 +103,10 @@ impl DefaultPluginFactory for Consolidated {
             .with_features([features::AUDIO_EFFECT, features::STEREO, features::MONO])
     }
     fn new_shared(_: HostSharedHandle<'_>) -> Result<Shared, PluginError> {
+        let session = rs_consolidated_editor::session();
         Ok(Shared {
-            session: rs_consolidated_editor::session(),
-            edits: Arc::new(edits::Edits::new(COUNT)),
+            edits: Arc::new(edits::Edits::new(session.clone())),
+            session,
             restarting: AtomicBool::new(false),
         })
     }
@@ -143,6 +144,13 @@ impl PluginStateImpl for Main<'_> {
             .ok_or(PluginError::Message("invalid Consolidated state"))?;
         self.restore_size(self.shared.session.size());
         self.refresh();
+        if self.shared.edits.has_open_gesture() {
+            if let Some(params) = self.host.get_extension::<HostParams>() {
+                params.request_flush(&self.host);
+            } else {
+                self.host.request_process();
+            }
+        }
         Ok(())
     }
 }

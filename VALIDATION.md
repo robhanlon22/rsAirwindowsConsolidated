@@ -41,10 +41,10 @@ synthetic buffers and a temporary parent window.
 
 | Format | Additional coverage |
 | --- | --- |
-| CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio |
+| CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio. Separate tests exercise gesture retries across selection and document changes. |
 | VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim, window attachment and sizing |
 | AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
-| AUv3 | All 568 factory parameter trees, retained controls, document recall, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
+| AUv3 | All 568 factory parameter trees, retained controls, document recall, host latency notifications, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
 | LV2 | Lilv discovery of ports, state, X11 and every factory preset. Native host checks for a ConsoleX3 preset, invalid state, crossed channels and the UI. |
 | Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
 

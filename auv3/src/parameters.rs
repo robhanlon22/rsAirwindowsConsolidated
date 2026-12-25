@@ -2,7 +2,7 @@
 //! The audio callback reads Rust state directly and never traverses the tree.
 use airwindows_panel::Edit;
 use block2::RcBlock;
-use objc2::rc::Retained;
+use objc2::rc::{Retained, Weak};
 use objc2_audio_toolbox::{
     AUAudioUnit, AUAudioUnitPreset, AUParameter, AUParameterAutomationEventType as Action,
     AUParameterTree, AudioUnitParameterOptions as Flags, AudioUnitParameterUnit as Unit,
@@ -48,7 +48,7 @@ fn index(parameter: NonNull<AUParameter>) -> usize {
     unsafe_code,
     reason = "Configure the selected effect's AU parameter tree and callbacks"
 )]
-pub(super) fn tree(session: &Session) -> Retained<AUParameterTree> {
+pub(super) fn tree(session: &Session, unit: &super::unit::Unit) -> Retained<AUParameterTree> {
     let selection = session.selection();
     let entry = session.entry();
     let mut children = Vec::with_capacity(COUNT);
@@ -84,9 +84,21 @@ pub(super) fn tree(session: &Session) -> Retained<AUParameterTree> {
     let tree = unsafe {
         AUParameterTree::createTreeWithChildren(&NSArray::from_retained_slice(&children))
     };
+    // A host may retain an old tree beyond the lifetime of its unit. Only a
+    // non-real-time setup control needs to message the unit.
+    let owner = Weak::new(unit);
+    let setup = entry.metadata.setup_parameter();
     let s = session.clone();
     let observe = RcBlock::new(move |param: NonNull<AUParameter>, value: f32| {
-        s.set_for_selection(selection, index(param), value);
+        let i = index(param);
+        let previous = (setup == Some(i)).then(|| s.latency());
+        if s.set_for_selection(selection, i, value)
+            && let Some(before) = previous
+            && before != s.latency()
+            && let Some(unit) = owner.load()
+        {
+            unit.timing_changed();
+        }
     });
     let s = session.clone();
     let provide = RcBlock::new(move |param: NonNull<AUParameter>| s.value(index(param)));
@@ -108,8 +120,8 @@ pub(super) fn tree(session: &Session) -> Retained<AUParameterTree> {
             entry.parse(i, &text).unwrap_or_else(|| s.value(i))
         },
     );
-    // SAFETY: The tree copies each block. Blocks capture shared session handles,
-    // never the tree, controller or AU itself.
+    // SAFETY: The tree copies each block. Blocks retain the shared session,
+    // with only a zeroing weak reference back to the AU.
     unsafe {
         tree.setImplementorValueObserver(RcBlock::as_ptr(&observe));
         tree.setImplementorValueProvider(RcBlock::as_ptr(&provide));

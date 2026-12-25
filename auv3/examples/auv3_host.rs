@@ -2,6 +2,9 @@
 #[cfg(target_os = "macos")]
 #[path = "../../validation/src/input.rs"]
 mod input;
+#[cfg(target_os = "macos")]
+#[path = "auv3_host/latency.rs"]
+mod latency;
 
 #[cfg(target_os = "macos")]
 #[expect(unsafe_code, reason = "Host the AUv3 controller in AppKit")]
@@ -65,6 +68,8 @@ fn main() -> anyhow::Result<()> {
             ensure!(unit.currentPreset().context("preset")?.number() == preset.number());
             Ok(())
         };
+        select("Madoggy")?;
+        latency::check(&unit)?;
         select("ConsoleXPre")?;
         let tree = unit.parameterTree().context("no parameter tree")?;
         let fader = tree
