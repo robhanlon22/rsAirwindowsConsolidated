@@ -17,11 +17,13 @@ crate-type = ["cdylib"]
 vst3.workspace = true
 atomic_refcell.workspace = true
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-vst3-core.workspace = true
 airwindows-dsp.workspace = true
 airwindows-panel.workspace = true
 rs-consolidated-editor.workspace = true
 raw-window-handle.workspace = true
 
 [dev-dependencies]
+airwindows-manual.workspace = true
 allocation-counter.workspace = true

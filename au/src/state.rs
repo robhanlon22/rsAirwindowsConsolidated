@@ -54,7 +54,7 @@ fn decode(dict: &Preset) -> Option<(String, Vec<u8>)> {
     }
     let name = match dict.get(&CFString::from_str("name")) {
         Some(value) => value.downcast_ref::<CFString>()?.to_string(),
-        None => rs_consolidated_catalog::NAME.to_owned(),
+        None => rs_consolidated_product::NAME.to_owned(),
     };
     let props = dict.get(&CFString::from_str("data"))?;
     let data = props.downcast_ref::<CFData>()?;

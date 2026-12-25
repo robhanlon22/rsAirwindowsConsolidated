@@ -5,13 +5,14 @@ Use a full Git clone. The original source is read with `git show` at the
 branch or edits a plug-in folder.
 
 ```sh
-python3 -B validation/registry.py
+cargo test --locked -p rs-consolidated --test registry registry_matches_upstream -- --exact --ignored
 python3 -B validation/original.py
 ```
 
-The first command parses the generated C++ registration calls and compares
-the result with [registry.tsv](../catalog/registry.tsv). Pass `--write` only
-when importing a reviewed registry change.
+The first command runs [the independent extractor](registry.py) against
+the C++ registration calls and compares every row with the registry
+embedded in the pinned `airwindows-manual` crate. It also checks the
+ordering, collections and mono flags.
 
 The second command copies the original base class, six processor pairs,
 the full templated callback body and the cubic gain code into a temporary
@@ -25,7 +26,6 @@ another C++17 compiler.
 The direct Rust tests require neither Git history nor C++ fixtures.
 
 ```sh
-cargo test --locked -p rs-consolidated-catalog
 cargo test --locked -p rs-consolidated
 cargo test --locked -p rs-consolidated-editor
 cargo test --locked -p rs-consolidated-rack
@@ -38,7 +38,8 @@ cargo xtask package
 cargo xtask verify --gui
 ```
 
-The [host](src/main.rs) loads local release binaries by path. It uses
+Add `--debug` to both commands to test the packages in `dist/debug/`.
+The [host](src/main.rs) loads local binaries by path. It uses
 synthetic inputs and opens no audio device. On macOS the Audio Unit is
 registered in that process. Omit `--gui` to skip native windows. The
 CLAP rejection check deliberately supplies a truncated state stream.
@@ -102,8 +103,8 @@ Galactic example. The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-The [processor records](rsAirwindows-provenance.csv) come from the
-[shared processor ledger](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/validation).
+See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/provenance.csv)
+and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/PROVENANCE.md).
 The manual checks each referenced record when it builds. To investigate
 a sound difference, start with the same effect, parameters, sample rate,
 precision, block size and starting history. Compare a direct processor

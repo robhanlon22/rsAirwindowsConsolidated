@@ -7,29 +7,16 @@ mod au;
     reason = "Load the test CLAP library and lend a native window"
 )]
 mod clap;
-#[cfg(target_os = "macos")]
-#[expect(unsafe_code, reason = "Construct an AppKit test window")]
-mod mac;
-#[cfg(target_os = "macos")]
-use mac::Window;
 #[cfg(target_os = "linux")]
 #[expect(
     unsafe_code,
     reason = "Exercise packaged LV2 state and X11 descriptors"
 )]
 mod lv2;
-#[cfg(target_os = "linux")]
-mod x11;
-#[cfg(target_os = "linux")]
-use x11::Window;
-#[cfg(windows)]
-#[expect(unsafe_code, reason = "Construct a Win32 test window")]
-mod win;
-#[cfg(windows)]
-use win::Window;
 #[expect(unsafe_code, reason = "Exercise the VST3 module and COM interfaces")]
 mod vst;
 
+use airwindows_host_kit::Window;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
@@ -37,9 +24,18 @@ mod input;
 mod reference;
 use input::{N, RATES, samples};
 
-fn packages() -> std::io::Result<PathBuf> {
+// The parent must agree with the negotiated size in the host assertions.
+fn parent_window() -> Result<Window> {
+    Window::new(960, 600)
+}
+
+// The right side contains the input/output meters and the reported sample rate.
+#[cfg(target_os = "linux")]
+const REDRAW: (i16, i16, u16, u16) = (490, 0, 469, 600);
+
+fn packages(debug: bool) -> std::io::Result<PathBuf> {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../dist")
+        .join(if debug { "../dist/debug" } else { "../dist" })
         .canonicalize()
 }
 
@@ -77,7 +73,18 @@ fn desktop(root: &Path, gui: bool) -> Result<()> {
 
 fn main() -> Result<()> {
     let gui = std::env::args().skip(1).any(|arg| arg == "--gui");
-    let root = packages()?;
+    let root = packages(std::env::args().skip(1).any(|arg| arg == "--debug"))?;
+    #[cfg(target_os = "macos")]
+    airwindows_host_kit::DesktopBundles {
+        name: "rsAirwindowsConsolidated",
+        identifier: "rsAirwindows.Consolidated",
+        number: env!("CARGO_PKG_VERSION_MAJOR"),
+        au_subtype: "Z3OG",
+        auv3_subtype: "Z3O3",
+        factory: "rsAirwindowsConsolidatedFactory",
+        controller: Some("RSAirwindowsConsolidatedViewController"),
+    }
+    .check(&root)?;
     desktop(&root, gui)?;
     #[cfg(target_os = "macos")]
     au::check(&native(&root, "component"), gui)?;
@@ -94,7 +101,7 @@ fn main() -> Result<()> {
 fn desktop_checks_fit_a_one_mib_thread() -> Result<()> {
     std::thread::Builder::new()
         .stack_size(1024 * 1024)
-        .spawn(|| desktop(&packages()?, false))?
+        .spawn(|| desktop(&packages(false)?, false))?
         .join()
         .expect("validation worker")
 }

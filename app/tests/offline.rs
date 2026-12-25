@@ -1,12 +1,26 @@
 //! Drive the standalone renderer without opening a window or an audio device.
 #![forbid(unsafe_code)]
+use airwindows_manual::entries;
 use anyhow::Result;
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
-use rs_consolidated_catalog::entries;
 use std::{fs, path::Path, process::Command};
 
 fn app() -> Command {
     Command::new(env!("CARGO_BIN_EXE_rsAirwindowsConsolidated"))
+}
+
+#[test]
+fn reports_the_local_release_without_starting_audio() -> Result<()> {
+    let result = app().arg("--version").output()?;
+    assert!(result.status.success());
+    assert_eq!(
+        String::from_utf8(result.stdout)?.trim_end(),
+        format!(
+            "rsAirwindowsConsolidated {}",
+            env!("CARGO_PKG_VERSION_MAJOR")
+        )
+    );
+    Ok(())
 }
 
 fn source(path: &Path) -> Result<()> {

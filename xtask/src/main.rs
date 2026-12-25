@@ -3,8 +3,9 @@
 #[cfg(target_os = "macos")]
 mod macos;
 
+use airwindows_packaging::{copy, notices};
 use anyhow::{Context, Result, bail, ensure};
-use rs_consolidated_catalog::NAME;
+use rs_consolidated_product::{NAME, RELEASE};
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -71,8 +72,10 @@ fn cargo() -> Command {
 
 const USAGE: &str = "cargo xtask check [--format]
 cargo xtask test
+cargo xtask release [--stamp|--publish]
 cargo xtask package [all|app|clap|vst3|au|lv2] [--debug]
-cargo xtask verify [--gui]
+cargo xtask verify [--gui] [--debug]
+cargo xtask archive
 RACK_DIR=/path/to/Rack-SDK cargo xtask package rack
 RACK_DIR=/path/to/Rack-SDK cargo xtask verify rack";
 
@@ -107,20 +110,48 @@ fn main() -> Result<()> {
                 "warnings",
             ]))
         }
-        Some("test") if args.is_empty() => test(root),
+        Some("release") => Ok(airwindows_build::Release::parse(&args)?.run(NAME)?),
+        Some("test") if args.is_empty() => test(),
         Some("package") if args == ["rack"] => rack(root, false),
         Some("verify") if args == ["rack"] => rack(root, true),
         Some("package") => package(root, args),
-        Some("verify") if args.is_empty() || args == ["--gui"] => run(cargo()
-            .args(["run", "--locked", "-p", "rs-consolidated-validation", "--"])
-            .args(args)),
+        Some("archive") if args.is_empty() => {
+            let path = airwindows_packaging::archive::desktop(
+                &root.join("dist"),
+                NAME,
+                RELEASE,
+                cfg!(target_os = "linux"),
+            )?;
+            println!("{}", path.display());
+            Ok(())
+        }
+        Some("verify")
+            if args
+                .iter()
+                .all(|arg| matches!(arg.as_str(), "--debug" | "--gui")) =>
+        {
+            run(cargo()
+                .args(["run", "--locked", "-p", "rs-consolidated-validation", "--"])
+                .args(args))
+        }
         _ => bail!("{USAGE}"),
     }
 }
 
-fn test(_: &Path) -> Result<()> {
+fn test() -> Result<()> {
     if !cfg!(windows) {
-        run(Command::new("python3").args(["-B", "validation/registry.py"]))?;
+        run(cargo().args([
+            "test",
+            "--locked",
+            "-p",
+            "rs-consolidated",
+            "--test",
+            "registry",
+            "registry_matches_upstream",
+            "--",
+            "--exact",
+            "--ignored",
+        ]))?;
         run(Command::new("python3").args(["-B", "validation/original.py"]))?;
     }
     run(cargo().args([
@@ -181,35 +212,13 @@ fn package(root: &Path, args: Vec<String>) -> Result<()> {
     for format in selected {
         let file = target.join(format.binary());
         #[cfg(target_os = "macos")]
-        let artifact = macos::bundle(&file, &dist, format)?;
+        let artifact = macos::DESKTOP.bundle(root, &file, &dist, format.id())?;
         #[cfg(not(target_os = "macos"))]
         let artifact = portable(&file, &dist, format)?;
         println!("{}", artifact.display());
     }
     copy(&root.join("INSTALL.txt"), dist.join("INSTALL.txt"))?;
-    notices(&dist)
-}
-
-fn notices(dest: &Path) -> Result<()> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    for name in ["LICENSE", "THIRD_PARTY.md", "DEPENDENCIES.txt"] {
-        copy(&root.join(name), dest.join(name))?;
-    }
-    Ok(())
-}
-
-fn copy(source: &Path, path: PathBuf) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    ensure!(
-        !path.is_symlink(),
-        "refusing to replace a symlink at {}",
-        path.display()
-    );
-    fs::copy(source, &path)
-        .with_context(|| format!("copying {} to {}", source.display(), path.display()))?;
-    Ok(())
+    Ok(notices(root, &dist)?)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -232,23 +241,9 @@ fn portable(file: &Path, dist: &Path, format: Format) -> Result<PathBuf> {
             run(Command::new(exporter).arg(&bundle))?;
             return Ok(bundle);
         }
-        Format::Vst3 => {
-            let arch = match env::consts::ARCH {
-                "aarch64" if cfg!(windows) => "arm64",
-                "arm64ec" if cfg!(windows) => "arm64ec",
-                "aarch64" => "aarch64",
-                "x86_64" => "x86_64",
-                other => bail!("unsupported VST3 architecture {other}"),
-            };
-            let (system, ext) = if cfg!(windows) {
-                ("win", "vst3")
-            } else {
-                ("linux", "so")
-            };
-            dist.join(format!("{NAME}.vst3/Contents/{arch}-{system}/{NAME}.{ext}"))
-        }
+        Format::Vst3 => dist.join(airwindows_packaging::vst3_path(NAME)?),
     };
-    copy(file, target.clone())?;
+    copy(file, &target)?;
     Ok(target)
 }
 
@@ -278,7 +273,12 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
         .env("RUST_LIB", library)
         .env("COPYFILE_DISABLE", "1");
     if verify {
-        let staging = archive(&dir.join("dist"))?;
+        let manifest = dir.join("dist").join(NAME).join("plugin.json");
+        ensure!(
+            fs::read_to_string(manifest)? == rack_manifest(),
+            "Rack manifest does not match this release"
+        );
+        let staging = rack_archive(&dir.join("dist"))?;
         let path = dist.join(staging.file_name().context("archive name")?);
         ensure!(
             fs::read(&path)? == fs::read(staging)?,
@@ -293,22 +293,33 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
         "-p",
         "rs-consolidated-rack",
     ]))?;
+    // Rack's SDK reads plugin.json in this directory for both the module
+    // metadata and the archive filename. Never rewrite a tracked manifest.
+    let manifest = dir.join("plugin.json");
+    ensure!(!manifest.is_symlink(), "refusing Rack manifest symlink");
+    fs::write(manifest, rack_manifest())?;
     run(make.arg("dist"))?;
-    let packed = archive(&dir.join("dist"))?;
+    let packed = rack_archive(&dir.join("dist"))?;
     let path = dist.join(packed.file_name().context("archive name")?);
-    copy(&packed, path.clone())?;
+    copy(&packed, &path)?;
     println!("{}", path.display());
     Ok(())
 }
 
-fn archive(dir: &Path) -> Result<PathBuf> {
+// Rack 2 reserves the major component for SDK compatibility.
+fn rack_manifest() -> String {
+    include_str!("../../rack/plugin.json.in").replace("@RELEASE@", env!("CARGO_PKG_VERSION_MAJOR"))
+}
+
+fn rack_archive(dir: &Path) -> Result<PathBuf> {
+    let prefix = format!("{NAME}-2.{}.0-", env!("CARGO_PKG_VERSION_MAJOR"));
     let mut paths = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|p| p.path())
         .filter(|p| {
             p.file_name()
                 .and_then(|s| s.to_str())
-                .is_some_and(|s| s.starts_with(NAME) && s.ends_with(".vcvplugin"))
+                .is_some_and(|s| s.starts_with(&prefix) && s.ends_with(".vcvplugin"))
         });
     let archive = paths.next().context("run cargo xtask package rack first")?;
     ensure!(
@@ -317,4 +328,16 @@ fn archive(dir: &Path) -> Result<PathBuf> {
         dir.display()
     );
     Ok(archive)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn rack_keeps_its_sdk_major_and_the_release_number() {
+        let manifest = super::rack_manifest();
+        let release = env!("CARGO_PKG_VERSION_MAJOR");
+        assert!(manifest.contains(&format!(r#""version": "2.{release}.0""#)));
+        assert!(manifest.contains(r#""slug": "rsAirwindowsConsolidated""#));
+        assert!(manifest.contains(r#""slug": "Consolidated""#));
+    }
 }

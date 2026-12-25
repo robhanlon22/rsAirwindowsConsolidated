@@ -16,7 +16,8 @@ path = "src/main.rs"
 
 [dependencies]
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 rs-consolidated-editor.workspace = true
 rtrb = "0.3"

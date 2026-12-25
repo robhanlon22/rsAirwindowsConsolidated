@@ -1,5 +1,5 @@
 use super::{Frame, Module, Routing, SLOTS, routing::Port};
-use rs_consolidated_catalog::{GALACTIC, find};
+use airwindows_manual::{GALACTIC, find};
 
 fn frame() -> Frame {
     Frame {

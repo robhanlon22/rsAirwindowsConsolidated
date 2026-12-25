@@ -17,11 +17,13 @@ crate-type = ["cdylib"]
 cc = "1"
 
 [dev-dependencies]
+airwindows-manual.workspace = true
 allocation-counter.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-au-core.workspace = true
 airwindows-dsp.workspace = true
 airwindows-panel.workspace = true
 rs-consolidated-editor.workspace = true

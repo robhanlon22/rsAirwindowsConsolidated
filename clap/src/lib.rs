@@ -20,7 +20,7 @@ use clack_plugin::{
     stream::{InputStream, OutputStream},
 };
 use rs_consolidated::{Layout, STATE_SIZE, Session};
-use rs_consolidated_catalog::{ID, NAME, VENDOR};
+use rs_consolidated_product::{ID, NAME, VENDOR};
 use std::{
     cell::Cell,
     io::{Read, Write},
@@ -98,7 +98,7 @@ impl DefaultPluginFactory for Consolidated {
     fn get_descriptor() -> PluginDescriptor {
         PluginDescriptor::new(ID, NAME)
             .with_vendor(VENDOR)
-            .with_version(env!("CARGO_PKG_VERSION"))
+            .with_version(env!("CARGO_PKG_VERSION_MAJOR"))
             .with_url(env!("CARGO_PKG_REPOSITORY"))
             .with_features([features::AUDIO_EFFECT, features::STEREO, features::MONO])
     }

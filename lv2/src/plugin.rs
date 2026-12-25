@@ -1,10 +1,10 @@
 //! The LV2 host owns the port buffers. The instance owns its scratch planes.
 use super::{FIRST, LATENCY, PORTS, URI, state};
 use airwindows_dsp::Precision;
+use airwindows_manual::GALACTIC;
 use atomic_refcell::AtomicRefCell;
 use lv2_sys::{LV2_Descriptor, LV2_Feature, LV2_Handle};
 use rs_consolidated::{COUNT, Layout, Parameters, Sample, Session};
-use rs_consolidated_catalog::GALACTIC;
 use std::{
     ffi::{CStr, c_char, c_void},
     panic::{AssertUnwindSafe, catch_unwind},

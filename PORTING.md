@@ -3,7 +3,7 @@
 The host reference is Paul Walker’s
 [airwin2rack at `3117e4a`](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
 The processor and editor reference is
-[rsAirwindows 0.10.1 at `1d22e6e`](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).
+[the pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7).
 The production targets build from the Rust workspace and its locked
 dependencies. The [original comparison](validation/README.md) reads the
 C++ processors from Git only when running that test.
@@ -12,8 +12,8 @@ C++ processors from Git only when running that test.
 
 | Reference | Implementation | Responsibility |
 | --- | --- | --- |
-| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](catalog/registry.tsv), [catalog builder](catalog/build.rs) | Collections, mono flags, original order, names and guides |
-| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](catalog/src/browser.rs) | Filtering, ordering and wrapping within a list |
+| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/build.rs) | Collections, mono flags, original order, names and guides |
+| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
 | [AWConsolidatedProcessor.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.h) | [Controls](engine/src/controls.rs) | Names, menus, text entry, bipolar controls and cubic trims |
 | [AWConsolidatedProcessor.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.cpp) | [Session](engine/src/lib.rs), [rendering](engine/src/render.rs), [automation](engine/src/automation.rs) | Selection, gain staging, channel layout, bypass and sample offsets |
 | [DAW interface](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/doc/manualdaw.md) | [Editor](editor/README.md), [app](app/src/standalone.rs) | GPUI scene, controls, help, user notes and transport |
@@ -28,7 +28,7 @@ a category use their family or a category from the suite manual.
 The airwin2rack menu order stays within its category. Favorites, Console
 desks and the mono filter add other ways to narrow the list.
 
-Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/validation/PROVENANCE.md)
+Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/PROVENANCE.md)
 for the sample-rate calibration, numerical fixes and intentional changes
 to each effect. Consolidated activates the same processor at the negotiated
 clock and preserves the suite’s single and double paths. It adds no
@@ -118,5 +118,13 @@ and platform registration at these boundaries. The macOS AUv2 view uses
 a small Objective-C factory. The [AUv3 app extension](auv3/src/lib.rs)
 uses Rust bindings for AudioToolbox, CoreAudioKit and AppKit.
 Rack requires a C++ module subclass.
+
+The suite supplies the shared CLAP gesture and editor lifecycle,
+VST3 factory, parent handles and interpolation, and Audio Unit stream
+descriptions and callbacks. Consolidated chooses the visible controls,
+which parameters step or ramp, and when a latency change takes effect.
+The [test host](validation/src/main.rs) loads the packaged formats
+and supplies its own queues, audio buffers and expected identities.
+
 [Validation](VALIDATION.md) exercises the built plug-ins independently
 of the direct engine comparisons.

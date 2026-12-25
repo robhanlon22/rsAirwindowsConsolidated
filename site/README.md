@@ -1,60 +1,51 @@
-# rsAirwindowsConsolidated manual
+# Consolidated documentation
 
-The [manual](https://robhanlon22.github.io/rsAirwindowsConsolidated/)
-uses the Astro layout, type, navigation, light and dark themes, effect
-directory, saved list and Pagefind search from the rsAirwindows suite.
-Run these commands from the workspace root with the pinned Rust toolchain,
-Node.js 26 and npm.
+The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
+contains the effect directory, listening notes, setup instructions,
+Rack guide, Console examples and Audio Unit presets. Its
+[site sources](https://github.com/robhanlon22/rsAirwindows/tree/main/site)
+also serve the individual effects and rsMeter. The app, plug-ins and
+Rack module read the same effect descriptions from
+[airwindows-manual](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/)
+offline.
+
+This repository publishes the [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/)
+and the [manual entry point](index.html). The [Rust workflow](../.github/workflows/rust.yml)
+checks the guide redirect, the developer guide’s engine and editor
+links, and the styles and scripts on those Rustdoc pages. Run the same
+check from the repository root with Node.js 26. It uses only built-in
+modules. Open `target/pages/api/rs_consolidated/index.html` to read the
+staged reference.
 
 ```sh
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --all-features --no-deps
-cd site
-npm ci --ignore-scripts
-npm run build
-npm run preview
+node site/scripts/finish.mjs
 ```
 
-Open `/rsAirwindowsConsolidated/` on the preview server. For a quick
-layout change use `npm run dev`. A full build adds the Pagefind index,
-Rust API and license files and checks the generated links.
+## Update examples
 
-## How the directory is built
-
-- [catalog.mjs](scripts/catalog.mjs) runs the workspace’s
-  [Rust exporter](../catalog/src/bin/export_catalog.rs). Host order,
-  display units, choices, defaults and latency come from the same
-  metadata as the DAW plug-ins.
-- The [editorial data](src/data) and [processor ledger](../validation/rsAirwindows-provenance.csv)
-  follow the rsAirwindows revision in [Cargo.toml](../Cargo.toml). Keep
-  the listening notes, signal paths, differences, original article links
-  and AU starts in sync with that checkout. The native editor embeds the
-  same summaries, guides and signal paths.
-- [Get started](src/pages/start.astro) covers installation, the standalone
-  player, browser, favorites, notes and Console8 routing. The Rack page
-  uses [the module guide](../rack/README.md). The changelog reads the
-  root [CHANGELOG.md](../CHANGELOG.md).
-- [finish.mjs](scripts/finish.mjs) checks effect names and pages,
-  comparisons, source links, commands, AUv2 and AUv3 presets and desk images.
-  It also checks local links and anchors in the generated pages.
-
-## Refresh screenshots and presets
-
-On macOS with a Metal display, run from the repository root.
+Render the editor previews on a Mac with a Metal display.
 
 ```sh
 cargo test --locked -p rs-consolidated-editor previews -- --ignored
+```
+
+Inspect Galactic and all 13 Console desks in `target/previews/` at normal
+size. Check label spacing, meter scales, search, menus and the guide.
+Submit changed images to the suite’s
+[screenshot directory](https://github.com/robhanlon22/rsAirwindows/tree/main/site/public/consolidated/screens).
+
+The [preset generator](../engine/examples/au_starts.rs) creates
+Consolidated sessions from eight sets of normalized controls. It writes
+one AUv2 and one AUv3 file per effect under `target/presets/`.
+With `--check` it compares the generated sessions against the
+[downloads](https://github.com/robhanlon22/rsAirwindows/tree/main/site/public/consolidated/presets)
+embedded in the pinned manual for tests.
+
+```sh
 cargo run --locked -p rs-consolidated --example au_starts -- --check
 ```
 
-Inspect `target/previews/` at normal size. Check label spacing, meter
-scales, search, menus and the guide. Copy Galactic and the 13 Console
-images to [public/screens](public/screens) when the display changes.
-The AU presets in [public/presets](public/presets) use Consolidated’s
-component ID and state. Omit `--check` to regenerate after reviewing
-an intentional change.
-
-Check the built directory on desktop and phone widths, including a
-320-pixel viewport. Try the keyboard menu, search in notes, a saved
-effect, clipboard commands, both themes and a preset download. The
-[workflow](../.github/workflows/rust.yml) publishes `site/dist/` through
-GitHub Pages after Linux checks pass on a push to main.
+Omit `--check` to generate new files after an intentional change.
+Verify the downloads in both [Audio Unit hosts](../validation/README.md)
+and update the [changelog](../CHANGELOG.md).

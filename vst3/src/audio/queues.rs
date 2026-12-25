@@ -1,47 +1,49 @@
-//! Use the suite's interpolation rules for VST3. One lookahead point per
-//! parameter resolves repeated offsets before starting a ramp.
+//! Map Consolidated's fixed slots onto the suite's VST3 automation tracks.
 use crate::component::{from_kernel, to_kernel};
 use airwindows_dsp::Metadata;
+use airwindows_vst3_core::automation::{Mode, Parameters, Track};
 use rs_consolidated::{BYPASS, Block, COUNT, MONO, Session};
 use vst3::{
     ComRef,
-    Steinberg::{
-        Vst::{IParamValueQueueTrait, IParameterChanges, IParameterChangesTrait},
-        kResultOk,
-    },
+    Steinberg::Vst::{IParameterChanges, IParameterChangesTrait},
 };
-
-/// Cache a future automation point by value. Never retain a host queue.
-#[derive(Clone, Copy)]
-enum Cursor {
-    Start,
-    Pending {
-        id: u32,
-        points: i32,
-        index: i32,
-        offset: usize,
-        value: f64,
-        // Previous point offset + 1, including zero for the implicit point.
-        origin: usize,
-        start: f64,
-        continuous: bool,
-        lookahead: Option<(usize, f64)>,
-    },
-    Done,
-}
-
-type Track = (Cursor, Option<(u32, f64)>);
 
 struct Source {
     desc: &'static Metadata,
     values: [f64; COUNT],
 }
+
+impl Source {
+    fn new(desc: &'static Metadata, value: impl Fn(usize) -> f32) -> Self {
+        Self {
+            desc,
+            values: std::array::from_fn(|i| from_kernel(desc, i, f64::from(value(i)))),
+        }
+    }
+}
+
+impl Parameters for Source {
+    fn mode(&self, id: u32) -> Option<Mode> {
+        let i = id as usize;
+        if i >= COUNT {
+            None
+        } else if self.desc.setup_parameter() == Some(i) {
+            // A latency setting applies to the entire callback, even for a menu.
+            Some(Mode::Setup)
+        } else if matches!(i, BYPASS | MONO) || self.desc.menu_steps(i) != 0 {
+            Some(Mode::Discrete)
+        } else {
+            Some(Mode::Continuous)
+        }
+    }
+
+    fn normalized(&self, id: u32) -> f64 {
+        self.values[id as usize]
+    }
+}
+
 pub(super) fn flush(session: &Session, changes: Option<ComRef<'_, IParameterChanges>>) {
-    let desc = session.entry().metadata;
-    let source = Source {
-        desc,
-        values: std::array::from_fn(|i| from_kernel(desc, i, f64::from(session.value(i)))),
-    };
+    let source = Source::new(session.entry().metadata, |i| session.value(i));
     for (_, i, v) in points(source, changes, 0) {
         session.set(i, v);
     }
@@ -52,11 +54,7 @@ pub(super) fn events<'a>(
     changes: Option<ComRef<'a, IParameterChanges>>,
     frames: usize,
 ) -> impl Iterator<Item = (usize, usize, f32)> + 'a {
-    let desc = block.entry().metadata;
-    let source = Source {
-        desc,
-        values: std::array::from_fn(|i| from_kernel(desc, i, f64::from(block.value(i)))),
-    };
+    let source = Source::new(block.entry().metadata, |i| block.value(i));
     points(source, changes, frames)
 }
 
@@ -73,7 +71,7 @@ fn points<'a>(
         // SAFETY: A non-null host list remains live for this process call.
         unsafe { p.getParameterCount() }.clamp(0, COUNT as i32) as usize
     });
-    let mut tracks = [(Cursor::Start, None); COUNT];
+    let mut tracks = [Track::START; COUNT];
     let mut at = 0;
     let mut index = 0;
     let mut next = frames;
@@ -90,165 +88,33 @@ fn points<'a>(
             let i = index;
             index += 1;
             let track = &mut tracks[i];
-            *track = read_queue(
-                &source,
-                track.0,
-                at,
-                frames,
-                || {
-                    // SAFETY: i is within the reported queue count.
-                    unsafe { ComRef::from_raw(changes?.getParameterData(i as i32)) }
-                },
-                |q| {
-                    // SAFETY: The host queue was borrowed for this call.
-                    unsafe { (q.getParameterId(), q.getPointCount()) }
-                },
-                |q, k| {
-                    let mut offset = 0;
-                    let mut value = 0.;
-                    // SAFETY: k is in the queue's point range, with valid output slots.
-                    let status = unsafe { q.getPoint(k, &raw mut offset, &raw mut value) };
-                    (status == kResultOk).then_some((offset, value))
-                },
-            );
-            if let Cursor::Pending {
-                offset,
-                start,
-                value,
-                continuous,
-                ..
-            } = track.0
-            {
-                next = next.min(if continuous && start != value {
-                    at + 1
-                } else {
-                    offset
-                });
+            track.advance(&source, at, frames, || {
+                // SAFETY: i is within the reported queue count. The host
+                // keeps the queue alive through this process call.
+                unsafe { ComRef::from_raw(changes?.getParameterData(i as i32)) }
+            });
+            if let Some(boundary) = track.next_boundary(at) {
+                next = next.min(boundary);
             }
-            if let Some((id, value)) = track.1 {
-                return Some((
-                    at,
-                    id as usize,
-                    to_kernel(source.desc, id as usize, value) as f32,
-                ));
+            if let Some((id, value)) = track.update() {
+                let index = id as usize;
+                return Some((at, index, to_kernel(source.desc, index, value) as f32));
             }
         }
     })
 }
-fn interpolate(cursor: Cursor, at: usize) -> Track {
-    let Cursor::Pending {
-        id,
-        start,
-        origin,
-        value,
-        offset,
-        continuous: true,
-        ..
-    } = cursor
-    else {
-        return (cursor, None);
-    };
-    let fraction = (at + 1 - origin) as f64 / (offset + 1 - origin) as f64;
-    (cursor, Some((id, start + (value - start) * fraction)))
-}
 
-// Consume every point at most once. Keep one extra continuous endpoint
-// to resolve duplicate offsets *before* interpolating toward the winner.
-// Discrete queues use sample-and-hold, including bypass. A setup change
-// applies to the entire callback, even when sent as a last-sample point.
-fn read_queue<Q>(
-    state: &Source,
-    cursor: Cursor,
-    at: usize,
-    n: usize,
-    borrow: impl FnOnce() -> Option<Q>,
-    metadata: impl FnOnce(&Q) -> (u32, i32),
-    mut point: impl FnMut(&Q, i32) -> Option<(i32, f64)>,
-) -> Track {
-    let (queue, id, points, first, mut current, mut future) = match cursor {
-        Cursor::Start => {
-            let Some(queue) = borrow() else {
-                return (Cursor::Done, None);
-            };
-            let (id, points) = metadata(&queue);
-            if id as usize >= COUNT {
-                return (Cursor::Done, None);
-            }
-            (Some(queue), id, points, 0, None, None)
-        }
-        Cursor::Pending { offset, .. } if at < offset => return interpolate(cursor, at),
-        Cursor::Pending {
-            id,
-            points,
-            index,
-            offset,
-            value,
-            lookahead,
-            ..
-        } => {
-            if index + 1 == points && lookahead.is_none() {
-                return (Cursor::Done, Some((id, value)));
-            }
-            (
-                borrow(),
-                id,
-                points,
-                index + 1,
-                Some((offset, value)),
-                lookahead,
-            )
-        }
-        Cursor::Done => return (Cursor::Done, None),
-    };
-    let setup = state.desc.setup_parameter() == Some(id as usize);
-    let continuous =
-        !matches!(id as usize, BYPASS | MONO) && state.desc.menu_steps(id as usize) == 0;
-    let mut last = first - 1;
-    let mut lookahead = None;
-    if let Some(queue) = queue {
-        for index in first..points {
-            last = index;
-            let Some((offset, value)) = point(&queue, index) else {
-                continue;
-            };
-            let offset = offset as usize;
-            if !value.is_finite() || (n > 0 && offset >= n) {
-                continue;
-            }
-            let value = value.clamp(0., 1.);
-            if setup || n == 0 || offset <= at {
-                current = Some((offset, value));
-            } else if future.is_some_and(|(end, _)| offset > end) {
-                lookahead = Some((offset, value));
-                break;
-            } else {
-                future = Some((offset, value));
-                if !continuous {
-                    break;
-                }
-            }
-        }
-    }
-    let update = current.map(|(_, value)| (id, value));
-    let Some((offset, value)) = future else {
-        return (Cursor::Done, update);
-    };
-    let (origin, start) =
-        current.map_or_else(|| (0, state.values[id as usize]), |(i, v)| (i + 1, v));
-    let next = Cursor::Pending {
-        id,
-        points,
-        index: last,
-        offset,
-        value,
-        start,
-        origin,
-        continuous,
-        lookahead,
-    };
-    if current.is_none() {
-        interpolate(next, at)
-    } else {
-        (next, update)
-    }
+#[test]
+fn latency_takes_precedence_over_menu_automation() {
+    let entry = airwindows_manual::find("Madoggy").expect("Madoggy");
+    let session = Session::new(entry);
+    let source = Source::new(entry.metadata, |i| session.value(i));
+    assert_eq!(source.mode(2), Some(Mode::Setup));
+    assert_eq!(source.normalized(2), 2. / 3.);
+    assert_eq!(source.mode(3), Some(Mode::Discrete));
+    assert_eq!(source.mode(BYPASS as u32), Some(Mode::Discrete));
+    assert_eq!(source.mode(MONO as u32), Some(Mode::Discrete));
+    assert_eq!(source.mode(0), Some(Mode::Continuous));
+    assert_eq!(source.mode(COUNT as u32), None);
+    assert_eq!(source.mode(u32::MAX), None);
 }

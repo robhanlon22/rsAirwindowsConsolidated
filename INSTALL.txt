@@ -1,4 +1,5 @@
-rsAirwindowsConsolidated 0.1.0
+rsAirwindowsConsolidated 0
+==========================
 
 Chris Johnson created Airwindows. Support his work at
 https://www.patreon.com/airwindows
@@ -38,7 +39,7 @@ instance access can select effects from the factory preset list.
 
 VCV Rack 2 uses a separate .vcvplugin archive. The Rack guide covers
 installation, patching, CV and polyphony.
-https://robhanlon22.github.io/rsAirwindowsConsolidated/rack/
+https://robhanlon22.github.io/rsAirwindows/consolidated/rack/
 
 Reopen the host and look for rsAirwindowsConsolidated under rsAirwindows.
 Rescan if needed. Select an effect inside the plug-in. Choose All effects
@@ -47,5 +48,5 @@ can live alongside the original Consolidated and the individual effects.
 To remove a build, remove only the matching file or bundle.
 Keep LICENSE, THIRD_PARTY.md and DEPENDENCIES.txt with distributions.
 
-Manual   https://robhanlon22.github.io/rsAirwindowsConsolidated/
+Manual   https://robhanlon22.github.io/rsAirwindows/consolidated/
 Source   https://github.com/robhanlon22/rsAirwindowsConsolidated

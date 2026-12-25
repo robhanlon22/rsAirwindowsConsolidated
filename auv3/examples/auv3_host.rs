@@ -26,13 +26,13 @@ fn main() -> anyhow::Result<()> {
     let desc = AudioComponentDescription {
         componentType: u32::from_be_bytes(*b"aufx"),
         componentSubType: u32::from_be_bytes(
-            *rs_consolidated_catalog::AUV3_SUBTYPE
+            *rs_consolidated_product::AUV3_SUBTYPE
                 .as_bytes()
                 .as_array()
                 .context("subtype")?,
         ),
         componentManufacturer: u32::from_be_bytes(
-            *rs_consolidated_catalog::AU_MANUFACTURER
+            *rs_consolidated_product::AU_MANUFACTURER
                 .as_bytes()
                 .as_array()
                 .context("manufacturer")?,
@@ -59,9 +59,9 @@ fn main() -> anyhow::Result<()> {
     // while querying it and setting the preset through the public API.
     unsafe {
         let factory = unit.factoryPresets().context("missing presets")?;
-        ensure!(factory.count() == rs_consolidated_catalog::entries().len());
+        ensure!(factory.count() == airwindows_manual::entries().len());
         let select = |name: &str| -> anyhow::Result<()> {
-            let entry = rs_consolidated_catalog::find(name).context("effect")?;
+            let entry = airwindows_manual::find(name).context("effect")?;
             let preset = factory.objectAtIndex(entry.index());
             ensure!(preset.name().to_string() == name);
             unit.setCurrentPreset(Some(&preset));
@@ -118,7 +118,7 @@ fn main() -> anyhow::Result<()> {
         unit.setFullState(Some(&malformed));
         ensure!(unit.fullState().context("state after malformed load")? == saved);
         let mut ids = std::collections::BTreeSet::new();
-        for entry in rs_consolidated_catalog::entries() {
+        for entry in airwindows_manual::entries() {
             use rs_consolidated::Parameters;
             select(entry.metadata.name)?;
             let preset = unit.currentPreset().context("preset number")?;
@@ -406,16 +406,11 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
     use objc2_foundation::{
         NSData, NSDictionary, NSPropertyListReadOptions, NSPropertyListSerialization, NSString,
     };
-    let files =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../site/public/presets/auv3");
-    let mut count = 0;
+    let presets = airwindows_manual::CONSOLIDATED_PRESETS;
+    ensure!(presets.len() == 8);
     let data_key = NSString::from_str("data");
-    for file in std::fs::read_dir(files)? {
-        let path = file?.path();
-        if path.extension().is_none_or(|ext| ext != "aupreset") {
-            continue;
-        }
-        let data = NSData::with_bytes(&std::fs::read(&path)?);
+    for &(name, _, bytes) in presets {
+        let data = NSData::with_bytes(bytes);
         // SAFETY: Foundation borrows data for this parse. We do not ask for a format result.
         let plist = unsafe {
             NSPropertyListSerialization::propertyListWithData_options_format_error(
@@ -424,7 +419,7 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
                 std::ptr::null_mut(),
             )
         }
-        .map_err(|e| anyhow::anyhow!("preset {path:?} {e:?}"))?;
+        .map_err(|e| anyhow::anyhow!("preset {name} {e:?}"))?;
         let dict = plist
             .downcast::<NSDictionary>()
             .ok()
@@ -435,10 +430,7 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
             let dict: &NSDictionary<NSString, AnyObject> = dict.cast_unchecked();
             unit.setFullState(Some(dict));
             let current = unit.currentPreset().context("loaded preset")?.name();
-            ensure!(
-                path.file_name().and_then(|x| x.to_str())
-                    == Some(&*format!("rs{current}-AUv3.aupreset"))
-            );
+            ensure!(current.to_string() == name);
             let loaded = unit.fullState().context("loaded state")?;
             let data = |d: &NSDictionary<NSString, AnyObject>| {
                 d.objectForKey(&data_key)?.downcast::<NSData>().ok()
@@ -448,9 +440,7 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
                     == data(dict).context("expected payload")?
             );
         }
-        count += 1;
     }
-    ensure!(count == 8);
     Ok(())
 }
 

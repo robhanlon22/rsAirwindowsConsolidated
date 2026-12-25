@@ -205,7 +205,7 @@ impl Editor {
         status: Option<Status>,
     ) -> Result<Self> {
         let settings = WindowSettings::new()
-            .with_title(rs_consolidated_catalog::NAME)
+            .with_title(rs_consolidated_product::NAME)
             .with_size(native(session.size()))
             .with_min_size(native(EditorSize::MIN))
             .with_max_size(native(EditorSize::MAX));

@@ -3,7 +3,7 @@
 use objc2::{rc::Retained, runtime::AnyObject};
 use objc2_foundation::{NSData, NSDictionary, NSNumber, NSString};
 use rs_consolidated::{STATE_SIZE, Session};
-use rs_consolidated_catalog::{AU_MANUFACTURER, AUV3_SUBTYPE};
+use rs_consolidated_product::{AU_MANUFACTURER, AUV3_SUBTYPE};
 
 type Dictionary = NSDictionary<NSString, AnyObject>;
 

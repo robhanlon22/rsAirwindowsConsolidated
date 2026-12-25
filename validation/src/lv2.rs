@@ -1,5 +1,6 @@
 //! Exercise the Linux release module through the public LV2 C interfaces.
-use crate::{N, RATES, Window, samples};
+use crate::{N, RATES, samples};
+use airwindows_manual::{GALACTIC, find};
 use anyhow::{Context, Result, ensure};
 use libloading::Library;
 use lv2_sys::{
@@ -9,7 +10,6 @@ use lv2_sys::{
     LV2UI_Descriptor, LV2UI_Idle_Interface, LV2UI_Resize,
 };
 use rs_consolidated::{COUNT, EditorSize, Layout, Parameters, STATE_SIZE, Session};
-use rs_consolidated_catalog::{GALACTIC, find};
 use std::{
     ffi::{CStr, c_char, c_void},
     path::Path,
@@ -223,7 +223,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
 unsafe extern "C" fn write(_: *mut c_void, _: u32, _: u32, _: u32, _: *const c_void) {}
 
 fn view(library: &Library, instance: LV2_Handle) -> Result<()> {
-    let parent = Window::new()?;
+    let parent = crate::parent_window()?;
     let xid = LV2_Feature {
         URI: LV2_UI__parent.as_ptr().cast(),
         data: parent.ptr(),

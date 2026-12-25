@@ -1,6 +1,6 @@
 # The Consolidated engine
 
-Use [rs-consolidated-catalog](../catalog/src/lib.rs) to browse without
+Use [airwindows-manual](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/) to browse without
 instantiating any effects. A [Session](src/lib.rs) owns the selection,
 normalized controls, meter feed and editor size. Each instance processes
 one effect at a time.
@@ -8,7 +8,7 @@ one effect at a time.
 ```rust
 use airwindows_dsp::Precision;
 use rs_consolidated::{Layout, Parameters, Session};
-use rs_consolidated_catalog::find;
+use airwindows_manual::find;
 
 let gain = find("PurestGain").expect("catalog entry");
 let session = Session::new(gain);

@@ -1,5 +1,7 @@
 //! Exercise the AU render callback, including loaned buffers and failed pulls.
 use super::*;
+use airwindows_au_core::Handler;
+use objc2_core_audio_types::AudioTimeStampFlags;
 use std::{cell::Cell, ffi::c_void};
 
 const N: u32 = 1882;
@@ -43,7 +45,7 @@ fn exercise(test: impl FnOnce(&Plugin, &SourceState)) {
     let source = SourceState::default();
     let unit = Plugin::new();
     unit.session
-        .select(rs_consolidated_catalog::find("PurestGain").expect("PurestGain"));
+        .select(airwindows_manual::find("PurestGain").expect("PurestGain"));
     unit.session.set(rs_consolidated::BYPASS, 1.);
     unit.setup
         .borrow_mut()
@@ -165,7 +167,7 @@ fn reusing_the_opposite_loan_preserves_both_cached_channels() {
 fn mono_double_process_honors_scheduled_output_and_resets_without_allocating() {
     let unit = Plugin::new();
     unit.session
-        .select(rs_consolidated_catalog::find("PurestGain").unwrap());
+        .select(airwindows_manual::find("PurestGain").unwrap());
     for f in &mut unit.setup.borrow_mut().formats {
         f.channels = 1;
         f.precision = Precision::Double;

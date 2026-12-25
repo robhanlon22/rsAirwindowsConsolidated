@@ -1,5 +1,11 @@
 # Changelog
 
+## Numbered releases
+
+- Browse Consolidated, the individual effects and rsMeter in the [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/). The editor and Rack read the same effect descriptions, listening notes and Airwindopedia articles offline.
+- Use the suite’s VST3 factory, CLAP editor and gesture handling, and AUv2 buffer and callback code. Consolidated keeps its own sessions, automation slots and audio tests.
+- Build each [release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases) from `rsAirwindowsConsolidated-N.tar.gz`. The app and plug-ins display the release number. Desktop and Rack packages are available from manual GitHub Actions runs.
+
 ## 0.1.0
 
 First Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f), using the 568 processors in [rsAirwindows 0.10.1](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).

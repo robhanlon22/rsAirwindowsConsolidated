@@ -1,9 +1,10 @@
 //! Repackage the eight Airwindows AU starts as full Consolidated sessions.
-//! Values are the normalized f32 payloads from rsAirwindows 0.10.1.
+//! Generate fixtures from normalized controls independently of the suite downloads.
 #![forbid(unsafe_code)]
+use airwindows_manual::{CONSOLIDATED_PRESETS, find};
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use rs_consolidated::Session;
-use rs_consolidated_catalog::{AU_MANUFACTURER, AU_SUBTYPE, AUV3_SUBTYPE, find};
+use rs_consolidated_product::{AU_MANUFACTURER, AU_SUBTYPE, AUV3_SUBTYPE};
 use std::{fs, io, path::Path};
 
 const DUB: &[f32] = &[0.9, 0.665, 0.74, 1., 0.95, 0.745, 0.2, 0.2, 0.5, 1.];
@@ -23,7 +24,10 @@ fn fourcc(s: &str) -> u32 {
 }
 fn main() -> io::Result<()> {
     let check = std::env::args_os().any(|s| s == "--check");
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../site/public/presets");
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/presets");
+    if check {
+        assert_eq!(CONSOLIDATED_PRESETS.len(), STARTS.len());
+    }
     if !check {
         fs::create_dir_all(directory.join("auv3"))?;
     }
@@ -67,11 +71,13 @@ fn main() -> io::Result<()> {
                 fourcc("aufx")
             );
             if check {
-                assert_eq!(
-                    fs::read_to_string(path)?.replace("\r\n", "\n"),
-                    xml,
-                    "{name}"
-                );
+                let &(_, v2, v3) = CONSOLIDATED_PRESETS
+                    .iter()
+                    .find(|(key, _, _)| *key == name)
+                    .expect("missing Consolidated download");
+                let published = if subtype == AU_SUBTYPE { v2 } else { v3 };
+                let text = std::str::from_utf8(published).expect("UTF-8 plist");
+                assert_eq!(text.replace("\r\n", "\n"), xml, "{name} {subtype}");
             } else {
                 fs::write(path, xml)?;
             }

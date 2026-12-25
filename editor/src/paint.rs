@@ -5,8 +5,8 @@ use super::{
 };
 use airwindows_editor::{Canvas, Rect, Type};
 use airwindows_gpui::gpui::{PlatformAtlas, Scene};
+use airwindows_manual::{Direction, Order};
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, Parameters};
-use rs_consolidated_catalog::{Direction, Order};
 
 const SURFACE: u32 = 0x1b1f21;
 const SIDEBAR: u32 = 0x15191b;
@@ -747,6 +747,14 @@ impl View {
         let delay = format!("{} samples", self.session.latency());
         right(c, &rate, w - 161., y, 13., false, SOFT);
         right(c, &delay, w - 68., y, 13., false, SOFT);
-        right(c, env!("CARGO_PKG_VERSION"), w - 16., y, 12., false, QUIET);
+        right(
+            c,
+            env!("CARGO_PKG_VERSION_MAJOR"),
+            w - 16.,
+            y,
+            12.,
+            false,
+            QUIET,
+        );
     }
 }

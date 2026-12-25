@@ -28,7 +28,7 @@ JUCE buffer and bus interfaces.
 The full catalog comparison uses the Rust suite as its reference. It
 checks selection and rendering through Consolidated. For per-effect
 comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/VALIDATION.md).
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/VALIDATION.md).
 Repeated tests of a short factory block cannot cover every parameter,
 long feedback history or interaction between effects and host automation.
 
@@ -41,10 +41,16 @@ test buffers on the heap before processing. It uses synthetic inputs
 and a temporary parent window. CI also runs the CLAP and VST3 checks
 without windows on a thread with a 1 MiB stack.
 
+On macOS the host reads the five packaged property lists with `plutil`.
+It compares bundle identifiers and version fields with the expected
+release, checks the Audio Unit subtypes and factories, and verifies the
+AUv3 principal class. The host gets these expectations independently of
+the packager.
+
 | Format | Additional coverage |
 | --- | --- |
 | CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio. Separate tests exercise gesture retries across selection and document changes. |
-| VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim, window attachment and sizing |
+| VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim with repeated endpoints, invalid queue entries, window attachment and sizing |
 | AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
 | AUv3 | All 568 factory parameter trees, retained controls, document recall, host latency notifications, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
 | LV2 | Lilv discovery of ports, state, X11 and every factory preset. Native host checks for a ConsoleX3 preset, invalid state, crossed channels and the UI. |
@@ -78,7 +84,7 @@ It does not test Rack’s own window, scrolling or cable gestures.
 ran 44 checks on the macOS CLAP bundle. It passed 35, skipped eight and
 reported one failure with no warnings. The varying-rate check expects
 activation at 8 kHz. Consolidated rejects this unsupported clock, as
-do the [individual CLAP effects](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/clap/src/audio.rs).
+do the [individual CLAP effects](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/clap/src/audio.rs).
 The supported range is 44.1–192 kHz, including fractional rates.
 Run the complete validator to see that boundary.
 
@@ -106,7 +112,7 @@ optional Metal test draws actual scenes at the default size. Inspect
 the standard editor, menus, guide and each desk before copying images
 to the [manual](site/README.md).
 
-The manual build checks all 568 pages, source revisions, comparison
+The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/) build checks all 568 pages, source revisions, comparison
 records, signal paths, presets, Open in the app commands, desk images
 and internal links. The browser checks cover 320, 390, 768, 1024 and
 1440 pixel widths, light and dark themes, search, collections, saved

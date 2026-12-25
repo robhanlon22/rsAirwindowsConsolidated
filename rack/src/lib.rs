@@ -15,11 +15,11 @@ use airwindows_dsp::{
     Effect,
     presets::{ActivePreset, PresetSlots, PresetWriter},
 };
+use airwindows_manual::Entry;
 use atomic_refcell::AtomicRefCell;
 use crossbeam_utils::atomic::AtomicCell;
 use routing::{CABLES, Frame, Routing};
 use rs_consolidated::{SAMPLE_RATES, SLOTS};
-use rs_consolidated_catalog::Entry;
 use std::sync::Mutex;
 
 const MAX_BLOCK: usize = 64;

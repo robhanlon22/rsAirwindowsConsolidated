@@ -1,10 +1,9 @@
 //! Dynamically load the VST3 binary and instantiate the component as a DAW does.
 mod automation;
 mod frame;
-mod module;
 mod stream;
 use rs_consolidated::{COUNT, Session};
-use rs_consolidated_catalog::KEY;
+use rs_consolidated_product::KEY;
 
 use crate::{N, RATES, samples};
 use anyhow::{Context, Result, ensure};
@@ -13,7 +12,7 @@ use vst3::Steinberg::int32;
 use vst3::{
     ComPtr, Interface,
     Steinberg::{
-        IPlugViewTrait, IPluginBaseTrait, IPluginFactory, IPluginFactory2, IPluginFactory2Trait,
+        IPlugViewTrait, IPluginBaseTrait, IPluginFactory2, IPluginFactory2Trait,
         IPluginFactoryTrait, PClassInfo, PClassInfo2, ViewRect,
         Vst::{
             AudioBusBuffers, AudioBusBuffers__type0, IAudioProcessor, IAudioProcessorTrait,
@@ -22,13 +21,15 @@ use vst3::{
             SymbolicSampleSizes_::{kSample32, kSample64},
             ViewType,
         },
-        kResultOk,
+        kResultFalse, kResultOk,
     },
 };
 
 pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
-    let module = module::Module::load(path)?;
-    let factory = &module.factory;
+    // SAFETY: Only the suite's packaged VST3 is tested here. It accepts a
+    // null module handle. Every derived COM interface drops before close.
+    let module = unsafe { airwindows_host_kit::Module::load(path) }?;
+    let factory = module.factory();
     let mut info = MaybeUninit::<PClassInfo>::uninit();
     // SAFETY: The trusted module is loaded and the factory and its outputs
     // remain alive until every dependent view and component is released.
@@ -37,7 +38,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(factory.getClassInfo(0, info.as_mut_ptr()) == kResultOk);
         let info = info.assume_init();
         ensure!(info.cid == vst3::uid(0x72734157, 0x70726f63, (KEY >> 32) as u32, KEY as u32));
-        ensure!(CStr::from_ptr(info.name.as_ptr()).to_str()? == rs_consolidated_catalog::NAME);
+        ensure!(CStr::from_ptr(info.name.as_ptr()).to_str()? == rs_consolidated_product::NAME);
         let factory2 = factory
             .cast::<IPluginFactory2>()
             .context("missing factory version 2")?;
@@ -45,7 +46,9 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(factory2.getClassInfo2(0, detail.as_mut_ptr()) == kResultOk);
         let detail = detail.assume_init();
         ensure!(detail.cid == info.cid);
-        ensure!(CStr::from_ptr(detail.version.as_ptr()).to_str()? == env!("CARGO_PKG_VERSION"));
+        ensure!(
+            CStr::from_ptr(detail.version.as_ptr()).to_str()? == env!("CARGO_PKG_VERSION_MAJOR")
+        );
         let mut raw = null_mut();
         ensure!(
             factory.createInstance(info.cid.as_ptr(), IComponent::IID.as_ptr().cast(), &mut raw)
@@ -59,7 +62,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(controller.getParameterCount() == COUNT as i32);
         let session = Session::default();
         for name in ["ClipOnly", "ConsoleXChannel", "PurestGain", "Galactic"] {
-            let entry = rs_consolidated_catalog::find(name).context("test effect missing")?;
+            let entry = airwindows_manual::find(name).context("test effect missing")?;
             session.select(entry);
             stream::round_trip(&component, &session.state())?;
             for i in 0..COUNT {
@@ -87,6 +90,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         }
         let view = ComPtr::from_raw(controller.createView(ViewType::kEditor))
             .context("missing VST3 view")?;
+        ensure!(view.isPlatformTypeSupported(crate::Window::PLATFORM) == kResultOk);
+        ensure!(view.isPlatformTypeSupported(c"UnknownView".as_ptr()) == kResultFalse);
         ensure!(view.canResize() == kResultOk);
         let mut rect = ViewRect {
             left: 0,
@@ -98,7 +103,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(view.onSize(&mut rect) == kResultOk);
         ensure!(view.getSize(&mut rect) == kResultOk && rect.right == 960 && rect.bottom == 600);
         if gui {
-            let parent = crate::Window::new()?;
+            let parent = crate::parent_window()?;
             let (frame, ptr) = frame::Frame::create()?;
             ensure!(view.setFrame(ptr.as_ptr()) == kResultOk);
             for rate in [44100., 192000.] {
@@ -106,10 +111,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
                 parent.verify_child()?;
                 frame.check(true)?;
                 #[cfg(target_os = "linux")]
-                let before = parent.plot()?;
+                let before = parent.plot(crate::REDRAW)?;
                 process(&component, &processor, rate, false)?;
                 #[cfg(target_os = "linux")]
-                parent.verify_update(&before)?;
+                parent.verify_update(crate::REDRAW, &before)?;
                 ensure!(view.removed() == kResultOk);
                 parent.detached()?;
                 frame.check(false)?;
