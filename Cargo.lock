@@ -4900,6 +4900,7 @@ dependencies = [
  "raw-window-handle",
  "rs-consolidated",
  "rs-consolidated-catalog",
+ "tempfile",
 ]
 
 [[package]]

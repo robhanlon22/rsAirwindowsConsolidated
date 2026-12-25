@@ -2,7 +2,7 @@
 use super::{
     Change, Command, Drag, Focus, Menu, Target, View,
     geometry::{LEFT, ROW, value_y},
-    preferences,
+    preferences::{self, Setting},
 };
 use airwindows_gpui::baseview::{
     DropData, Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent,
@@ -86,7 +86,7 @@ impl View {
 
     fn change(&mut self, edit: Edit) {
         if let Edit::Set(i, x) = edit {
-            if !self.session.set(i, x) {
+            if !self.session.set_for_selection(self.selection, i, x) {
                 return;
             }
             self.values[i] = x;
@@ -170,8 +170,8 @@ impl View {
             self.choose(e);
         }
     }
-    fn save_preferences(&mut self) {
-        self.warning = preferences::save(self.config.as_deref(), &self.browser)
+    fn save_preferences(&mut self, change: Setting) {
+        self.warning = preferences::save(self.config.as_deref(), &mut self.browser, change)
             .err()
             .map(|_| "Could not save browser preferences");
     }
@@ -260,8 +260,8 @@ impl View {
                 self.browser.collection = c;
                 self.browser.category = None;
                 self.browser.query.clear();
+                self.save_preferences(Setting::Collection);
                 self.filter(true);
-                self.save_preferences();
             }
             Target::Category(c) => {
                 self.browser.category = c;
@@ -272,22 +272,19 @@ impl View {
                     Order::Alphabetical => Order::Chris,
                     Order::Chris => Order::Alphabetical,
                 };
+                self.save_preferences(Setting::Order);
                 self.filter(true);
-                self.save_preferences();
             }
             Target::Favorite => {
                 let name = self.entry.metadata.name;
                 let add = !self.favorite();
-                if self.config.is_some() {
-                    self.browser.favorites = preferences::load(self.config.as_deref()).favorites;
-                }
                 if add {
                     self.browser.favorites.insert(name.into());
                 } else {
                     self.browser.favorites.remove(name);
                 }
+                self.save_preferences(Setting::Favorite(name));
                 self.filter(true);
-                self.save_preferences();
             }
             Target::Startup => {
                 self.warning = Some(
@@ -302,8 +299,8 @@ impl View {
             }
             Target::MonoOnly => {
                 self.browser.mono_only = !self.browser.mono_only;
+                self.save_preferences(Setting::MonoOnly);
                 self.filter(true);
-                self.save_preferences();
             }
             Target::Reset => {
                 for i in 0..self.controls() {
@@ -524,6 +521,18 @@ impl View {
         self.refresh_selection();
         match event {
             Event::Window(WindowEvent::Unfocused | WindowEvent::WillClose) => self.cancel(),
+            Event::Window(WindowEvent::Focused) => {
+                if self.config.is_some() {
+                    let favorites = preferences::load(self.config.as_deref()).favorites;
+                    if self.browser.favorites != favorites {
+                        self.browser.favorites = favorites;
+                        if self.browser.collection == rs_consolidated_catalog::Collection::Favorites
+                        {
+                            self.filter(true);
+                        }
+                    }
+                }
+            }
             Event::Keyboard(k) => return self.key(k),
             Event::Mouse(MouseEvent::CursorMoved {
                 position,

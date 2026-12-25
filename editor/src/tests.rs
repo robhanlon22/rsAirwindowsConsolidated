@@ -172,3 +172,98 @@ fn keyboard_browser_survives_restart_and_opens_the_guide() {
     key(&mut v, Key::Named(NamedKey::Escape));
     assert!(!v.read);
 }
+
+fn click(view: &mut View, target: Target) {
+    let [x, y] = view
+        .geometry
+        .widgets()
+        .chain(view.geometry.sidebar())
+        .find(|(t, _)| *t == target)
+        .unwrap()
+        .1
+        .mid();
+    pointer(view, x, y);
+    down(view);
+}
+
+#[test]
+fn separate_windows_merge_favorites_and_keep_their_own_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let make = |name: &str| {
+        View::new(
+            Session::new(find(name).unwrap()),
+            None,
+            Some(dir.path().to_owned()),
+        )
+    };
+    let mut a = make("Galactic");
+    let mut b = make("PurestGain");
+    click(&mut a, Target::Favorite);
+    click(&mut b, Target::Order);
+    let saved = || preferences::load(Some(dir.path()));
+    assert!(saved().favorites.contains("Galactic"));
+    assert_eq!(saved().order, Order::Chris);
+    click(&mut b, Target::Favorite);
+    a.event(&Event::Window(WindowEvent::Focused), 1.);
+    assert!(a.browser.favorites.contains("PurestGain"));
+    assert_eq!(a.browser.order, Order::Alphabetical);
+    click(&mut a, Target::Favorite);
+    assert!(!saved().favorites.contains("Galactic"));
+    assert!(saved().favorites.contains("PurestGain"));
+    assert_eq!(saved().order, Order::Chris);
+}
+
+#[test]
+fn document_recall_of_the_same_effect_cancels_the_old_drag() {
+    let mut v = view("PurestGain");
+    let saved = v.session.state();
+    let [x, y] = v.geometry.knob(0, 2).mid();
+    pointer(&mut v, x, y);
+    down(&mut v);
+    pointer(&mut v, x, y - 43.);
+    v.session.restore(&saved).unwrap();
+    pointer(&mut v, x, y - 50.);
+    assert!(v.drag.is_none());
+    assert_eq!(v.session.state(), saved);
+    assert_eq!(v.changes.last(), Some(&Change::Gesture(Edit::End(0))));
+}
+
+#[test]
+fn browser_saves_preserve_other_lines_and_leave_unreadable_or_busy_files_alone() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("browser.txt");
+    let file = "favorite=Galactic\n# My notes\nfavorite=UnrecognizedEffect\n";
+    std::fs::write(&path, file).unwrap();
+    let mut v = View::new(Session::default(), None, Some(folder.path().to_owned()));
+    let lock = std::fs::File::create(folder.path().join("browser.lock")).unwrap();
+    lock.lock().unwrap();
+    click(&mut v, Target::Favorite);
+    assert!(v.warning.is_some());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), file);
+    drop(lock);
+    click(&mut v, Target::Order);
+    assert!(v.warning.is_none());
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        format!("{file}order=chris\n")
+    );
+    for bytes in [vec![0xff, 0xfe], vec![b'x'; 65537]] {
+        std::fs::write(&path, &bytes).unwrap();
+        click(&mut v, Target::Order);
+        assert!(v.warning.is_some());
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let notes = path.join("customDocs");
+    std::fs::create_dir(&notes).unwrap();
+    std::fs::write(notes.join("ToTape7.txt"), "Use gently on the return.").unwrap();
+    preferences::remember(Some(path), "ToTape7").unwrap();
+    let entry = preferences::startup_in(Some(path));
+    let view = View::new(Session::new(entry), None, Some(path.to_owned()));
+    assert_eq!(view.custom, "Use gently on the return.");
+}

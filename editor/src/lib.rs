@@ -78,6 +78,7 @@ struct View {
     session: Session,
     geometry: Geometry,
     generation: u64,
+    selection: u64,
     entry: &'static Entry,
     desk: Option<Console>,
     browser: Browser,
@@ -117,6 +118,7 @@ impl View {
         }
         let mut view = Self {
             generation: session.generation(),
+            selection: session.selection(),
             entry,
             geometry,
             desk: None,
@@ -156,6 +158,7 @@ impl View {
     fn sync(&mut self) {
         self.cancel();
         self.generation = self.session.generation();
+        self.selection = self.session.selection();
         self.entry = self.session.entry();
         self.values = std::array::from_fn(|i| self.session.value(i));
         self.desk = self
@@ -194,7 +197,7 @@ impl View {
         if self.generation == generation {
             return false;
         }
-        if self.entry.index() == self.session.entry().index() {
+        if self.selection == self.session.selection() {
             // Re-activation at a different sample rate must not dismiss a
             // search, close the guide or break a gesture on a setup menu.
             self.generation = generation;

@@ -61,8 +61,12 @@ in `customDocs/<name>.txt` under the following folder.
 
 For example, save a short UTF-8 note in `customDocs/ToTape7.txt` and select
 ToTape7 again. Match the spelling and capitalization of the effect name.
-The editor reads up to 64 KiB per file. A DAW session recalls its own
-effect even if you change your startup choice.
+Keep each file within 64 KiB. Open editors refresh their stars when
+they regain focus. Changing a filter in one window preserves favorites
+added in other windows. If a window cannot save, check the message
+at the bottom and retry after the other window finishes writing.
+The AUv3 extension uses its own sandbox. A DAW session recalls its
+own effect even if you change your startup choice.
 
 The [manual build](../site/README.md) explains how to render and inspect
 fresh previews.
