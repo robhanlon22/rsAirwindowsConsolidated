@@ -13,7 +13,7 @@ deliberate changes to the original.
 | Original callback | 23-frame channel-specific patterns at 44.1, 48, 96 and 192 kHz | All 960 cases match the C++ output at host precision |
 | Original Rack callbacks | DCVoltage and BitShiftPan, six modes, five block sizes, three CV layouts and four rates | Every output voltage and channel count matches for all 720 cases |
 | Shared processors | 568 effects × four clocks × two precisions, 63 frames at factory settings | Identical output to a separately activated rsAirwindows kernel, correct latency, finite samples and no heap activity in the measured callbacks |
-| Session changes | Valid, truncated and malformed state, a selection while a callback is active, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A new latency takes effect at the agreed boundary. |
+| Session changes | Valid, truncated and malformed state, selections during rendering and editing, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A suspended edit cannot overwrite a recycled bank. A new latency takes effect at the agreed boundary. |
 | WAV rendering | Mono and stereo inputs, dry delay, tails and 24-bit PCM at 96 kHz | Display and normalized settings write identical floats. Existing files stay intact. Failed reads leave no partial WAV. |
 | WAV playback | A short stereo loop at 44.1 kHz, played at its original clock, 48 and 96 kHz | Both channels retain their levels. Pause consumes no samples. The worker exits when the output disconnects. |
 

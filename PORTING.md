@@ -42,7 +42,10 @@ Slew4Mod have distinct keys and their own comparison notes.
    choices can replace a pending selection before it becomes audible.
 2. The render thread acquires one bank for a callback. A later selection
    cannot change its processor or control meanings mid-block. Old
-   processors are reclaimed when the control thread reuses a slot.
+   processors are reclaimed when the control thread reuses a slot. Each
+   control stores its value and a publication counter in one atomic word.
+   If the host suspends an edit during a preset change, the resumed write
+   fails when the bank has been reused, even at an identical knob position.
 3. A mono input feeds both sides of the stereo engine. Input trim precedes
    processing. Mono output uses left by default or the arithmetic mean
    of left and right. Output trim comes last. Each trim has a cubic

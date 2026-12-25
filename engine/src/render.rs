@@ -1,5 +1,7 @@
 //! An audio callback borrows exactly one prepared processor and control bank.
-use super::{BYPASS, Bank, COUNT, INPUT, Layout, MONO, OUTPUT, Session, controls::level_gain};
+use super::{
+    BYPASS, Bank, COUNT, INPUT, Layout, MONO, OUTPUT, Parameters, Session, controls::level_gain,
+};
 use airwindows_dsp::{Effect, Precision, bypass::DryDelay, presets::ActivePreset};
 use airwindows_panel::Feed;
 use atomic_refcell::AtomicRefMut;
@@ -109,9 +111,10 @@ impl Block<'_> {
     }
     /// Apply one change at the boundary between two segments. Returns true on change.
     pub fn set(&mut self, index: usize, value: f32) -> bool {
-        let Some(x) = self.bank.set(index, value) else {
+        let Some(x) = self.entry().normalized(index, value) else {
             return false;
         };
+        self.bank.values[index].store(self.generation(), x);
         let previous = std::mem::replace(&mut self.values[index], x);
         x != previous
     }

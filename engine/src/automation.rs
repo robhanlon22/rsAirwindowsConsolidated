@@ -56,13 +56,13 @@ impl Block<'_> {
                 );
                 start = at;
             }
+            let generation = self.generation();
             self.bank.revision.publish(|| {
                 while touched != 0 {
                     let i = touched.trailing_zeros() as usize;
                     touched &= touched - 1;
                     self.values[i] = next[i];
-                    self.bank.values[i]
-                        .store(next[i].to_bits(), std::sync::atomic::Ordering::Relaxed);
+                    self.bank.values[i].store(generation, next[i]);
                 }
             });
         }

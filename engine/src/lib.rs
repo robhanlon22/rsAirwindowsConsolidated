@@ -89,11 +89,42 @@ impl Layout {
     }
 }
 
+// A host can suspend a parameter setter between checking the selected effect
+// and writing the value. By the time it resumes, *the same bank* may contain a
+// different effect with an identical starting value. Compare both the sample
+// bits and the low 32 bits of the publication number in one atomic operation.
+struct Control(AtomicU64);
+
+impl Control {
+    fn new(value: f32) -> Self {
+        Self(AtomicU64::new(u64::from(value.to_bits())))
+    }
+    fn value(&self) -> f32 {
+        f32::from_bits(self.0.load(Relaxed) as u32)
+    }
+    // A publisher and the active block each have exclusive use of their bank
+    // with respect to recycling. They do not need to retry a concurrent edit.
+    fn store(&self, generation: u64, value: f32) {
+        self.0
+            .store((generation << 32) | u64::from(value.to_bits()), Release);
+    }
+    fn edit(&self, normalize: impl FnOnce() -> Option<f32>) -> bool {
+        let before = self.0.load(Acquire);
+        let Some(value) = normalize() else {
+            return false;
+        };
+        let after = (before & !u64::from(u32::MAX)) | u64::from(value.to_bits());
+        self.0
+            .compare_exchange(before, after, Relaxed, Relaxed)
+            .is_ok()
+    }
+}
+
 struct Bank {
     generation: AtomicU64,
     selection: AtomicU64,
     index: AtomicUsize,
-    values: [AtomicU32; COUNT],
+    values: [Control; COUNT],
     prepared: Slot,
     revision: Revision,
 }
@@ -103,7 +134,7 @@ impl Bank {
             generation: AtomicU64::new(0),
             selection: AtomicU64::new(0),
             index: AtomicUsize::new(entry.index()),
-            values: std::array::from_fn(|i| AtomicU32::new(entry.default_value(i).to_bits())),
+            values: std::array::from_fn(|i| Control::new(entry.default_value(i))),
             prepared: Slot::new(None),
             revision: Revision::default(),
         }
@@ -112,14 +143,17 @@ impl Bank {
         at(self.index.load(Acquire)).unwrap_or(GALACTIC)
     }
     fn value(&self, i: usize) -> f32 {
-        self.values
-            .get(i)
-            .map_or(0., |v| f32::from_bits(v.load(Relaxed)))
+        self.values.get(i).map_or(0., Control::value)
     }
-    fn set(&self, i: usize, value: f32) -> Option<f32> {
-        let value = self.entry().normalized(i, value)?;
-        self.values.get(i)?.store(value.to_bits(), Relaxed);
-        Some(value)
+    fn edit(&self, selection: u64, i: usize, value: f32) -> bool {
+        self.values.get(i).is_some_and(|control| {
+            control.edit(|| {
+                if self.selection.load(Acquire) != selection {
+                    return None;
+                }
+                self.entry().normalized(i, value)
+            })
+        })
     }
 }
 
@@ -219,7 +253,7 @@ impl Session {
                 .store(selection.unwrap_or(generation), Relaxed);
             bank.prepared.store(prepared.map(Box::new));
             for (word, x) in bank.values.iter().zip(s.values) {
-                word.store(x.to_bits(), Relaxed);
+                word.store(generation, x);
             }
             bank.index.store(s.entry.index(), Release);
             Ok::<_, std::convert::Infallible>(())
@@ -279,8 +313,7 @@ impl Session {
     }
     /// A retained host control can only edit the selection that created it.
     pub fn set_for_selection(&self, selection: u64, index: usize, value: f32) -> bool {
-        let bank = self.0.slots.latest();
-        bank.selection.load(Acquire) == selection && bank.set(index, value).is_some()
+        self.0.slots.latest().edit(selection, index, value)
     }
     /// Clock in Hz. Inactive instances display timings at 44.1 kHz.
     pub fn rate(&self) -> f64 {
@@ -305,9 +338,11 @@ impl Session {
     pub fn value(&self, index: usize) -> f32 {
         self.0.slots.latest().value(index)
     }
-    /// Update one control without allocation. Returns false for an invalid or unused slot.
+    /// Update a control without waiting. An invalid slot or a concurrent change
+    /// to the same control can reject the edit.
     pub fn set(&self, index: usize, value: f32) -> bool {
-        self.0.slots.latest().set(index, value).is_some()
+        let bank = self.0.slots.latest();
+        bank.edit(bank.selection.load(Acquire), index, value)
     }
     /// Last accepted host window size.
     pub fn size(&self) -> EditorSize {
@@ -332,5 +367,34 @@ impl Session {
             .peaks
             .each_ref()
             .map(|v| f32::from_bits(v.swap(0, Relaxed)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_delayed_edit_cannot_overwrite_an_identical_value_in_a_recycled_bank() {
+        let session = Session::default();
+        // With no render in progress, successive publications alternate
+        // between the same two pending banks.
+        session.select(GALACTIC);
+        let old = session.0.slots.latest();
+        let before = old.value(0);
+        let selected = session.selection();
+        let accepted = old.values[0].edit(|| {
+            assert_eq!(old.selection.load(Acquire), selected);
+            let value = old.entry().normalized(0, 0.91);
+            // Model a thread switch after validation and before the write.
+            session.select(rs_consolidated_catalog::find("PurestGain").expect("catalog"));
+            session.select(GALACTIC);
+            assert!(std::ptr::eq(old, session.0.slots.latest()));
+            assert_eq!(session.value(0), before);
+            value
+        });
+        assert!(!accepted);
+        assert_eq!(session.value(0), before);
+        assert!(session.set_for_selection(session.selection(), 0, 0.91));
     }
 }
