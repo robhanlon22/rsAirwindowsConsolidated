@@ -1,0 +1,507 @@
+// Rack 2 exposes a C++ class API. Only SDK widgets, cables and patch keys live
+// here. The Rust library owns the catalog, parameter text, polyphony and DSP.
+#include <rack.hpp>
+#include <atomic>
+#include <map>
+
+using namespace rack;
+namespace
+{
+constexpr unsigned Channels = 16, Panel = 10, Controls = 37;
+static_assert(engine::PORT_MAX_CHANNELS == Channels);
+
+struct Core;
+struct PortFrame
+{
+    uint32_t channels;
+    float volts[Channels];
+};
+struct AudioFrame
+{
+    PortFrame inputs[2], cv[Panel];
+    float knobs[Controls], atten[Panel];
+    float inputGain, outputGain;
+    PortFrame outputs[2];
+};
+static_assert(sizeof(AudioFrame) == 1148);
+
+extern "C"
+{
+    Core *awc_new();
+    void awc_free(Core *);
+    bool awc_prepare(const Core *, uint32_t, uint32_t, uint32_t, float);
+    void awc_process(const Core *, AudioFrame *);
+    uint32_t awc_count();
+    uint32_t awc_find(const char *);
+    uint32_t awc_params(uint32_t);
+    float awc_default(uint32_t, uint32_t);
+    void awc_text(uint32_t, uint32_t, uint32_t, float, char *, size_t);
+    float awc_parse(uint32_t, uint32_t, const char *);
+    size_t awc_list(uint32_t, bool, const char *, uint32_t *, size_t);
+}
+
+enum Field
+{
+    Name,
+    Category,
+    Summary,
+    Label,
+    Display
+};
+std::string text(unsigned id, Field field, unsigned param = 0, float value = 0)
+{
+    char buf[512] = {};
+    awc_text(id, field, param, value, buf, sizeof(buf));
+    return buf;
+}
+
+// Keep the two historical holes at 10 and 21. The extra Console parameters
+// follow the two trims and are independent of the ten panel cables.
+enum
+{
+    Depth = 11,
+    InputTrim = 22,
+    OutputTrim,
+    Extra
+};
+int knob(unsigned i) { return i < Panel ? i : Extra + i - Panel; }
+
+struct Parameter : engine::ParamQuantity
+{
+    unsigned slot = 0;
+    std::string getDisplayValueString() override;
+    void setDisplayValueString(std::string s) override;
+};
+struct Consolidated : engine::Module
+{
+    Core *core = awc_new();
+    AudioFrame frame{};
+    std::atomic<unsigned> id{awc_find("Galactic")}, mode{0}, size{4}, collection{0};
+    std::atomic<float> rate{0.f};
+    std::atomic<bool> locked{false}, randomizeEffect{false}, ranked{false}, ready{true};
+
+    Consolidated()
+    {
+        config(Extra + Controls - Panel, 2 + Panel, 2, 0);
+        for (unsigned ch = 0; ch < 2; ++ch)
+        {
+            configInput(ch, ch == 0 ? "Left / mono" : "Right");
+            configOutput(ch, ch == 0 ? "Left" : "Right");
+            configBypass(ch, ch);
+            configParam(ch ? 21 : 10, 0, 1, 0, "Reserved")->randomizeEnabled = false;
+            configParam(InputTrim + ch, 0, 1, 1, ch ? "Output" : "Input", "%", 0, 100)
+                ->randomizeEnabled = false;
+        }
+        for (unsigned i = 0; i < Controls; ++i)
+        {
+            auto q = configParam<Parameter>(knob(i), 0, 1, 0, "Effect");
+            q->slot = i;
+            q->smoothEnabled = i < Panel;
+            if (i < Panel)
+            {
+                configParam(Depth + i, -1, 1, 0, "Depth")->randomizeEnabled = false;
+                configInput(2 + i, "CV");
+            }
+        }
+        select(id, true);
+    }
+    ~Consolidated() override { awc_free(core); }
+
+    void prepare()
+    {
+        if (rate > 0)
+            ready = awc_prepare(core, id, mode, size, rate);
+    }
+    void select(unsigned next, bool reset)
+    {
+        id = next;
+        for (unsigned i = 0; i < Controls; ++i)
+        {
+            auto q = paramQuantities[knob(i)];
+            q->name = text(next, Label, i);
+            q->defaultValue = awc_default(next, i);
+            q->randomizeEnabled = i < awc_params(next);
+            if (reset)
+                params[knob(i)].setValue(q->defaultValue);
+            if (i < Panel)
+            {
+                paramQuantities[Depth + i]->name = q->name + " depth";
+                inputInfos[2 + i]->name = q->name + " CV";
+            }
+        }
+        prepare();
+    }
+    void onSampleRateChange(const SampleRateChangeEvent &e) override
+    {
+        rate = e.sampleRate;
+        prepare();
+    }
+    void onReset(const ResetEvent &e) override
+    {
+        engine::Module::onReset(e);
+        select(awc_find("Galactic"), true);
+    }
+    void onRandomize(const RandomizeEvent &e) override
+    {
+        if (!locked && randomizeEffect)
+            select(random::u32() % awc_count(), true);
+        engine::Module::onRandomize(e);
+    }
+    void process(const ProcessArgs &) override
+    {
+        for (unsigned j = 0; j < 2 + Panel; ++j)
+        {
+            auto &dest = j < 2 ? frame.inputs[j] : frame.cv[j - 2];
+            dest.channels = inputs[j].getChannels();
+            inputs[j].readVoltages(dest.volts);
+        }
+        for (unsigned i = 0; i < Controls; ++i)
+            frame.knobs[i] = params[knob(i)].getValue();
+        for (unsigned i = 0; i < Panel; ++i)
+            frame.atten[i] = params[Depth + i].getValue();
+        frame.inputGain = params[InputTrim].getValue();
+        frame.outputGain = params[OutputTrim].getValue();
+        awc_process(core, &frame);
+        for (unsigned i = 0; i < 2; ++i)
+        {
+            outputs[i].setChannels(frame.outputs[i].channels);
+            outputs[i].writeVoltages(frame.outputs[i].volts);
+        }
+    }
+    json_t *dataToJson() override
+    {
+        auto state = json_object();
+        json_object_set_new(state, "airwindowSelectedFX", json_string(text(id, Name).c_str()));
+        json_object_set_new(state, "polyphonyMode", json_integer(mode));
+        json_object_set_new(state, "lockedType", json_boolean(locked));
+        json_object_set_new(state, "randomizeFX", json_boolean(randomizeEffect));
+        json_object_set_new(state, "blockSize", json_integer(size));
+        json_object_set_new(state, "collection", json_integer(collection));
+        json_object_set_new(state, "ranked", json_boolean(ranked));
+        return state;
+    }
+    void dataFromJson(json_t *state) override
+    {
+        auto get = [state](const char *key) { return json_object_get(state, key); };
+        auto poly = get("polyphonyMode");
+        auto n = json_is_integer(poly) ? json_integer_value(poly) : json_is_true(get("polyphonic"));
+        mode = n >= 0 && n <= 5 ? n : 0;
+        auto block = json_integer_value(get("blockSize"));
+        size = block >= 4 && block <= 64 && !(block & (block - 1)) ? block : 4;
+        auto c = json_integer_value(get("collection"));
+        collection = c >= 0 && c <= 4 ? c : 0;
+        locked = json_is_true(get("lockedType"));
+        randomizeEffect = json_is_true(get("randomizeFX"));
+        ranked = json_is_true(get("ranked"));
+        select(awc_find(json_string_value(get("airwindowSelectedFX"))), false);
+    }
+    std::vector<uint32_t> results(const std::string &query = "")
+    {
+        std::vector<uint32_t> ids(awc_count());
+        ids.resize(awc_list(collection, ranked, query.c_str(), ids.data(), ids.size()));
+        return ids;
+    }
+    void jog(int delta)
+    {
+        if (locked)
+            return;
+        auto ids = results();
+        if (ids.empty())
+            return;
+        auto pos = std::find(ids.begin(), ids.end(), id.load());
+        int i = pos == ids.end() ? (delta < 0 ? 0 : -1) : int(pos - ids.begin());
+        select(ids[(i + delta + ids.size()) % ids.size()], true);
+    }
+};
+
+std::string Parameter::getDisplayValueString()
+{
+    return text(static_cast<Consolidated *>(module)->id, Display, slot, getValue());
+}
+void Parameter::setDisplayValueString(std::string s)
+{
+    auto v = awc_parse(static_cast<Consolidated *>(module)->id, slot, s.c_str());
+    if (v >= 0)
+        setImmediateValue(v);
+}
+
+struct Search : ui::TextField
+{
+    Consolidated *effect = nullptr;
+    void onAction(const ActionEvent &e) override
+    {
+        auto ids = effect->results(text);
+        if (ids.empty() || effect->locked)
+            return;
+        auto exact = awc_find(text.c_str());
+        auto id = std::find(ids.begin(), ids.end(), exact);
+        effect->select(id != ids.end() &&
+                               string::lowercase(::text(exact, Name)) == string::lowercase(text)
+                           ? *id
+                           : ids.front(),
+                       true);
+        if (auto overlay = getAncestorOfType<ui::MenuOverlay>())
+            overlay->requestDelete();
+        e.consume(this);
+    }
+};
+
+void addChoices(ui::Menu *menu, Consolidated *fx, const std::vector<uint32_t> &ids)
+{
+    if (ids.empty())
+        menu->addChild(createMenuLabel("No matches"));
+    for (auto id : ids)
+        menu->addChild(createMenuItem(text(id, Name), CHECKMARK(fx->id == id), [=] {
+            if (!fx->locked)
+                fx->select(id, true);
+        }));
+}
+void choose(ui::Menu *menu, Consolidated *fx)
+{
+    auto search = new Search;
+    search->effect = fx;
+    search->box.size.x = 230;
+    search->placeholder = "Find an effect or control";
+    menu->addChild(search);
+    menu->addChild(createSubmenuItem(
+        "Search results", "", [=](ui::Menu *m) { addChoices(m, fx, fx->results(search->text)); }));
+    menu->addChild(new ui::MenuSeparator);
+    std::map<std::string, std::vector<uint32_t>> groups;
+    for (auto id : fx->results())
+        groups[text(id, Category)].push_back(id);
+    for (auto &[name, ids] : groups)
+        menu->addChild(
+            createSubmenuItem(name, std::to_string(ids.size()),
+                              [fx, group = ids](ui::Menu *m) { addChoices(m, fx, group); }));
+}
+void more(ui::Menu *menu, Consolidated *fx)
+{
+    for (unsigned i = Panel; i < awc_params(fx->id); ++i)
+    {
+        auto slider = new ui::Slider;
+        slider->box.size.x = 240;
+        slider->quantity = fx->paramQuantities[knob(i)];
+        menu->addChild(slider);
+    }
+}
+
+const auto orange = nvgRGB(255, 145, 62);
+const auto blue = nvgRGB(121, 208, 243);
+const auto ink = nvgRGB(241, 240, 235);
+const auto soft = nvgRGB(183, 191, 193);
+const auto rule = nvgRGB(54, 62, 65);
+
+void fill(NVGcontext *vg, float x, float y, float w, float h, NVGcolor color)
+{
+    nvgBeginPath(vg);
+    nvgRect(vg, x, y, w, h);
+    nvgFillColor(vg, color);
+    nvgFill(vg);
+}
+void label(NVGcontext *vg, float x, float y, const std::string &s, float size, NVGcolor color,
+           float width)
+{
+    nvgFontSize(vg, size);
+    nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+    nvgFillColor(vg, color);
+    float w = nvgTextBounds(vg, 0, 0, s.c_str(), nullptr, nullptr);
+    if (w > width)
+        nvgFontSize(vg, size * width / w);
+    nvgText(vg, x, y, s.c_str(), nullptr);
+}
+
+struct Dial : app::Knob
+{
+    bool depth = false;
+    Dial()
+    {
+        box.size = Vec(30, 30);
+        minAngle = -2.43f;
+        maxAngle = 2.43f;
+    }
+    void draw(const DrawArgs &args) override
+    {
+        auto vg = args.vg;
+        float r = box.size.x / 2;
+        auto q = getParamQuantity();
+        float v = q ? q->getScaledValue() : 0.5f;
+        float angle = minAngle + v * (maxAngle - minAngle);
+        nvgSave(vg);
+        nvgTranslate(vg, r, r);
+        nvgBeginPath(vg);
+        nvgCircle(vg, 0, 0, r - 2);
+        nvgFillColor(vg, nvgRGB(8, 11, 12));
+        nvgFill(vg);
+        auto arc = [&](float from, float to, NVGcolor color) {
+            nvgBeginPath(vg);
+            nvgArc(vg, 0, 0, r - 1, from - M_PI_2, to - M_PI_2, NVG_CW);
+            nvgStrokeColor(vg, color);
+            nvgStrokeWidth(vg, 2);
+            nvgStroke(vg);
+        };
+        arc(minAngle, maxAngle, nvgRGB(89, 96, 99));
+        float start = depth ? 0 : minAngle;
+        if (std::abs(angle - start) > .001f)
+            arc(std::min(start, angle), std::max(start, angle), depth ? blue : orange);
+        nvgRotate(vg, angle);
+        fill(vg, -1, 3 - r, 2, r * 0.52f, ink);
+        nvgRestore(vg);
+    }
+};
+
+struct Face : app::ModuleWidget
+{
+    static constexpr int Width = 24 * 15;
+    Dial *controls[Panel]{}, *scales[Panel]{};
+    Consolidated *fx;
+    explicit Face(Consolidated *m) : fx(m)
+    {
+        setModule(m);
+        box.size = Vec(Width, RACK_GRID_HEIGHT);
+        for (unsigned i = 0; i < Panel; ++i)
+        {
+            float x = Width / 2 * (i / 5);
+            float y = 98 + 47 * (i % 5);
+            controls[i] = createParamCentered<Dial>(Vec(x + 23, y), m, knob(i));
+            addParam(controls[i]);
+            scales[i] = createParam<Dial>(Vec(x + 115, y - 10), m, Depth + i);
+            scales[i]->depth = true;
+            scales[i]->box.size = Vec(20, 20);
+            addParam(scales[i]);
+            addInput(createInputCentered<DarkPJ301MPort>(Vec(x + 155, y), m, 2 + i));
+        }
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            addInput(createInputCentered<DarkPJ301MPort>(Vec(32 + 40 * ch, 352), m, ch));
+            addOutput(createOutputCentered<DarkPJ301MPort>(Vec(Width - 72 + 40 * ch, 352), m, ch));
+            addParam(createParamCentered<Dial>(Vec(126 + 108 * ch, 352), m, InputTrim + ch));
+        }
+    }
+    void step() override
+    {
+        auto count = awc_params(fx ? fx->id.load() : awc_find("Galactic"));
+        for (unsigned i = 0; i < Panel; ++i)
+        {
+            controls[i]->visible = i < count;
+            scales[i]->visible = i < count;
+        }
+        app::ModuleWidget::step();
+    }
+    void draw(const DrawArgs &args) override
+    {
+        auto vg = args.vg;
+        unsigned id = fx ? fx->id.load() : awc_find("Galactic");
+        nvgSave(vg);
+        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        fill(vg, 0, 0, Width, box.size.y, nvgRGB(27, 31, 33));
+        fill(vg, 0, 0, Width, 70, nvgRGB(21, 25, 27));
+        for (int i = 0; i < 3; ++i)
+            fill(vg, 12 + 5 * i, 10, 3, 10, orange);
+        label(vg, 113, 15, "rsAirwindowsConsolidated", 13, ink, 163);
+        label(vg, 284, 15, text(id, Category), 12, blue, 125);
+        fill(vg, 12, 29, Width - 24, 1, rule);
+        label(vg, Width / 2, 49, fx && !fx->ready ? "Set Rack to 44.1–192 kHz" : text(id, Name), 23,
+              ink, 246);
+        if (!fx || !fx->locked)
+        {
+            label(vg, 25, 49, "‹", 26, orange, 20);
+            label(vg, Width - 25, 49, "›", 26, orange, 20);
+        }
+        else
+            label(vg, Width - 29, 49, "Lock", 11, orange, 38);
+        fill(vg, Width / 2, 78, 1, 224, rule);
+        for (unsigned i = 0; i < Panel; ++i)
+        {
+            int x = Width / 2 * (i / 5), y = 98 + 47 * (i % 5);
+            if (i % 5 != 4)
+                fill(vg, x + 10, y + 23, Width / 2 - 20, 1, rule);
+            if (i >= awc_params(id))
+            {
+                label(vg, x + 77, y, "—", 15, rule, 64);
+                continue;
+            }
+            float v = fx ? fx->params[knob(i)].getValue() : awc_default(id, i);
+            label(vg, x + 77, y - 8, text(id, Label, i), 13, ink, 70);
+            label(vg, x + 77, y + 8, text(id, Display, i, v), 11, blue, 70);
+        }
+        fill(vg, 12, 309, Width - 24, 1, rule);
+        label(vg, 52, 324, "IN    L / R", 11, soft, 72);
+        label(vg, Width - 52, 324, "OUT    L / R", 11, soft, 80);
+        label(vg, 126, 324, "INPUT", 10, soft, 55);
+        label(vg, 234, 324, "OUTPUT", 10, soft, 55);
+        label(vg, 180, 352,
+              awc_params(id) > Panel ? "+" + std::to_string(awc_params(id) - Panel) + " more"
+                                     : "5 V",
+              12, orange, 62);
+        nvgRestore(vg);
+        app::ModuleWidget::draw(args);
+    }
+    void onButton(const ButtonEvent &e) override
+    {
+        if (fx && e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS)
+        {
+            if (e.pos.y > 29 && e.pos.y < 70 && !fx->locked)
+            {
+                if (e.pos.x < 45)
+                    fx->jog(-1);
+                else if (e.pos.x > Width - 45)
+                    fx->jog(1);
+                else
+                    choose(createMenu(), fx);
+                e.consume(this);
+                return;
+            }
+            if (e.pos.y >= 333 && std::abs(e.pos.x - 180) < 31 && awc_params(fx->id) > Panel)
+            {
+                more(createMenu(), fx);
+                e.consume(this);
+                return;
+            }
+        }
+        app::ModuleWidget::onButton(e);
+    }
+    void appendContextMenu(ui::Menu *menu) override
+    {
+        auto m = fx;
+        if (!m)
+            return;
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel(text(m->id, Name)));
+        menu->addChild(createMenuLabel(text(m->id, Summary)));
+        menu->addChild(createSubmenuItem(
+            "Choose effect", "", [m](ui::Menu *sub) { choose(sub, m); }, m->locked));
+        if (awc_params(m->id) > Panel)
+            menu->addChild(
+                createSubmenuItem("More controls", "", [m](ui::Menu *sub) { more(sub, m); }));
+        menu->addChild(createIndexSubmenuItem(
+            "Collection", {"All effects", "Recommended", "Basic", "Latest", "Console desks"},
+            [m] { return m->collection.load(); }, [m](size_t c) { m->collection = c; }));
+        menu->addChild(createBoolMenuItem(
+            "Chris’s order", "", [m] { return m->ranked.load(); }, [m](bool v) { m->ranked = v; }));
+        menu->addChild(createBoolMenuItem(
+            "Lock effect", "", [m] { return m->locked.load(); }, [m](bool v) { m->locked = v; }));
+        menu->addChild(createBoolMenuItem(
+            "Include effect when randomizing", "", [m] { return m->randomizeEffect.load(); },
+            [m](bool v) { m->randomizeEffect = v; }));
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createIndexSubmenuItem(
+            "Routing",
+            {"Sum to stereo", "Polyphonic", "MixMaster", "MixMaster to stereo sum",
+             "MixMaster to polyphonic", "Polyphonic to MixMaster"},
+            [m] { return m->mode.load(); },
+            [m](size_t index) {
+                m->mode = index;
+                m->prepare();
+            }));
+        menu->addChild(createIndexSubmenuItem(
+            "Block size", {"4", "8", "16", "32", "64"},
+            [m] { return size_t(std::log2(m->size.load())) - 2; },
+            [m](size_t index) {
+                m->size = 4 << index;
+                m->prepare();
+            }));
+        menu->addChild(createMenuItem("Clear effect history", "", [m] { m->prepare(); }));
+    }
+};
+} // namespace
+void init(Plugin *plugin) { plugin->addModel(createModel<Consolidated, Face>("Consolidated")); }

@@ -1,0 +1,298 @@
+---
+import Copy from '../components/Copy.astro';
+import Manual from '../layouts/Manual.astro';
+import { launch } from '../lib/commands';
+import { effects, page, repo, url } from '../lib/manual';
+
+function plugin(name: string) {
+  const effect = effects.find((e) => e.name === name);
+  if (!effect) throw new Error('Unknown effect in setup guide: ' + name);
+  return page(effect);
+}
+
+const stages = [
+  ['Each track', 'Console8ChannelIn', 'Console8ChannelOut'],
+  ['Each group', 'Console8SubIn', 'Console8SubOut'],
+  ['Mix bus', 'Console8BussIn', 'Console8BussOut'],
+];
+---
+
+<Manual
+  title="Get started"
+  section="Get started"
+  description="Build and install rsAirwindowsConsolidated on macOS, Windows or Linux, choose an effect and route a mix through Console8 or Console8Lite."
+>
+  <article class="guide">
+    <h1>Get started</h1>
+    <p class="lead">
+      Open a WAV in the app or load the plug-in on a track. Get to know the{' '}
+      <a href="#browser">effect browser</a>, try the <a href="#listen">listening tests</a> or{' '}
+      <a href="#console">mix through Console8</a>.
+    </p>
+    <a href={url('screens/Galactic.png')}>
+      <img
+        src={url('screens/Galactic.png')}
+        width="1200"
+        height="750"
+        alt="Galactic in the Recommended collection, with the listening notes and Airwindopedia open"
+      />
+    </a>
+
+    <h2 id="build">Build the app and plug-ins</h2>
+    <p>
+      If you have a ZIP from a successful{' '}
+      <a href={repo + '/actions/workflows/rust.yml'}>Rust build</a>, extract it and skip to{' '}
+      <a href="#install">installation</a>.
+    </p>
+    <p>
+      Install Git, <a href="https://rustup.rs/">rustup</a> and the build tools for your system. On
+      macOS, use{' '}
+      <a href="https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/">
+        Xcode Command Line Tools
+      </a>
+      . On Windows, use Visual Studio Build Tools with <strong>Desktop development with C++</strong>
+      . On Linux, install your distribution’s C build tools, such as <code>build-essential</code> on
+      Ubuntu. See the{' '}
+      <a href={repo + '/blob/main/.github/workflows/rust.yml'}>Linux package list</a> for the audio,
+      graphics and window libraries.
+    </p>
+    <p>
+      Open a terminal. These commands build the app and the CLAP and VST3 plug-ins. On macOS the
+      same build also makes an Audio Unit (AUv2). On Linux it adds an LV2 bundle.
+    </p>
+    <Copy command={`git clone ${repo}.git\ncd rsAirwindowsConsolidated\ncargo xtask package`} />
+    <p>
+      To build just one format, add <code>app</code>, <code>clap</code>, <code>vst3</code>,{' '}
+      <code>lv2</code> or <code>au</code> after <code>package</code>. The builds appear in{' '}
+      <code>dist/</code>.
+    </p>
+
+    <h2 id="install">Install for your account</h2>
+    <p>
+      Open <strong>rsAirwindowsConsolidated</strong> directly for a standalone session. For a
+      plug-in, quit your host and copy the entire <code>rsAirwindowsConsolidated.clap</code>,{' '}
+      <code>rsAirwindowsConsolidated.vst3</code>, <code>rsAirwindowsConsolidated.lv2</code> or{' '}
+      <code>rsAirwindowsConsolidated.component</code> bundle to the matching folder. Create the
+      folder if needed.
+    </p>
+    <h3>macOS</h3>
+    <p>
+      In Finder, press <strong>Shift–Command–G</strong> and paste the path. Mac bundles are signed
+      locally without notarization.
+    </p>
+    <ul>
+      <li>
+        CLAP <code>~/Library/Audio/Plug-Ins/CLAP/</code>
+      </li>
+      <li>
+        VST3 <code>~/Library/Audio/Plug-Ins/VST3/</code>
+      </li>
+      <li>
+        Audio Units <code>~/Library/Audio/Plug-Ins/Components/</code>
+      </li>
+    </ul>
+    <h3>Windows</h3>
+    <ul>
+      <li>
+        CLAP <code>%LOCALAPPDATA%\Programs\Common\CLAP\</code>
+      </li>
+      <li>
+        VST3 <code>%LOCALAPPDATA%\Programs\Common\VST3\</code>
+      </li>
+    </ul>
+    <h3>Linux</h3>
+    <ul>
+      <li>
+        CLAP <code>~/.clap/</code>
+      </li>
+      <li>
+        VST3 <code>~/.vst3/</code>
+      </li>
+    </ul>
+    <p>
+      For LV2, copy the entire <code>.lv2</code> folder to <code>~/.lv2/</code>. Choose an effect
+      through the factory presets or open the X11 editor in a host that supports instance access.
+      LV2 uses stereo input and output.
+    </p>
+    <h3>VCV Rack</h3>
+    <p>
+      Rack uses a separate <code>.vcvplugin</code> download. See{' '}
+      <a href={url('rack/')}>Consolidated for Rack</a> for patching, CV and polyphony.
+    </p>
+    <h3>Find the effect</h3>
+    <p>
+      Reopen your host and search for <strong>rsAirwindowsConsolidated</strong> under{' '}
+      <strong>rsAirwindows</strong>. Rescan if it’s missing. You can keep the original Consolidated
+      and the individual rsAirwindows plug-ins installed alongside this build. Each has a separate
+      identity and session format.
+    </p>
+
+    <h2 id="app">Open a WAV</h2>
+    <p>
+      Drop a mono or stereo WAV onto the app or choose <strong>Open WAV</strong>. Turn down your
+      monitors, then press <strong>Loop WAV</strong>. Pause to keep your place or use{' '}
+      <strong>Stop</strong> to return to the beginning. The app follows the default output device.
+      For live sound, use headphones to prevent feedback and choose <strong>Monitor input</strong>.
+      Set the default input and output to the same sample rate.
+    </p>
+    <p>
+      The app can also render a new 32-bit float WAV without opening a device. For example, place{' '}
+      <code>input.wav</code> in the repository folder and run this command to reduce its level by 6
+      dB. The file <code>quieter.wav</code> must be new.
+    </p>
+    <Copy command="cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav quieter.wav 1=-6" />
+    <p>
+      Number controls from 1 in the order on each effect page. Enter the displayed value or use{' '}
+      <code>@0.5</code> for half travel. Set the trims with <code>in=-3</code> and{' '}
+      <code>out=-3</code>. The renderer removes the reported delay. For a reverb, try{' '}
+      <code>--tail 8</code> to keep eight seconds after the end of the file.
+    </p>
+
+    <h2 id="browser">Choose an effect</h2>
+    <p>
+      The first window opens on <a href={plugin('Galactic')}>Galactic</a>. Click{' '}
+      <strong>Recommended</strong> to change collections. Choose <strong>All effects</strong> to see
+      the whole directory or <a href={url('?category=desks')}>Console desks</a> for the custom
+      editors. The three-line button hides the browser to give the desk more room.
+    </p>
+    <ul>
+      <li>
+        Press <strong>/</strong> or <strong>Command–F</strong> (Ctrl–F on Windows and Linux). Type
+        an effect, category or control name. Use ↑ and ↓ to move and Enter to load. Escape clears
+        the search.
+      </li>
+      <li>
+        Choose a category, then use the left and right buttons above the effect to step through the
+        list. Click <strong>A–Z</strong> to switch to Chris’s order within each category.
+      </li>
+      <li>
+        Use <strong>Read more</strong> or <strong>Guide</strong> to open the listening notes. Scroll
+        the text to read the signal path and Chris’s Airwindopedia entry where available.
+      </li>
+      <li>
+        Choose <strong>Start with</strong> in the three-dot menu to change the effect that opens in
+        a new instance. A saved DAW session remembers its own choice.
+      </li>
+    </ul>
+    <p>
+      Press F4 for collections, F6 for categories, F7 for the guide and F10 for options. Use the
+      arrows and Enter to choose a menu item. If your DAW uses these keys, click the matching
+      control in the editor.
+    </p>
+    <h3>Adjust a control</h3>
+    <p>
+      Drag a dial up or down. Hold Shift for finer changes. Double-click to reset. In the standard
+      editor, click the value to choose a menu item or type a number. Press Enter to accept or
+      Escape to cancel. Use Tab to move between controls, arrow keys to adjust a value and Home to
+      return to its default.
+    </p>
+    <p>
+      Input and Output apply up to 18 dB of gain before and after processing. Bypass keeps the dry
+      signal aligned with the reported delay. On a mono track with a mono output, click the channel
+      setting at the foot of the window to hear either the left channel or the average of both. The
+      menu’s <strong>Mono-compatible only</strong> option filters the list.
+    </p>
+
+    <h3 id="favorites">Keep favorites and notes</h3>
+    <p>
+      Click the star beside an effect, then choose <strong>Favorites</strong> in the browser. The
+      manual’s <a href={url('?category=saved')}>Saved</a> list lives in your web browser. To copy it
+      to the app, close the plug-in windows and app and add the generated lines to{' '}
+      <code>browser.txt</code> in the folder below. Create the file if needed.
+    </p>
+    <ul>
+      <li>
+        macOS <code>~/Library/Application Support/rsAirwindowsConsolidated/</code>
+      </li>
+      <li>
+        Windows <code>%APPDATA%\rsAirwindowsConsolidated\</code>
+      </li>
+      <li>
+        Linux <code>~/.config/rsAirwindowsConsolidated/</code> or the matching folder under{' '}
+        <code>$XDG_CONFIG_HOME</code>
+      </li>
+    </ul>
+    <p>
+      For a private listening note, create <code>customDocs/Galactic.txt</code> in that folder. Save
+      it as UTF-8 and reopen the effect. Use the name at the top of any other effect page to add
+      notes for that effect.
+    </p>
+
+    <h2 id="check">Check the level</h2>
+    <p>
+      Choose <a href={plugin('PurestGain')}>PurestGain</a> or open the app directly on that effect.
+    </p>
+    <Copy command={launch('PurestGain')} />
+    <p>
+      Play a steady signal. Leave <strong>Slow Fade</strong> at 1 and set <strong>Gain</strong> to
+      −6 dB. Toggle bypass and watch the meter after the plug-in. With the effect on, the level
+      should settle 6 dB below the bypassed signal.
+    </p>
+
+    <p>
+      The host records automation by slot. Switching effects resets the effect controls and reuses
+      the same slots. Use separate instances when you need different automation or want to keep a
+      reverb tail. Stop playback before switching effects with different delays. CLAP passes aligned
+      dry audio until the host reactivates it after a latency change.
+    </p>
+
+    <h2 id="listen">Listen for changes in attack and bass</h2>
+    <p>
+      Select <strong>All effects</strong> in the browser to try both examples. Match levels before
+      judging either one.
+    </p>
+    <ul>
+      <li>
+        Loop bright hi-hats through <a href={plugin('Slew4Mod')}>Slew4Mod</a>. Switch{' '}
+        <strong>Slew Reduction</strong> between 50% and 0%. Listen for a softer attack. At zero you
+        hear the dry signal with the same delay.
+      </li>
+      <li>
+        Play a bass line through <a href={plugin('Madoggy')}>Madoggy</a> at a low monitoring level.
+        Raise <strong>Input Trim</strong> gradually and lower <strong>Output Pad</strong> to match
+        bypass. Switch <strong>Input Circuit</strong> from 1202 to Mackity and compare the lowest
+        notes. Stop playback before changing <strong>Oversampling</strong> so the host can adjust
+        for latency. In CLAP, the new setting takes effect when the host reactivates the plug-in.
+      </li>
+    </ul>
+
+    <p>
+      The manual lists controls in host order. Percentages describe knob travel unless another
+      reference is given. Bipolar percentages read 0% at the center. For gain, 0 dB is unity and −∞
+      dB is silence.
+    </p>
+
+    <h2 id="console">Mix through Console8</h2>
+    <p>
+      Use one instance of Consolidated for each effect below. Start a fresh session with a kick,
+      bass and hi-hat on separate tracks. Set the host faders to 0 dB and leave each plug-in’s{' '}
+      <strong>Fader</strong> at 50% to start.
+    </p>
+    <h3>Tracks straight to the mix bus</h3>
+    <p>
+      For <a href="https://www.airwindows.com/console8lite/">Console8Lite</a>, put{' '}
+      <a href={plugin('Console8LiteChannel')}>Console8LiteChannel</a> last on every track. Route
+      them all to the same mix bus and put <a href={plugin('Console8LiteBuss')}>Console8LiteBuss</a>{' '}
+      first on that bus.
+    </p>
+    <h3>Tracks through groups</h3>
+    <p>
+      Full <a href="https://www.airwindows.com/console-8/">Console8</a> needs all three stages.
+      Route every track through a group and every group to the mix bus. Put any other effects
+      between the In and Out plug-ins at each stage.
+    </p>
+    <ol>
+      {stages.map(([label, first, last]) => (
+        <li>
+          <strong>{label}</strong> uses <a href={plugin(first)}>{first}</a> first,{' '}
+          <a href={plugin(last)}>{last}</a> last.
+        </li>
+      ))}
+    </ol>
+    <p>
+      For either setup, render a loop with every Console stage active, then with every stage
+      bypassed. Match playback levels and listen to the kick where it overlaps the bass. After the
+      comparison, use the plug-in faders to balance your mix.
+    </p>
+  </article>
+</Manual>

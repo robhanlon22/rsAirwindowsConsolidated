@@ -1,0 +1,78 @@
+[workspace]
+members = ["catalog", "engine", "editor", "clap", "vst3", "lv2", "rack", "au", "app", "xtask", "validation"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+repository = "https://github.com/robhanlon22/rsAirwindowsConsolidated"
+
+[workspace.dependencies]
+rs-consolidated = { path = "engine" }
+rs-consolidated-editor = { path = "editor" }
+rs-consolidated-catalog = { path = "catalog" }
+# Pin all shared types, DSP and the renderer to the same suite revision.
+airwindows-editor = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+airwindows-catalog = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+airwindows-processors = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+airwindows-panel = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+airwindows-gpui = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }
+anyhow = "1"
+raw-window-handle = { version = "0.6", features = ["std"] }
+allocation-counter = "0.8.1"
+atomic_refcell = "0.1"
+clack-extensions = { version = "0.2", features = [
+    "audio-ports", "audio-ports-config", "gui", "latency", "raw-window-handle_06", "params", "state", "timer",
+] }
+vst3 = "0.3"
+lv2-sys = "2"
+x11rb = "0.14"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std", "NSView", "NSResponder", "NSWindow", "objc2-quartz-core",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std", "NSBundle", "NSString", "NSGeometry", "NSObject", "NSURL",
+] }
+objc2-audio-toolbox = { version = "0.3", default-features = false, features = [
+    "std", "AUComponent", "AudioComponent", "AudioUnitProperties", "AudioUnitUtilities", "AUCocoaUIView",
+    "objc2-core-audio-types", "objc2-core-foundation",
+] }
+objc2-core-audio-types = { version = "0.3", default-features = false, features = ["CoreAudioBaseTypes"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+    "std", "CFString", "CFDictionary", "CFNumber", "CFData", "CFArray", "CFURL",
+] }
+
+[profile.dev]
+debug = 0
+strip = "none"
+
+[profile.release]
+strip = "symbols"
+trim-paths = "object"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "forbid"
+unfulfilled_lint_expectations = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+missing_docs = "warn"
+unreachable_pub = "warn"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "forbid"
+missing_safety_doc = "deny"
+unwrap_used = "warn"
+missing_panics_doc = "warn"
+missing_errors_doc = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+clone_on_ref_ptr = "warn"
+redundant_clone = "warn"
+dbg_macro = "warn"
+todo = "warn"

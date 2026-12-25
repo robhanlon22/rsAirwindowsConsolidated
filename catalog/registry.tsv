@@ -1,0 +1,538 @@
+name	category	order	mono	collections
+ADClip7	Clipping	96	true	-
+ADClip8	Clipping	92	true	-
+ADClip9	Clipping	90	true	Latest
+ADT	Ambience	11	true	Latest
+AQuickVoiceClip	Clipping	97	true	Latest
+Acceleration	Brightness	82	true	-
+Acceleration2	Brightness	72	true	Latest
+Air	Brightness	80	true	-
+Air2	Brightness	79	true	-
+Air3	Brightness	65	true	-
+Air4	Brightness	64	true	Recommended,Latest
+AngleEQ	Filter	264	true	Latest
+AngleFilter	Filter	265	true	Latest
+Apicolypse	Tone Color	442	true	-
+AtmosphereBuss	Consoles	141	true	-
+AtmosphereChannel	Consoles	142	true	-
+Aura	Effects	233	true	Latest
+AutoPan	Stereo	400	false	Latest
+AverMatrix	Filter	285	true	Latest
+Average	Filter	286	true	Latest
+Balanced	Utility	487	false	Latest
+BassAmp	Amp Sims	44	true	Latest
+BassDrive	Amp Sims	43	true	Latest
+BassKit	Bass	49	false	Latest
+Baxandall	Filter	270	true	-
+Baxandall2	Filter	269	true	-
+Baxandall3	Filter	268	false	Latest
+Beam	Dithers	167	true	-
+BezEQ	Filter	267	true	-
+BezEQ2	Filter	257	true	-
+BezEQ3	Filter	249	true	-
+BezEQ4	Filter	247	true	Latest
+BeziComp	Dynamics	186	false	Basic,Recommended,Latest
+BigAmp	Amp Sims	41	true	Latest
+Biquad	Biquads	59	true	-
+Biquad2	Biquads	63	true	-
+BiquadDouble	Biquads	60	true	-
+BiquadHiLo	Biquads	57	true	-
+BiquadNonLin	Biquads	56	true	-
+BiquadOneHalf	Biquads	61	true	-
+BiquadPlus	Biquads	58	true	-
+BiquadStack	Biquads	55	true	Recommended,Latest
+BiquadTriple	Biquads	62	true	-
+BitDualPan	Utility	462	false	Latest
+BitGlitter	Lo-Fi	313	true	Latest
+BitShiftGain	Utility	459	true	Basic,Latest
+BitShiftPan	Utility	458	false	Recommended,Latest
+Bite	Lo-Fi	319	true	Latest
+BlockParty	Dynamics	202	true	Latest
+BrassRider	Dynamics	208	false	Latest
+BrightAmbience	Ambience	20	true	-
+BrightAmbience2	Ambience	19	false	-
+BrightAmbience3	Ambience	6	false	Latest
+BuildATPDF	Dithers	173	true	-
+BussColors4	Tone Color	440	true	Latest
+ButterComp	Dynamics	207	true	-
+ButterComp2	Dynamics	197	true	Latest
+C5RawBuss	Consoles	139	true	-
+C5RawChannel	Consoles	140	true	-
+CStrip	Unclassified	-1	true	-
+CStrip2	Filter	277	true	Latest
+Cabs	Amp Sims	42	true	-
+Cabs2	Amp Sims	30	true	Latest
+Calibre	Tone Color	445	true	-
+Cans	Utility	472	false	Recommended,Latest
+CansAW	Utility	471	false	Recommended,Latest
+Capacitor	Filter	291	true	-
+Capacitor2	Filter	272	true	Latest
+Chamber	Reverb	365	true	Basic,Recommended
+Chamber2	Reverb	364	false	Latest
+Channel4	Tone Color	454	true	-
+Channel5	Tone Color	453	true	-
+Channel6	Tone Color	452	true	-
+Channel7	Tone Color	451	true	-
+Channel8	Tone Color	450	true	-
+Channel9	Tone Color	441	true	-
+ChannelX	Tone Color	437	true	Latest
+ChimeyDeluxe	Amp Sims	28	true	Recommended,Latest
+ChimeyGuitar	Amp Sims	33	true	Basic,Recommended
+ChimeyGuitar2	Amp Sims	29	true	Latest
+Chorus	Ambience	23	true	Latest
+ChorusEnsemble	Ambience	24	true	Latest
+ChromeOxide	Lo-Fi	316	true	Latest
+Cider	Tone Color	446	true	-
+ClearCoat	Ambience	1	false	Basic,Recommended,Latest
+ClipOnly2	Clipping	93	true	-
+ClipOnly3	Clipping	91	true	Basic,Recommended,Latest
+ClipSoftly	Clipping	94	true	Latest
+CloudCoat	Effects	224	false	Latest
+Coils	Subtlety	421	true	-
+Coils2	Subtlety	416	true	Latest
+Cojones	Lo-Fi	317	true	Latest
+Compresaturator	Dynamics	205	true	Latest
+Console0Buss	Consoles	121	false	Recommended
+Console0Channel	Consoles	120	false	Recommended
+Console4Buss	Consoles	143	true	-
+Console4Channel	Consoles	144	true	-
+Console5Buss	Consoles	136	true	-
+Console5Channel	Consoles	137	true	-
+Console5DarkCh	Consoles	138	true	-
+Console6Buss	Consoles	132	true	-
+Console6Channel	Consoles	133	true	-
+Console7Buss	Consoles	126	true	-
+Console7Cascade	Consoles	128	true	-
+Console7Channel	Consoles	127	true	-
+Console7Crunch	Consoles	129	true	-
+Console8BussHype	Consoles	111	true	-
+Console8BussIn	Consoles	112	true	-
+Console8BussOut	Consoles	113	true	-
+Console8ChannelHype	Consoles	114	true	-
+Console8ChannelIn	Consoles	115	true	-
+Console8ChannelOut	Consoles	116	true	-
+Console8LiteBuss	Consoles	110	true	-
+Console8LiteChannel	Consoles	109	true	-
+Console8SubHype	Consoles	117	true	-
+Console8SubIn	Consoles	118	true	-
+Console8SubOut	Consoles	119	true	-
+Console9Buss	Consoles	101	false	Recommended,Latest
+Console9Channel	Consoles	102	false	Recommended,Latest
+ConsoleHBuss	Unclassified	-1	false	-
+ConsoleHChannel	Unclassified	-1	false	-
+ConsoleHPre	Unclassified	-1	true	-
+ConsoleLABuss	Consoles	103	false	Recommended
+ConsoleLAChannel	Consoles	104	false	Recommended
+ConsoleMCBuss	Consoles	105	false	Recommended
+ConsoleMCChannel	Consoles	106	false	Recommended
+ConsoleMDBuss	Consoles	107	false	-
+ConsoleMDChannel	Consoles	108	false	-
+ConsoleR	Unclassified	-1	false	-
+ConsoleX2Buss	Unclassified	-1	false	-
+ConsoleX2Channel	Unclassified	-1	false	-
+ConsoleX2Pre	Unclassified	-1	true	-
+ConsoleX3	Unclassified	-1	false	-
+ConsoleXBuss	Unclassified	-1	false	-
+ConsoleXChannel	Unclassified	-1	false	-
+ConsoleXPre	Unclassified	-1	false	-
+ContentHideD	Utility	492	false	Latest
+CreamCoat	Reverb	350	false	Basic,Recommended,Latest
+Creature	Saturation	379	true	Latest
+CrickBass	Amp Sims	37	false	Latest
+CrunchCoat	Reverb	357	false	Recommended,Latest
+CrunchyGrooveWear	Lo-Fi	308	true	Recommended,Latest
+Crystal	Tone Color	447	true	-
+DCVoltage	Utility	477	true	Latest
+Dark	Dithers	160	true	Latest
+DarkNoise	Noise	327	true	Latest
+Dattorro	Filter	260	true	Recommended,Latest
+DeBess	Brightness	68	true	Recommended,Latest
+DeBez	Lo-Fi	303	true	Recommended,Latest
+DeCrackle	Utility	491	false	Latest
+DeEss	Brightness	73	true	-
+DeHiss	Brightness	83	true	Latest
+DeNoise	Noise	322	true	Recommended,Latest
+DeRez	Lo-Fi	314	true	-
+DeRez2	Lo-Fi	312	true	-
+DeRez3	Lo-Fi	306	true	-
+DeRez4	Lo-Fi	302	true	-
+DeRez5	Lo-Fi	301	true	Recommended,Latest
+Deckwrecka	Lo-Fi	320	true	Latest
+Density	Distortion	154	true	-
+Density2	Distortion	152	true	-
+Density3	Distortion	150	true	Latest
+Desk	Subtlety	422	true	-
+Desk4	Saturation	391	true	Latest
+DigitalBlack	Dynamics	194	true	Basic,Recommended,Latest
+Dirt	Distortion	148	true	Latest
+Discontapeity	Subtlety	407	true	Recommended,Latest
+Discontinuity	Subtlety	409	true	Recommended,Latest
+Disintegrate	Effects	225	true	Latest
+Distance	Filter	297	true	-
+Distance2	Filter	298	true	-
+Distance3	Filter	273	true	Recommended,Latest
+Distortion	Distortion	146	true	Latest
+DitherFloat	Dithers	182	true	-
+DitherMeDiskers	Dithers	177	true	-
+DitherMeTimbers	Dithers	176	true	-
+Ditherbox	Dithers	172	true	-
+Donut	Filter	261	true	Latest
+DoublePaul	Dithers	171	true	-
+Doublelay	Ambience	3	false	Latest
+Drive	Distortion	155	true	Latest
+DrumSlam	Dynamics	206	true	Latest
+DubCenter	Bass	50	false	Latest
+DubPlate	Utility	470	false	Basic
+DubPlate2	Utility	469	false	Recommended,Latest
+DubSub	Bass	51	true	-
+DubSub2	Bass	45	false	Recommended,Latest
+Dubly	Effects	227	true	-
+Dubly2	Effects	222	true	-
+Dubly3	Effects	221	true	Recommended,Latest
+DustBunny	Lo-Fi	321	true	Latest
+Dynamics	Dynamics	192	false	-
+Dynamics2	Dynamics	185	false	-
+Dynamics3	Dynamics	183	false	Latest
+Dynamics4	Unclassified	-1	false	-
+Dyno	Saturation	388	true	Latest
+EQ	Filter	290	true	Latest
+Echojam	Ambience	0	false	Latest
+EdIsDim	Utility	481	false	Latest
+Edge	Distortion	147	true	Latest
+Elation	Tone Color	444	true	Latest
+ElectroHat	Noise	328	true	Latest
+Elliptical	Bass	47	false	Latest,Recommended
+Energy	Effects	240	true	-
+Energy2	Effects	239	true	Recommended,Latest
+Ensemble	Ambience	25	true	Latest
+EveryConsole	Consoles	145	true	-
+EverySlew	Brightness	75	true	Latest
+EveryTrim	Utility	467	false	Latest
+Exciter	Effects	238	true	Latest
+Facet	Effects	241	true	Latest
+FastDistance	Filter	248	true	Recommended,Latest
+FastDistance2	Unclassified	-1	true	-
+FatEQ	Filter	255	true	Recommended,Latest
+FathomFive	Bass	54	true	-
+FinalClip	Clipping	99	true	Latest
+FireAmp	Amp Sims	35	true	Latest
+Flipity	Utility	488	false	Latest
+Floor	Bass	52	true	Latest
+Flutter	Lo-Fi	311	false	-
+Flutter2	Lo-Fi	305	true	Recommended,Latest
+Focus	Saturation	386	true	Latest
+Fracture	Effects	242	true	-
+Fracture2	Effects	226	true	Latest
+FromTape	Tape	430	true	-
+Galactic	Reverb	360	false	Basic,Recommended
+Galactic2	Reverb	361	false	Latest
+Galactic3	Reverb	346	false	Latest
+GalacticVibe	Effects	223	false	Latest
+Gatelope	Dynamics	210	true	Recommended,Latest
+GlitchShifter	Effects	236	true	Recommended,Latest
+GoldenSlew	Brightness	69	true	-
+Golem	Utility	476	false	Basic,Recommended,Latest
+GrindAmp	Amp Sims	34	true	Latest
+Gringer	Effects	237	true	Latest
+GrooveWear	Lo-Fi	309	true	Basic,Recommended,Latest
+GuitarConditioner	Effects	232	true	Latest
+HardVacuum	Distortion	157	true	Latest
+HermeTrim	Utility	468	false	Latest
+Hermepass	Bass	48	true	Latest
+HighGlossDither	Dithers	181	true	-
+HighImpact	Distortion	158	true	Latest
+Highpass	Filter	300	true	-
+Highpass2	Filter	296	true	Latest
+HipCrush	Lo-Fi	304	true	Recommended,Latest
+Holt	Filter	283	true	-
+Holt2	Filter	282	true	Latest
+Hombre	Ambience	18	true	Latest
+Huge	Saturation	380	true	Latest
+Hull	Filter	289	true	-
+Hull2	Filter	288	true	Latest
+Hype	Subtlety	410	true	Latest
+Hypersoft	Saturation	377	true	Recommended,Latest
+HypersonX	Brightness	85	true	Latest
+Hypersonic	Brightness	84	true	Latest
+Infinity	Reverb	369	true	-
+Infinity2	Reverb	366	true	Latest
+Inflamer	Subtlety	412	true	Recommended,Latest
+Infrasonic	Bass	53	true	-
+Interstage	Subtlety	417	true	Basic,Latest
+IronOxide5	Tape	434	true	-
+IronOxideClassic	Tape	436	true	-
+IronOxideClassic2	Tape	433	true	Latest
+Isolator	Filter	292	true	-
+Isolator2	Filter	279	true	-
+Isolator3	Filter	266	true	Basic,Recommended,Latest
+Kalman	Filter	280	true	-
+LRConvolve	Utility	480	false	-
+LRConvolve2	Utility	479	false	-
+LRConvolve3	Utility	478	false	Latest
+LRFlipTimer	Stereo	401	false	Latest
+LeadAmp	Amp Sims	36	true	Latest
+LeftoMono	Utility	486	false	Latest
+LilAmp	Amp Sims	39	true	Latest
+Logical4	Dynamics	195	false	Latest
+Longhand	Saturation	378	true	Latest
+Loud	Distortion	156	true	Latest
+Lowpass	Filter	299	true	-
+Lowpass2	Filter	295	true	Latest
+Luxor	Tone Color	449	true	Latest
+MSFlipTimer	Stereo	402	false	Latest
+MV	Ambience	10	true	-
+MV2	Ambience	9	true	Latest
+MackEQ	Filter	287	true	Latest
+Mackity	Distortion	149	true	Recommended,Latest
+Mastering	Subtlety	408	false	-
+Mastering2	Subtlety	406	false	Recommended,Latest
+MatrixVerb	Reverb	370	true	Latest
+Melt	Ambience	8	true	Latest
+Meltdown	Dynamics	218	true	Latest
+MidAmp	Amp Sims	40	true	Latest
+MidBump	Unclassified	-1	true	-
+MidSide	Utility	482	false	Latest
+MoNoam	Utility	489	false	Latest
+Mojo	Saturation	387	true	Latest
+Monitoring	Utility	466	false	-
+Monitoring2	Utility	465	false	-
+Monitoring3	Utility	464	false	Basic,Recommended,Latest
+MultiBandDistortion	Distortion	159	true	Latest
+NCSeventeen	Saturation	381	true	Latest
+NaturalizeDither	Dithers	180	true	-
+Neverland	Tone Color	443	true	-
+Nikola	Effects	246	true	Latest
+NodeDither	Dithers	174	true	-
+Noise	Noise	323	true	Latest
+NonlinearSpace	Reverb	367	false	Recommended,Latest
+NotJustAnotherCD	Dithers	166	true	-
+NotJustAnotherDither	Dithers	165	true	-
+OneCornerClip	Clipping	95	true	Recommended,Latest
+OrbitKick	Bass	46	false	Recommended,Latest
+Overheads	Dynamics	199	false	Latest
+PDBuss	Consoles	134	true	-
+PDChannel	Consoles	135	true	-
+Pafnuty	Unclassified	-1	true	-
+Pafnuty2	Effects	228	true	Latest
+Parametric	Filter	259	true	Recommended,Latest
+PaulDither	Dithers	162	true	Recommended
+PaulWide	Dithers	161	false	Recommended
+PeaksOnly	Utility	475	true	-
+Pear	Filter	274	false	-
+Pear2	Filter	271	false	Latest
+PearEQ	Filter	252	true	Recommended,Latest
+PearLiteEQ	Filter	253	true	Recommended,Latest
+PhaseNudge	Subtlety	418	true	Latest
+PitchDelay	Ambience	4	true	Recommended,Latest
+PitchNasty	Effects	229	true	Recommended,Latest
+PlatinumSlew	Brightness	67	true	-
+PocketVerbs	Reverb	371	true	-
+Pockey	Lo-Fi	310	true	-
+Pockey2	Lo-Fi	307	true	Recommended,Latest
+Podcast	Dynamics	212	true	Latest
+PodcastDeluxe	Dynamics	211	true	Latest
+Point	Dynamics	209	true	Latest
+PointyDeluxe	Amp Sims	32	true	Latest
+PointyDeluxe2	Unclassified	-1	true	-
+PointyGuitar	Amp Sims	31	true	Basic,Recommended,Latest
+Pop	Dynamics	193	true	-
+Pop2	Dynamics	188	true	Recommended
+Pop3	Dynamics	187	false	Recommended,Latest
+PowerSag	Effects	244	true	-
+PowerSag2	Effects	243	true	Latest
+Precious	Tone Color	448	true	-
+Preponderant	Effects	245	true	Latest
+Pressure4	Dynamics	215	false	-
+Pressure5	Dynamics	190	false	-
+Pressure6	Dynamics	184	false	Latest
+PrimeFIR	Filter	281	true	Latest
+PunchyDeluxe	Amp Sims	27	true	-
+PunchyDeluxe2	Amp Sims	26	true	Latest
+PunchyGuitar	Unclassified	-1	true	-
+PurestAir	Brightness	81	true	-
+PurestConsole2Buss	Consoles	124	true	-
+PurestConsole2Channel	Consoles	125	true	-
+PurestConsole3Buss	Consoles	122	true	-
+PurestConsole3Channel	Consoles	123	true	-
+PurestConsole4	Consoles	100	false	Latest
+PurestConsoleBuss	Consoles	130	true	Recommended
+PurestConsoleChannel	Consoles	131	true	Recommended
+PurestDrive	Saturation	385	true	Latest
+PurestDualPan	Utility	461	false	Basic,Recommended,Latest
+PurestEcho	Ambience	14	true	Latest
+PurestFade	Utility	463	true	Basic,Recommended,Latest
+PurestGain	Utility	460	true	Basic,Recommended,Latest
+PurestSaturation	Saturation	375	true	Latest
+PurestSquish	Dynamics	214	true	Latest
+PurestWarm	Subtlety	415	true	-
+PurestWarm2	Subtlety	414	true	Basic
+PurestWarm3	Subtlety	405	true	Recommended,Latest
+Pyewacket	Dynamics	201	false	Recommended,Latest
+RawGlitters	Dithers	179	true	Latest
+RawTimbers	Dithers	178	true	Latest
+Recurve	Dynamics	200	false	Latest
+Remap	Subtlety	419	true	Latest
+ResEQ	Filter	294	true	Latest
+ResEQ2	Filter	275	true	Latest
+RetroBass	Filter	254	true	Recommended,Latest
+Reverb	Reverb	372	true	-
+Righteous4	Saturation	392	true	Latest
+RightoMono	Utility	485	false	Latest
+RingModulator	Effects	220	false	Latest
+SampleDelay	Ambience	5	true	Latest
+Shape	Subtlety	411	true	Recommended,Latest
+ShortBuss	Effects	231	true	Latest
+SideDull	Stereo	404	false	Latest
+Sidepass	Stereo	403	false	Latest
+Silhouette	Noise	329	true	Latest
+Silken	Filter	262	true	Recommended,Latest
+Sinew	Brightness	70	true	Basic,Recommended,Latest
+SingleEndedTriode	Subtlety	420	true	Recommended,Latest
+Slew	Brightness	78	true	-
+Slew2	Brightness	77	true	Recommended
+Slew3	Brightness	76	true	-
+Slew4	Brightness	66	true	Recommended,Latest
+SlewOnly	Utility	473	true	-
+SlewSonic	Brightness	71	true	Recommended,Latest
+Smooth	Brightness	74	true	Basic,Recommended,Latest
+SmoothEQ	Filter	258	true	-
+SmoothEQ2	Filter	256	true	Basic,Recommended
+SmoothEQ3	Filter	251	true	Basic,Recommended,Latest
+SoftClock	Utility	457	false	-
+SoftClock2	Utility	456	false	-
+SoftClock3	Utility	455	false	Recommended,Latest
+SoftGate	Dynamics	203	false	Recommended,Latest
+SpatializeDither	Dithers	169	true	-
+Spiral	Saturation	389	true	-
+Spiral2	Saturation	384	true	Latest
+Spiral3	Unclassified	-1	true	-
+SquareRoot	Saturation	376	true	Latest
+Srsly	Stereo	395	false	Recommended
+Srsly2	Stereo	394	false	-
+Srsly3	Stereo	393	false	Basic,Recommended,Latest
+StarChild	Ambience	17	false	-
+StarChild2	Ambience	16	false	Latest
+StereoChorus	Ambience	13	false	Latest
+StereoDoubler	Ambience	22	false	Latest
+StereoEnsemble	Ambience	21	false	Latest
+StereoFX	Stereo	398	false	Latest
+StoneFireComp	Dynamics	191	false	Recommended,Latest
+Stonefire	Filter	263	true	Recommended,Latest
+StudioTan	Dithers	175	true	-
+SubTight	Filter	276	true	Latest
+SubsOnly	Utility	474	true	-
+Surge	Dynamics	216	false	-
+SurgeTide	Dynamics	217	false	Latest
+Suzan	Filter	250	true	Recommended,Latest
+SweetWide	Stereo	396	false	Latest
+Sweeten	Subtlety	413	true	Basic,Recommended,Latest
+Swell	Dynamics	213	true	Latest
+TPDFDither	Dithers	164	true	Basic,Recommended
+TPDFWide	Dithers	163	false	Latest
+TakeCare	Effects	219	false	Recommended,Latest
+Tape	Tape	432	true	-
+TapeBias	Lo-Fi	315	true	Latest
+TapeDelay	Ambience	15	true	-
+TapeDelay2	Ambience	2	true	Recommended,Latest
+TapeDither	Dithers	168	true	-
+TapeDust	Noise	331	true	-
+TapeDustFix	Noise	330	true	Recommended,Latest
+TapeFat	Filter	293	true	-
+TapeHack	Tape	431	true	-
+TapeHack2	Tape	426	true	Recommended,Latest
+TapeHack3	Unclassified	-1	true	-
+Texturize	Noise	324	true	Latest
+TexturizeMS	Noise	325	false	Latest
+Thunder	Dynamics	204	false	Latest
+ToTape5	Tape	435	true	-
+ToTape6	Tape	429	true	-
+ToTape7	Tape	428	false	-
+ToTape8	Tape	427	true	-
+ToTape9	Tape	425	false	Basic,Recommended,Latest
+ToVinyl4	Stereo	399	false	Recommended,Latest
+ToneSlant	Filter	284	true	Basic,Recommended,Latest
+TransDesk	Subtlety	423	true	-
+TremoSquare	Effects	234	true	Basic,Recommended,Latest
+Tremolo	Effects	235	true	Basic,Recommended,Latest
+Trianglizer	Effects	230	true	Recommended,Latest
+TripleSpread	Ambience	7	false	Recommended,Latest
+Tube	Saturation	383	true	Basic
+Tube2	Saturation	382	true	Recommended,Latest
+TubeDesk	Subtlety	424	true	-
+Ultralight	Reverb	373	true	-
+Ultralight2	Reverb	362	true	Latest
+Ultralight3	Unclassified	-1	false	-
+UltrasonX	Brightness	89	true	Latest
+Ultrasonic	Brightness	86	true	Latest
+UltrasonicLite	Brightness	87	true	-
+UltrasonicMed	Brightness	88	true	-
+UnBox	Saturation	390	true	Latest
+VariMu	Dynamics	196	true	-
+VerbSevens	Reverb	332	false	Latest
+VerbSixes	Reverb	344	false	-
+VerbThic	Reverb	340	false	Latest
+VerbTiny	Reverb	339	false	Basic,Recommended,Latest
+Verbity	Reverb	363	true	-
+Verbity2	Reverb	359	false	Latest
+Vibrato	Lo-Fi	318	true	Basic,Recommended,Latest
+VinylDither	Dithers	170	true	-
+VoiceOfTheStarship	Noise	326	true	Latest
+VoiceTrick	Utility	490	false	-
+Weave	Saturation	374	true	Recommended,Latest
+Weight	Filter	278	true	Recommended,Latest
+Wider	Stereo	397	false	Recommended,Latest
+Wolfbot	Amp Sims	38	true	Latest
+WoodenBox	Tone Color	438	false	Latest
+WoodenChest	Tone Color	439	false	Latest
+X2Buss	Dynamics	189	false	Latest
+XBandpass	XYZ Filters	512	true	Recommended,Latest
+XHighpass	XYZ Filters	513	true	Recommended,Latest
+XLowpass	XYZ Filters	514	true	Recommended,Latest
+XNotch	XYZ Filters	515	true	Recommended,Latest
+XRegion	XYZ Filters	516	true	Recommended,Latest
+YBandpass	XYZ Filters	504	true	Recommended,Latest
+YHighpass	XYZ Filters	506	true	Recommended,Latest
+YLowpass	XYZ Filters	508	true	Recommended,Latest
+YNotBandpass	XYZ Filters	505	true	-
+YNotHighpass	XYZ Filters	507	true	-
+YNotLowpass	XYZ Filters	509	true	-
+YNotNotch	XYZ Filters	511	true	-
+YNotch	XYZ Filters	510	true	Recommended,Latest
+ZAcidLowpass	XYZ Filters	493	true	Latest
+ZBandpass	XYZ Filters	499	true	-
+ZBandpass2	XYZ Filters	494	true	Basic,Recommended,Latest
+ZHighpass	XYZ Filters	500	true	-
+ZHighpass2	XYZ Filters	495	true	Basic,Recommended,Latest
+ZLowpass	XYZ Filters	501	true	-
+ZLowpass2	XYZ Filters	496	true	Basic,Recommended,Latest
+ZNotch	XYZ Filters	502	true	-
+ZNotch2	XYZ Filters	497	true	Basic,Recommended,Latest
+ZOutputStage	Distortion	151	true	Latest
+ZRegion	XYZ Filters	503	true	-
+ZRegion2	XYZ Filters	498	true	Basic,Recommended,Latest
+Zoom	Distortion	153	true	Latest
+curve	Dynamics	198	false	Latest
+kAlienSpaceship	Reverb	341	false	Recommended,Latest
+kBeyond	Reverb	343	false	Recommended,Latest
+kCathedral	Reverb	368	false	-
+kCathedral2	Reverb	358	false	-
+kCathedral3	Reverb	347	false	-
+kCathedral4	Reverb	342	false	-
+kCathedral5	Reverb	338	false	Recommended,Latest
+kChamberAR	Ambience	12	false	Latest
+kCosmos	Reverb	345	false	Recommended,Latest
+kCyberCity	Reverb	334	false	Recommended,Latest
+kGuitarHall	Reverb	352	false	-
+kGuitarHall2	Reverb	337	false	Recommended,Latest
+kPlate140	Reverb	348	false	Recommended,Latest
+kPlate240	Reverb	349	false	Recommended,Latest
+kPlateA	Reverb	355	false	Latest
+kPlateB	Reverb	354	false	Latest
+kPlateC	Reverb	356	false	Latest
+kPlateD	Reverb	353	false	Latest
+kRockstar	Reverb	351	false	-
+kRockstar2	Reverb	333	false	Recommended,Latest
+kStation	Reverb	336	false	Recommended,Latest
+kWoodRoom	Reverb	335	false	Recommended,Latest
+uLawDecode	Utility	484	true	Latest
+uLawEncode	Utility	483	true	Latest

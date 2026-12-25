@@ -1,0 +1,32 @@
+[package]
+name = "rs-consolidated-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "rsAirwindowsConsolidated"
+path = "src/main.rs"
+
+[dependencies]
+rs-consolidated.workspace = true
+rs-consolidated-catalog.workspace = true
+airwindows-dsp.workspace = true
+rs-consolidated-editor.workspace = true
+rtrb = "0.3"
+cpal = "0.18"
+anyhow.workspace = true
+hound = "3.5"
+gpui = { version = "0.3", default-features = false }
+gpui_platform = { version = "0.3", default-features = false, features = ["font-kit", "runtime_shaders", "x11"] }
+raw-window-handle.workspace = true
+resampler = "0.4.1"
+
+[dev-dependencies]
+allocation-counter.workspace = true

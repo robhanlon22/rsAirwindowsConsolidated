@@ -1,0 +1,49 @@
+rsAirwindowsConsolidated 0.1.0
+
+Chris Johnson created Airwindows. Support his work at
+https://www.patreon.com/airwindows
+Paul Walker created Airwindows Consolidated.
+
+Unzip the whole archive. Run rsAirwindowsConsolidated directly to open
+a WAV or monitor an input. Start with the output low. Use headphones
+before switching on input monitoring to avoid a feedback loop.
+
+To install a plug-in, close the host and copy one complete file or bundle
+to the appropriate folder below.
+
+macOS 14 or later
+  rsAirwindowsConsolidated.app        /Applications/ or ~/Applications/
+  rsAirwindowsConsolidated.component  ~/Library/Audio/Plug-Ins/Components/
+  rsAirwindowsConsolidated.clap       ~/Library/Audio/Plug-Ins/CLAP/
+  rsAirwindowsConsolidated.vst3       ~/Library/Audio/Plug-Ins/VST3/
+
+The component is an Audio Unit v2. Local and CI builds use ad-hoc
+signatures without notarization.
+
+Windows
+  rsAirwindowsConsolidated.exe        Run from the extracted folder
+  rsAirwindowsConsolidated.clap       %LOCALAPPDATA%\Programs\Common\CLAP\
+  rsAirwindowsConsolidated.vst3       %LOCALAPPDATA%\Programs\Common\VST3\
+
+Linux
+  rsAirwindowsConsolidated            Run from the extracted folder
+  rsAirwindowsConsolidated.clap       ~/.clap/
+  rsAirwindowsConsolidated.vst3       ~/.vst3/
+  rsAirwindowsConsolidated.lv2        ~/.lv2/
+
+Use an X11 session or XWayland for the Linux editor. LV2 hosts without
+instance access can select effects from the factory preset list.
+
+VCV Rack 2 uses a separate .vcvplugin archive. The Rack guide covers
+installation, patching, CV and polyphony.
+https://robhanlon22.github.io/rsAirwindowsConsolidated/rack/
+
+Reopen the host and look for rsAirwindowsConsolidated under rsAirwindows.
+Rescan if needed. Select an effect inside the plug-in. Choose All effects
+to browse the entire library. The plug-in has its own identifiers and
+can live alongside the original Consolidated and the individual effects.
+To remove a build, remove only the matching file or bundle.
+Keep LICENSE, THIRD_PARTY.md and DEPENDENCIES.txt with distributions.
+
+Manual   https://robhanlon22.github.io/rsAirwindowsConsolidated/
+Source   https://github.com/robhanlon22/rsAirwindowsConsolidated

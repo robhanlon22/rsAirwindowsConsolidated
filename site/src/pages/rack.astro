@@ -1,0 +1,18 @@
+---
+import { readFileSync } from 'node:fs';
+import { marked } from 'marked';
+import Manual from '../layouts/Manual.astro';
+import { url } from '../lib/manual';
+const content = marked.parse(readFileSync('../rack/README.md', 'utf8'), { async: false });
+---
+
+<Manual
+  title="VCV Rack"
+  section="Get started"
+  description="Patch a stereo voice, add CV to the first ten controls or route polyphonic signals through Consolidated for VCV Rack 2."
+>
+  <article class="guide">
+    <a href={url('start/#install')}>Get started</a>
+    <Fragment set:html={content} />
+  </article>
+</Manual>

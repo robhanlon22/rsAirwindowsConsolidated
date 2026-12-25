@@ -1,0 +1,107 @@
+# Porting Airwindows Consolidated
+
+The host reference is Paul Walker’s
+[airwin2rack at `3117e4a`](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
+The processor and editor reference is
+[rsAirwindows 0.10.1 at `1d22e6e`](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).
+The production targets build from the Rust workspace and its locked
+dependencies. The [original comparison](validation/README.md) reads the
+C++ processors from Git only when running that test.
+
+## Where the behavior lives
+
+| Reference | Implementation | Responsibility |
+| --- | --- | --- |
+| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](catalog/registry.tsv), [catalog builder](catalog/build.rs) | Collections, mono flags, original order, names and guides |
+| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](catalog/src/browser.rs) | Filtering, ordering and wrapping within a list |
+| [AWConsolidatedProcessor.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.h) | [Controls](engine/src/controls.rs) | Names, menus, text entry, bipolar controls and cubic trims |
+| [AWConsolidatedProcessor.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.cpp) | [Session](engine/src/lib.rs), [rendering](engine/src/render.rs), [automation](engine/src/automation.rs) | Selection, gain staging, channel layout, bypass and sample offsets |
+| [DAW interface](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/doc/manualdaw.md) | [Editor](editor/README.md), [app](app/src/standalone.rs) | GPUI scene, controls, help, user notes and transport |
+| [Module.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-rack/Module.cpp) | [Rack processor](rack/src/lib.rs), [routing](rack/src/routing.rs), [SDK bridge](rack/src/bridge.cpp) | CV, voltage scaling, block buffering and polyphony |
+
+## Catalog and sound
+
+All 537 names in the registry are present. The other 31 entries come
+from the full rsAirwindows catalog. The original Recommended, Basic and
+Latest memberships remain separate from the full list. Effects without
+a category use their family or a category from the suite manual.
+The airwin2rack menu order stays within its category. Favorites, Console
+desks and the mono filter add other ways to narrow the list.
+
+Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/validation/PROVENANCE.md)
+for the sample-rate calibration, numerical fixes and intentional changes
+to each effect. Consolidated activates the same processor at the negotiated
+clock and preserves the suite’s single and double paths. It adds no
+second layer of resampling or random noise. ClipOnly3Mod, Madoggy and
+Slew4Mod have distinct keys and their own comparison notes.
+
+## From one callback to the next
+
+1. A control thread prepares a new effect, its controls, dry delay and
+   meter feed. A three-slot exchange publishes the completed bank. Rapid
+   choices can replace a pending selection before it becomes audible.
+2. The render thread acquires one bank for a callback. A later selection
+   cannot change its processor or control meanings mid-block. Old
+   processors are reclaimed when the control thread reuses a slot.
+3. A mono input feeds both sides of the stereo engine. Input trim precedes
+   processing. Mono output uses left by default or the arithmetic mean
+   of left and right. Output trim comes last. Each trim has a cubic
+   amplitude curve, a small unity region and a maximum of +18 dB.
+4. Bypass freezes the effect’s history and skips both trims. The dry
+   delay tracks the reported latency. For a CLAP change that needs a
+   restart, dry audio follows the previous delay until reactivation.
+   Inserting an effect with a new delay can interrupt tails.
+5. Timed control changes split a callback at sample boundaries. The
+   remaining frame count preserves block-relative ramps. The last valid
+   value for a slot at a given sample wins. Duplicate echoes do not
+   create a segment.
+
+## Saved sessions and automation
+
+The new plug-in IDs are separate from JUCE Consolidated and all
+single-effect builds. An old project continues to need its original
+plug-in. The [state format](engine/src/state.rs) records the effect key,
+control count, editor size and 41 normalized values. Invalid states are
+rejected before changing the live selection. Histories, favorites, the
+startup choice and personal notes stay outside the project.
+
+| Zero-based slot | Meaning |
+| --- | --- |
+| 0–36 | Selected effect, in the order shown in the manual. Unused slots store zero. |
+| 37, 38 | Input and output trim |
+| 39 | Bypass. AUv2 uses the host bypass property. |
+| 40 | Mono output selection |
+
+The binary payload starts with `RSC1`, then the eight-byte effect key,
+a little-endian 32-bit count, the packed 64-bit window size and 41
+little-endian binary32 values. A payload is 188 bytes. The AU property
+list, CLAP stream, VST3 stream and LV2 state each carry this payload.
+Host menus can use integer indices, including AUv2 indexed parameters.
+LV2 keeps fixed port titles, adds four audio ports before these slots
+and reports latency at port 45.
+
+## Editor and Rack differences
+
+The DAW editor uses the suite’s graphite controls, 13 custom desks,
+keyboard shortcuts and inline help. The original JUCE skins and its
+native screen-reader hierarchy are specific to that implementation.
+See the [keyboard guide](editor/README.md#keyboard) for the controls
+available here.
+
+Rack has its own patch format and slug. The original ten CV positions,
+depth controls, level controls, six modes and block sizes remain.
+Additional parameters are available as native sliders. Interleaved
+routing counts pairs on each cable and bounds each cable to 16 channels.
+The [Rack guide](rack/README.md) lists the layouts and delays. Rack’s
+native host supplies the widgets. The DSP, cable routing, parameter
+formatting and catalog are Rust.
+
+## Unsafe boundaries
+
+The catalog, session and render loop forbid unsafe code. The native
+adapters validate layout, precision, buffer lengths and state before
+handing storage to the engine. Keep raw pointers, lifetime conversions
+and platform registration at these boundaries. The macOS AUv2 view uses
+a small Objective-C factory. Rack requires a C++ module subclass.
+[Validation](VALIDATION.md) exercises the built plug-ins independently
+of the direct engine comparisons.

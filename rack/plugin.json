@@ -1,0 +1,20 @@
+{
+  "slug": "rsAirwindowsConsolidated",
+  "name": "rsAirwindowsConsolidated",
+  "brand": "rsAirwindows",
+  "version": "2.0.1",
+  "license": "MIT",
+  "author": "Rob Hanlon, Paul Walker, Chris Johnson and contributors",
+  "authorUrl": "https://github.com/robhanlon22",
+  "manualUrl": "https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/rack/README.md",
+  "sourceUrl": "https://github.com/robhanlon22/rsAirwindowsConsolidated",
+  "donateUrl": "https://www.patreon.com/airwindows",
+  "modules": [
+    {
+      "slug": "Consolidated",
+      "name": "Consolidated",
+      "description": "One selectable stereo Airwindows effect with ten CV inputs and six polyphonic layouts",
+      "tags": ["Effect", "Polyphonic"]
+    }
+  ]
+}

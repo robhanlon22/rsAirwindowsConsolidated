@@ -1,0 +1,83 @@
+# Validation
+
+These checks measure separate parts of the port. The
+[comparison guide](validation/README.md) gives the commands.
+[Porting notes](PORTING.md) identify the source revisions and the
+deliberate changes to the original.
+
+## Reference renders
+
+| Check | Signals and settings | Passing condition |
+| --- | --- | --- |
+| Original registry | All 537 registrations at `3117e4a` | Names, categories, order, mono flags and collections match the extracted table |
+| Original callback | 23-frame channel-specific patterns at 44.1, 48, 96 and 192 kHz | All 960 cases match the C++ output at host precision |
+| Shared processors | 568 effects × four clocks × two precisions, 63 frames at factory settings | Identical output to a separately activated rsAirwindows kernel, correct latency, finite samples and no heap activity in the measured callbacks |
+| Session changes | Valid, truncated and malformed state, a selection while a callback is active, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A new latency takes effect at the agreed boundary. |
+| WAV rendering | Mono input, stereo output, dry delay and destination collision | Correct output length and levels. An existing destination stays intact. |
+
+The original comparison uses BitShiftGain, BitShiftPan, LeftoMono,
+RightoMono, DCVoltage and PurestGain. Each runs in single and double
+precision with stereo, mono input to stereo, mono left and mono average.
+Five level and bypass settings include unity, the unity deadband, nonzero
+trims, output silence and bypass. Clang on macOS and GCC on Linux both
+matched. This exercises the original callback with stand-ins for the
+JUCE buffer and bus interfaces.
+
+The full catalog comparison uses the Rust suite as its reference. It
+checks selection and rendering through Consolidated. For per-effect
+comparisons with Chris’s originals and calibration decisions, see
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/VALIDATION.md).
+Repeated tests of a short factory block cannot cover every parameter,
+long feedback history or interaction between effects and host automation.
+
+## Native plug-ins
+
+`cargo xtask verify --gui` loads the packaged binaries. It compares
+rendered samples with a separate Rust session at 44.1, 48, 88.2, 96,
+132.3, 176.4 and 192 kHz. These are format checks. The test host uses
+synthetic buffers and a temporary parent window.
+
+| Format | Additional coverage |
+| --- | --- |
+| CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio |
+| VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim, window attachment and sizing |
+| AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
+| LV2 | Lilv discovery of ports, state, X11 and every factory preset. Native host checks for a ConsoleX3 preset, invalid state, crossed channels and the UI. |
+| Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
+
+Separate Rust tests check all six Rack layouts, 4–64 sample blocks, CV
+fan-out and per-channel CV, interleaved odd lengths, gain and allocation
+counts across voice replacement. The Rack host test uses the SDK’s real
+module interface without opening the full Rack application.
+
+On macOS use [pluginval](https://github.com/Tracktion/pluginval) as an
+independent VST3 check. The local strictness 10 run includes GUI
+lifecycle, layout negotiation, resizes, one-sample buffers, automation
+and parameter fuzzing. Run it on a freshly packaged bundle.
+
+```sh
+pluginval --strictness-level 10 --validate "$PWD/dist/rsAirwindowsConsolidated.vst3"
+```
+
+## Editor and manual
+
+The [editor tests](editor/src/tests.rs) check search, menu navigation,
+drag cancellation, text conversion and restoring the browser. The
+optional Metal test draws actual scenes at the default size. Inspect
+the standard editor, menus, guide and each desk before copying images
+to the [manual](site/README.md).
+
+The manual build checks all 568 pages, source revisions, comparison
+records, signal paths, presets, Open in the app commands, desk images
+and internal links. The browser checks cover 320, 390, 768, 1024 and
+1440 pixel widths, light and dark themes, search, collections, saved
+effects, clipboard and preset download.
+
+## Limits
+
+The host tests use local binaries. They leave the host’s installed
+plug-ins, scratch projects and user files alone. They do not establish
+compatibility with every DAW, hardware input, audio device, screen reader
+or plug-in scanner. A cross-compile alone cannot establish Windows
+rendering or window behavior. Keep these checks distinct from a signed
+and notarized release or a listening test in a real session.

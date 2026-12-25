@@ -1,96 +1,135 @@
-# All the Airwindows Consolidated
+# rsAirwindowsConsolidated
 
+> [!IMPORTANT]
+> **rsAirwindowsConsolidated is an experimental, independent Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).**
+>
+> Chris Johnson created Airwindows. Paul Walker brought the effects
+> together in one plug-in and in VCV Rack. All credit for the originals
+> goes to them.
+> **[Support Chris on Patreon](https://www.patreon.com/airwindows)** to
+> help him keep developing and sharing Airwindows.
+>
+> [Airwindows](https://www.airwindows.com/) · [YouTube](https://www.youtube.com/user/airwindows) ·
+> [Bluesky](https://bsky.app/profile/airwindows.com) · [GitHub](https://github.com/airwindows) ·
+> [Bandcamp](https://airwindows.bandcamp.com/)
 
-It's all the [airwindows](https://www.airwindows.com) presented in three lovely flavors
+Choose from **568 Airwindows effects in one plug-in**. Search by effect,
+category or control, save favorites and read Chris’s notes beside the
+controls. Open a WAV in the standalone app, load the plug-in in your DAW
+or patch the [VCV Rack module](rack/README.md).
 
-<img src="doc/awgalactic.png" height=300 alt="The Airwindows Module in Dark Mode">
-<img src="doc/daw.png" height=300 alt="The Airwindows CLAP in Bitwig Studio">
+[Manual](https://robhanlon22.github.io/rsAirwindowsConsolidated/) ·
+[Get started](https://robhanlon22.github.io/rsAirwindowsConsolidated/start/) ·
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-1. As a static library with a uniform registry and access pattern for you to use
-   as a submodule to expose the airwindows,
-2. As module for [VCV Rack](https://www.vcvrack.com/) in the [Rack library](https://library.vcvrack.com/Airwin2Rack/Airwin2Rack) or as a [Rack nightly build](https://github.com/baconpaul/airwin2rack/releases/tag/Nightly). 
-[Read the manual here.](doc/manual.md)
-3. As a [CLAP/VST3/AU/LV2/Standalone](https://github.com/baconpaul/airwin2rack/releases/tag/DAWPlugin) plugin for your DAW. [Read the manual here.](doc/manualdaw.md)
+![Galactic in the Recommended collection with listening notes and the Airwindopedia](site/public/screens/Galactic.png)
 
-Have fun! If you are a user the above links are everything you need. If you are a dev read on!
+The [Rust engine](engine/README.md) uses the same processors, control
+units and timing corrections as [rsAirwindows](https://github.com/robhanlon22/rsAirwindows).
+The app and DAW plug-ins share a resizable [GPUI](https://gpui.rs)
+editor, native windows and meters with the suite. Like
+[rsMeter](https://github.com/robhanlon22/rsMeter), Consolidated builds on
+its own. A sibling checkout, JUCE and submodules are unnecessary.
 
-## The Library Version
+## Choose an effect
 
-The target `airwin-registry` builds a static library for you containing
-all of the airwindows under a uniform api. Documenting this is still a
-todo, but if you link this target, it will automatically populate the
-datastructures so`AirwinRegistry.h` does what you would expect, which is 
-give you a map to create `airwin2rackbase` operator objects. 
+Open **Recommended** for 134 starting points or **All effects** for the
+whole directory. Press **/** or **⌘F** (**Ctrl+F** on Windows and Linux).
+Type `Slow Fade`, use the arrows to find **PurestGain**, then press Enter.
+Set **Gain** to −6 dB and toggle **Bypass** to check the difference.
+Double-click a dial to restore its default.
 
-Have a question? Open an issue!
+Each instance runs one effect. Input and Output trims, bypass and the mono
+output choice stay with the instance. Changing effects resets the effect
+controls and starts a fresh history. The DAW reuses the same automation
+slots. Put effects on separate instances to keep their automation or let
+a reverb tail continue.
 
-## The Rack Plugin
+Choose **Console desks** for [13 custom editors](editor/README.md).
+Hide the browser with the three-line button for more space.
 
-We are using @qno's excellent cmake SDK. This means the makefile works
-like any other rack project.
+![ConsoleX3 with its channel strip, EQ, dynamics, filters and output meters](site/public/screens/ConsoleX3.png)
 
-But if you pull and want to clean build, make sure to run both the `clean` and `cleandep`
-targets to rebuild fully.
+## Build
 
-## The JUCE plugin
+For prebuilt files, sign in to GitHub and open a successful
+[Rust build](https://github.com/robhanlon22/rsAirwindowsConsolidated/actions/workflows/rust.yml).
+Look under **Artifacts**. Builds expire after seven days. Extract the
+whole archive and follow [INSTALL.txt](INSTALL.txt).
 
-Assuming you have git and a compiler and cmake working, the build
-is easy.
-If you are on unix install [these packages or their equivalent](https://github.com/baconpaul/airwin2rack/blob/736d9faf975c454cbb0c82746fd5266a4fd8723c/.github/workflows/build-daw-plugin.yml#L52).
-Then clone the repo and execute the following.
+For a local build, install Git, [rustup](https://rustup.rs/) and the
+native tools for your platform. This workspace selects Rust 1.101.0.
+Use Xcode Command Line Tools on macOS or the MSVC C++ build tools and
+Windows SDK on Windows. On Ubuntu, see the packages in the
+[Linux build step](.github/workflows/rust.yml).
 
-Our nightly builds build 64 bit ubuntu x64, mac universal, and win x64,
-but should build anywhere. We know it builds on linux ARM for instance.
-If you are doing a build on an odd system and find a gotcha send us
-a PR.
-
-```bask
-cmake -Bignore/daw-plugin -DBUILD_JUCE_PLUGIN=TRUE -DCMAKE_BUILD_TYPE=Release
-cmake --build ignore/daw-plugin --target awcons-products
+```sh
+git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
+cd rsAirwindowsConsolidated
+cargo xtask package
 ```
 
-## Updating the airwindows sub-library
+The first build downloads the locked crates and pinned rsAirwindows
+source. The command writes to `dist/` and leaves plug-in folders alone.
+For one format use `cargo xtask package app`, `clap`, `vst3`, `au` on macOS
+or `lv2` on Linux. Add `--debug` for a development build in `dist/debug/`.
+The optional [Rack 2 build](rack/README.md#build) uses a matching SDK.
 
-To update the airwindows library
+## Run the app
 
-1. Pull to the latest airwindows plugins
+Open `dist/rsAirwindowsConsolidated.app` on macOS,
+`dist/rsAirwindowsConsolidated.exe` on Windows or
+`dist/rsAirwindowsConsolidated` on Linux. Drop a mono or stereo WAV onto
+the window or choose **Open WAV**. Turn down your monitors and press
+**Loop WAV**. For live monitoring, use headphones and set both default
+devices to the same sample rate before choosing **Monitor input**.
 
-```bash
-./scripts/updateToLatest.sh
+From the workspace, list the effects, open a desk or render a new file
+without opening an audio device.
+
+```sh
+cargo run --locked --release -p rs-consolidated-app -- --list
+cargo run --locked --release -p rs-consolidated-app -- --effect ConsoleX3
+cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav quieter.wav 1=-6
 ```
-3. Do a test build
-```bash
-RACK_DIR=(path-to-sdk) make -j cleandep
-RACK_DIR=(path-to-sdk) make -j clean
-RACK_DIR=(path-to-sdk) make -j install
-```
-4. Commit src libs and the infile and push to github
 
-## A note on licensing
+The renderer accepts one-based control numbers, displayed values or
+normalized travel such as `1=@0.5`. Use `in=-3` and `out=-3` for the
+trims. Add `--tail 8` for eight extra seconds. The output is a new
+32-bit float stereo WAV with the reported delay removed.
 
-Airwindows is MIT licensed and the source code here is also.  For
-avoidance of doubt, all code and content in `src`, in `libs/airwindows` and in
-`res/awdoc` is freely available, under the MIT license, and fine to use
-in closed source code. This means you can just link the `airwin-registry` 
-cmake target, use `AirwinRegistry.h` and do what you want.
+## Install a plug-in
 
-But a combined work with JUCE and the VST3 SDK (for the DAW plugin)
-and with the VCV Rack SDK (for the Rack plugin) brings in GPL3
-and GPL3+ dependencies. So even though the code in `src-juce`
-and `src-rack` is MIT licensed code, building a distributable
-product with those source files may result in your including
-GPL3 assets.
+Quit the host and copy the complete file or bundle to its folder.
+Create the folder if needed.
 
-Still unsure what you can use in a closed source environment?  The answer
-is basicaly `AirwinRegistry.h` and its dependencies, the cmake target
-`airwin-registry`, the documentation in `res/awdoc`, the top level
-`CMakeLists.txt` and 
-everyting in `src`. 
+| Platform | CLAP | VST3 |
+| --- | --- | --- |
+| macOS | `~/Library/Audio/Plug-Ins/CLAP/` | `~/Library/Audio/Plug-Ins/VST3/` |
+| Windows | `%LOCALAPPDATA%\Programs\Common\CLAP\` | `%LOCALAPPDATA%\Programs\Common\VST3\` |
+| Linux | `~/.clap/` | `~/.vst3/` |
 
-Still unclear? Open an issue with your particular situation 
-and explain it.
+On macOS, copy `dist/rsAirwindowsConsolidated.component` to
+`~/Library/Audio/Plug-Ins/Components/` for AUv2. The Mac bundles target
+macOS 14 or later and use ad-hoc signatures without notarization.
 
-The clipper airwindows graphic is freely distributed by airwindows
+On Linux, copy `dist/rsAirwindowsConsolidated.lv2` to `~/.lv2/`.
+Use X11 or XWayland for the editor. LV2 hosts can also select any effect
+from the factory presets.
 
-the jakarta and fira mono font are both openSIL
-https://tokotype.github.io/plusjakarta-sans/
+Reopen the host and look for **rsAirwindowsConsolidated** under
+**rsAirwindows**. Rescan if needed. Separate plug-in IDs let this build
+coexist with the original Consolidated and the individual effects.
+Keep the original installed for sessions that use it.
+
+## Verify and contribute
+
+Use `cargo xtask check` and `cargo xtask test` for lint, reference
+comparisons and workspace tests. After packaging, run
+`cargo xtask verify --gui` to open the plug-ins in a small native host.
+The [contributor guide](CONTRIBUTING.md) covers the toolchain and manual.
+See [porting notes](PORTING.md) for the original behavior and
+[validation](VALIDATION.md) for test coverage and limits.
+
+Released under the [MIT license](LICENSE). See [credits](THIRD_PARTY.md)
+and [dependency notices](DEPENDENCIES.txt).
