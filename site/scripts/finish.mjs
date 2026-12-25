@@ -1,5 +1,6 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { ELEMENT_NODE, parse, walkSync } from 'ultrahtml';
 
 const escapeText = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -87,38 +88,49 @@ const files = [
   'rack/index.html',
   ...catalog.map(({ slug }) => 'plugins/' + slug + '/index.html'),
 ];
-const anchors = new Map();
+// Inspect actual elements, including external script sources. Text embedded
+// in a script or style is not part of the page's links or visible prose.
+const pages = new Map();
+function inspect(path) {
+  if (pages.has(path)) return pages.get(path);
+  const html = readFileSync(path, 'utf8');
+  const links = [];
+  const anchors = new Set();
+  walkSync(parse(html), (node) => {
+    if (node.type !== ELEMENT_NODE) return;
+    const { id, src, href } = node.attributes;
+    if (id) anchors.add(id);
+    if (src) links.push(src);
+    if (href) links.push(href);
+    if (node.name !== 'p' && node.name !== 'li') return;
+    // A newline across an inline Astro tag can remove the only space between words.
+    const paragraph = html.slice(node.loc[0].end, node.loc[1].start);
+    const glued = paragraph.match(
+      /.{0,16}(?:[\p{L}\d]<(?:a |strong>|code>|em>)|<\/(?:a|strong|code|em)>[\p{L}\d]).{0,32}/u
+    );
+    assert(!glued, 'Check spacing in ' + path + ' near ' + glued?.[0]);
+  });
+  const info = { anchors, links };
+  pages.set(path, info);
+  return info;
+}
+
 let checked = 0;
 for (const file of files) {
   const page = new URL(file, root);
-  const html = readFileSync('dist/' + file, 'utf8').replace(
-    /<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g,
-    ''
-  );
-  for (const [, attr] of html.matchAll(/\s(?:src|href)="([^"]+)"/g)) {
+  for (const attr of inspect('dist/' + file).links) {
     const link = new URL(attr.replaceAll('&amp;', '&'), page);
     if (link.origin !== root.origin || !link.pathname.startsWith(root.pathname)) continue;
     let target = 'dist/' + decodeURIComponent(link.pathname.slice(root.pathname.length));
     if (target.endsWith('/')) target += 'index.html';
     assert(existsSync(target), file + ' links to missing ' + target);
     if (link.hash && target.endsWith('.html')) {
-      if (!anchors.has(target)) {
-        const contents = readFileSync(target, 'utf8');
-        anchors.set(target, new Set([...contents.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
-      }
       assert(
-        anchors.get(target).has(decodeURIComponent(link.hash.slice(1))),
+        inspect(target).anchors.has(decodeURIComponent(link.hash.slice(1))),
         file + ' has a broken anchor ' + attr
       );
     }
     checked++;
-  }
-  // A newline across an inline Astro tag can remove the only space between words.
-  for (const [paragraph] of html.matchAll(/<(?:p|li)\b[^>]*>[\s\S]*?<\/(?:p|li)>/g)) {
-    const glued = paragraph.match(
-      /.{0,16}(?:[\p{L}\d]<(?:a |strong>|code>|em>)|<\/(?:a|strong|code|em)>[\p{L}\d]).{0,32}/u
-    );
-    assert(!glued, 'Check spacing in ' + file + ' near ' + glued?.[0]);
   }
 }
 console.log('Checked', checked, 'internal links across', files.length, 'manual pages.');
