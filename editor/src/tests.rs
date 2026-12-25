@@ -267,3 +267,110 @@ fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
     let view = View::new(Session::new(entry), None, Some(path.to_owned()));
     assert_eq!(view.custom, "Use gently on the return.");
 }
+
+#[test]
+fn every_desk_exposes_each_control_once_per_keyboard_pass() {
+    use std::collections::BTreeSet;
+    let mut count = 0;
+    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+        let mut view = view(entry.metadata.name);
+        let n = view.controls();
+        // ConsoleX3 also has a local scope control outside the host slots.
+        let extra = usize::from(entry.metadata.name.starts_with("ConsoleX3"));
+        let mut seen = BTreeSet::new();
+        for _ in 0..n + extra {
+            key(&mut view, Key::Named(NamedKey::Tab));
+            key(&mut view, Key::Named(NamedKey::ArrowUp));
+            key(&mut view, Key::Named(NamedKey::ArrowDown));
+            let mut slot = None;
+            for edits in view.changes.chunks(3) {
+                let [
+                    Change::Gesture(Edit::Begin(i)),
+                    Change::Gesture(Edit::Set(j, x)),
+                    Change::Gesture(Edit::End(k)),
+                ] = edits
+                else {
+                    panic!("unbalanced desk edit on {}", entry.metadata.name)
+                };
+                assert_eq!(i, j);
+                assert_eq!(i, k);
+                assert!(*i < n && (0.0..=1.0).contains(x));
+                assert_eq!(*slot.get_or_insert(*i), *i);
+            }
+            if let Some(i) = slot {
+                assert!(seen.insert(i), "{} slot {i}", entry.metadata.name);
+            }
+            view.changes.clear();
+        }
+        assert_eq!(seen, (0..n).collect(), "{}", entry.metadata.name);
+        count += 1;
+    }
+    assert_eq!(count, 13);
+}
+
+#[test]
+fn fader_drags_end_outside_each_fitted_desk_or_on_focus_loss() {
+    use rs_consolidated::EditorSize;
+    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+        for (browse, width, height, scale) in [(true, 800, 700, 1.25), (false, 1600, 560, 1.5)] {
+            let mut view = view(entry.metadata.name);
+            view.geometry.browse = browse;
+            view.resize(EditorSize { width, height });
+            let body = view.geometry.body;
+            let size = view.desk.as_ref().unwrap().size();
+            let (w, h) = (size.width as f32, size.height as f32);
+            let zoom = (body.w / w).min(body.h / h);
+            let [cx, cy] = body.mid();
+            let x = cx + (w * 0.5 - 75.) * zoom;
+            let y = cy + (h * 0.5 - 100.) * zoom;
+            let movement = |x: f32, y: f32| {
+                Event::Mouse(MouseEvent::CursorMoved {
+                    position: PhysicalPosition::new((x * scale) as f64, (y * scale) as f64),
+                    modifiers: Default::default(),
+                })
+            };
+            let cancel = if browse {
+                Event::Mouse(MouseEvent::ButtonReleased {
+                    button: MouseButton::Left,
+                    modifiers: Default::default(),
+                })
+            } else {
+                Event::Window(WindowEvent::Unfocused)
+            };
+            for event in [
+                movement(x, y),
+                Event::Mouse(MouseEvent::ButtonPressed {
+                    button: MouseButton::Left,
+                    modifiers: Default::default(),
+                }),
+                movement(x, y + 12.),
+                movement(x, body.y - 36.),
+                cancel,
+            ] {
+                assert!(
+                    view.event(&event, scale),
+                    "{} {event:?}",
+                    entry.metadata.name
+                );
+            }
+            let i = view.controls() - 1;
+            let edits = std::mem::take(&mut view.changes);
+            assert_eq!(
+                edits.first(),
+                Some(&Change::Gesture(Edit::Begin(i))),
+                "{}",
+                entry.metadata.name
+            );
+            assert_eq!(edits.last(), Some(&Change::Gesture(Edit::End(i))));
+            assert!(edits.len() >= 3);
+            assert!(
+                edits[1..edits.len() - 1]
+                    .iter()
+                    .all(|e| matches!(e,Change::Gesture(Edit::Set(j,_)) if *j==i))
+            );
+            assert_eq!(view.session.value(i), 1.);
+            view.cancel();
+            assert!(view.changes.is_empty());
+        }
+    }
+}

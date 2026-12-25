@@ -1,5 +1,25 @@
 # Consolidated for VCV Rack 2
 
+## Install
+
+Download the Rack artifact for your operating system and CPU or use
+the `.vcvplugin` from the [local build](#build). In Rack, choose **Help →
+Open user folder**. Quit Rack, place the complete file in the matching
+folder below and reopen Rack. Rack extracts it on launch. See the
+[VCV installation guide](https://vcvrack.com/manual/Installing) and
+[user folder reference](https://vcvrack.com/manual/FAQ).
+
+| Archive suffix | Folder under the Rack user folder |
+| --- | --- |
+| `-mac-arm64.vcvplugin` | `plugins-mac-arm64/` |
+| `-lin-x64.vcvplugin` | `plugins-lin-x64/` |
+
+The slug is distinct from Airwin2Rack. Existing patches continue to
+request the original. The first ten parameters, depth controls, trims,
+CV ports and effect names retain their original positions and patch keys.
+
+## First patch
+
 Insert **rsAirwindows → Consolidated**. Patch the left input for mono or
 connect both inputs for stereo. A 5 V signal corresponds to digital full
 scale. Begin at low monitoring levels. Switching to a generator or an
@@ -10,6 +30,11 @@ Click **Galactic** to browse by category. Type a name or control and open
 The arrows step through the current collection. Right-click the face to
 change collections or use Chris’s order within each category. **Lock
 effect** protects the choice while you randomize controls.
+
+Click **Guide** in the upper right to read the listening notes, signal
+path and Chris’s Airwindopedia article. Scroll inside the guide. Click
+outside to return to the patch. The same text is available offline in the
+standalone app and DAW plug-ins.
 
 The ten orange knobs follow the first ten controls of the effect. Set each
 blue depth knob to the center for no modulation. At full depth, +5 V adds
@@ -52,11 +77,8 @@ cargo xtask package rack
 cargo xtask verify rack
 ```
 
-Install the resulting `.vcvplugin` from `dist/` using Rack’s plug-in
-folder for your operating system and architecture. The slug is distinct
-from Airwin2Rack. Existing patches continue to request the original.
-The first ten parameters, depth controls, trims, CV ports and effect
-names retain their original positions and patch keys.
+The build writes a `.vcvplugin` to `dist/`. The SDK test host loads the
+staged binary directly. Neither command changes your Rack user folder.
 
 Chris Johnson created [Airwindows](https://www.airwindows.com/). Paul
 Walker designed [Airwin2Rack](https://github.com/baconpaul/airwin2rack).

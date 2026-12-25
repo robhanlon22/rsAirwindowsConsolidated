@@ -66,6 +66,18 @@ With a matching Rack SDK, run the [separate host](rack.cpp) using
 `cargo xtask package rack` followed by `cargo xtask verify rack`.
 See [the Rack guide](../rack/README.md#build) for prerequisites.
 
+For the optional [guide preview](rack_guide.cpp) run the same check with
+a local TrueType font in a graphical session. On Linux you can also use
+Xvfb with software OpenGL.
+
+```sh
+RACK_GUIDE_FONT=/path/to/font.ttf cargo xtask verify rack
+```
+
+It uses the SDK’s NanoVG renderer to check line lengths and vertical
+positions for every article. Inspect `rack/build/guide.png` for the
+Galactic example. The module uses Rack’s own font at runtime.
+
 ## Trace an effect
 
 The [processor records](rsAirwindows-provenance.csv) come from the

@@ -1,9 +1,8 @@
 ---
-import { readFileSync } from 'node:fs';
-import { marked } from 'marked';
+import { renderMarkdown } from '../lib/markdown';
 import Manual from '../layouts/Manual.astro';
 import { url } from '../lib/manual';
-const content = marked.parse(readFileSync('../rack/README.md', 'utf8'), { async: false });
+const content = renderMarkdown('rack/README.md');
 ---
 
 <Manual

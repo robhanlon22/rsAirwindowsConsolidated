@@ -35,7 +35,7 @@ extern "C"
     uint32_t awc_find(const char *);
     uint32_t awc_params(uint32_t);
     float awc_default(uint32_t, uint32_t);
-    void awc_text(uint32_t, uint32_t, uint32_t, float, char *, size_t);
+    size_t awc_text(uint32_t, uint32_t, uint32_t, float, char *, size_t);
     float awc_parse(uint32_t, uint32_t, const char *);
     size_t awc_list(uint32_t, bool, const char *, uint32_t *, size_t);
 }
@@ -46,13 +46,20 @@ enum Field
     Category,
     Summary,
     Label,
-    Display
+    Display,
+    Notes,
+    SignalPath,
+    Article
 };
 std::string text(unsigned id, Field field, unsigned param = 0, float value = 0)
 {
     char buf[512] = {};
-    awc_text(id, field, param, value, buf, sizeof(buf));
-    return buf;
+    auto length = awc_text(id, field, param, value, buf, sizeof(buf));
+    if (length < sizeof(buf))
+        return buf;
+    std::vector<char> full(length + 1);
+    awc_text(id, field, param, value, full.data(), full.size());
+    return full.data();
 }
 
 // Keep the two historical holes at 10 and 21. The extra Console parameters
@@ -310,6 +317,91 @@ void label(NVGcontext *vg, float x, float y, const std::string &s, float size, N
     nvgText(vg, x, y, s.c_str(), nullptr);
 }
 
+// Rack owns scrolling and the popup. Break the text once at the host's
+// actual font metrics, then draw only rows in the visible part of the sheet.
+struct Guide : widget::Widget
+{
+    struct Row
+    {
+        std::string text;
+        float y, size;
+        NVGcolor color;
+    };
+    unsigned id;
+    std::vector<Row> rows;
+    explicit Guide(unsigned id) : id(id) { box.size = Vec(394, 350); }
+
+    void layout(NVGcontext *vg)
+    {
+        float y = 16;
+        auto add = [&](std::string value, float size, NVGcolor color) {
+            if (value.empty())
+                return;
+            if (value.compare(0, 2, "# ") == 0)
+                value.erase(0, 2);
+            nvgFontSize(vg, size);
+            const char *start = value.c_str();
+            auto end = start + value.size();
+            NVGtextRow row;
+            while (start < end && nvgTextBreakLines(vg, start, end, box.size.x - 32, &row, 1))
+            {
+                if (row.next <= start)
+                    break;
+                if (row.end > row.start)
+                    rows.push_back({std::string(row.start, row.end), y, size, color});
+                y += row.end == row.start ? 9 : size * 1.35f;
+                start = row.next;
+            }
+            y += 8;
+        };
+        add(text(id, Name), 21, ink);
+        add(text(id, Summary), 15, soft);
+        for (auto section :
+             {std::make_pair("LISTENING NOTES", Notes), std::make_pair("SIGNAL PATH", SignalPath),
+              std::make_pair("AIRWINDOPEDIA", Article)})
+        {
+            auto body = text(id, section.second);
+            if (body.empty())
+                continue;
+            y += 10;
+            add(section.first, 12, orange);
+            add(body, 15, ink);
+        }
+        box.size.y = std::max(box.size.y, y + 8);
+    }
+
+    void draw(const DrawArgs &args) override { paint(args, APP->window->uiFont->handle); }
+    void paint(const DrawArgs &args, int font)
+    {
+        auto vg = args.vg;
+        nvgSave(vg);
+        nvgFontFaceId(vg, font);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
+        if (rows.empty())
+            layout(vg);
+        fill(vg, 0, 0, box.size.x, box.size.y, nvgRGB(27, 31, 33));
+        for (const auto &line : rows)
+        {
+            if (line.y > args.clipBox.pos.y + args.clipBox.size.y)
+                break;
+            if (line.y + line.size * 1.35f < args.clipBox.pos.y)
+                continue;
+            nvgFontSize(vg, line.size);
+            nvgFillColor(vg, line.color);
+            nvgText(vg, 16, line.y, line.text.c_str(), nullptr);
+        }
+        nvgRestore(vg);
+    }
+};
+
+void guide(ui::Menu *menu, unsigned id)
+{
+    auto scroll = new ui::ScrollWidget;
+    scroll->box.size = Vec(410, 350);
+    scroll->container->addChild(new Guide(id));
+    menu->addChild(scroll);
+}
+
 struct Dial : app::Knob
 {
     bool depth = false;
@@ -395,10 +487,15 @@ struct Face : app::ModuleWidget
         nvgFontFaceId(vg, APP->window->uiFont->handle);
         fill(vg, 0, 0, Width, box.size.y, nvgRGB(27, 31, 33));
         fill(vg, 0, 0, Width, 70, nvgRGB(21, 25, 27));
+        nvgSave(vg);
+        nvgTranslate(vg, 12, 20);
+        nvgSkewX(vg, -0.44f);
         for (int i = 0; i < 3; ++i)
-            fill(vg, 12 + 5 * i, 10, 3, 10, orange);
+            fill(vg, 5 * i, -10, 3, 10, orange);
+        nvgRestore(vg);
         label(vg, 113, 15, "rsAirwindowsConsolidated", 13, ink, 163);
-        label(vg, 284, 15, text(id, Category), 12, blue, 125);
+        label(vg, 250, 15, text(id, Category), 12, soft, 91);
+        label(vg, 327, 15, "Guide", 13, blue, 46);
         fill(vg, 12, 29, Width - 24, 1, rule);
         label(vg, Width / 2, 49, fx && !fx->ready ? "Set Rack to 44.1–192 kHz" : text(id, Name), 23,
               ink, 246);
@@ -440,6 +537,12 @@ struct Face : app::ModuleWidget
     {
         if (fx && e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS)
         {
+            if (e.pos.y <= 29 && e.pos.x >= 300)
+            {
+                guide(createMenu(), fx->id);
+                e.consume(this);
+                return;
+            }
             if (e.pos.y > 29 && e.pos.y < 70 && !fx->locked)
             {
                 if (e.pos.x < 45)
@@ -467,7 +570,8 @@ struct Face : app::ModuleWidget
             return;
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuLabel(text(m->id, Name)));
-        menu->addChild(createMenuLabel(text(m->id, Summary)));
+        menu->addChild(
+            createSubmenuItem("Guide", "", [id = m->id.load()](ui::Menu *sub) { guide(sub, id); }));
         menu->addChild(createSubmenuItem(
             "Choose effect", "", [m](ui::Menu *sub) { choose(sub, m); }, m->locked));
         if (awc_params(m->id) > Panel)

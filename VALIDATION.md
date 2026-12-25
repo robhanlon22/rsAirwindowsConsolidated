@@ -57,7 +57,9 @@ hosting unverified.
 Separate Rust tests check all six Rack layouts, 4–64 sample blocks, CV
 fan-out and per-channel CV, interleaved odd lengths, gain and allocation
 counts across voice replacement. The Rack host test uses the SDK’s real
-module interface without opening the full Rack application.
+module interface without opening the full Rack application. The optional
+NanoVG preview checks all 568 guide layouts with a supplied font.
+It does not test Rack’s own window, scrolling or cable gestures.
 
 ## Independent validators
 
@@ -86,7 +88,9 @@ pluginval --strictness-level 10 --validate "$PWD/dist/rsAirwindowsConsolidated.v
 
 The [editor tests](editor/src/tests.rs) check search, menu navigation,
 drag cancellation, text conversion, merging favorites across windows
-and preservation of locked or malformed preferences. The
+and preservation of locked or malformed preferences. Each of the 13
+desks gets a complete keyboard pass and fader drags at two aspect
+ratios, including releases outside the desk and focus loss. The
 optional Metal test draws actual scenes at the default size. Inspect
 the standard editor, menus, guide and each desk before copying images
 to the [manual](site/README.md).

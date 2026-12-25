@@ -94,16 +94,16 @@ unsafe extern "C" fn awc_text(
     value: f32,
     out: *mut u8,
     capacity: usize,
-) {
+) -> usize {
     if out.is_null() || capacity == 0 {
-        return;
+        return 0;
     }
     // SAFETY: bridge.cpp passes a unique byte array with its size.
     let out = unsafe { std::slice::from_raw_parts_mut(out, capacity) };
     out[0] = 0;
     checked(|| {
         let Some(entry) = at(index as usize) else {
-            return;
+            return 0;
         };
         let i = param as usize;
         let formatted;
@@ -116,12 +116,18 @@ unsafe extern "C" fn awc_text(
                 formatted = entry.display(i, value);
                 &formatted
             }
-            _ => return,
+            5 => entry.guide,
+            6 => entry.signal_path,
+            7 => entry.article,
+            _ => return 0,
         };
         let len = text.floor_char_boundary(capacity - 1);
         out[..len].copy_from_slice(&text.as_bytes()[..len]);
         out[len] = 0;
-    });
+        // Rack can allocate space for the full article and retry. Short
+        // labels need only the original stack buffer.
+        text.len()
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -181,3 +187,39 @@ unsafe extern "C" fn awc_list(
 }
 
 const _: () = assert!(size_of::<Frame>() == 1148);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rack_can_retrieve_the_same_complete_utf8_articles_as_the_editor() {
+        for e in entries() {
+            let id = e.index() as u32;
+            for (field, expected) in [
+                (2, e.summary),
+                (5, e.guide),
+                (6, e.signal_path),
+                (7, e.article),
+            ] {
+                let mut small = [0; 32];
+                // SAFETY: Both calls lend exclusive arrays with their actual capacities.
+                let length = unsafe { awc_text(id, field, 0, 0., small.as_mut_ptr(), small.len()) };
+                assert_eq!(length, expected.len());
+                let prefix = CStr::from_bytes_until_nul(&small)
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
+                assert!(expected.starts_with(prefix));
+                let mut full = vec![0xff; length + 1];
+                // SAFETY: The initialized Vec includes space for the terminating NUL.
+                let needed = unsafe { awc_text(id, field, 0, 0., full.as_mut_ptr(), full.len()) };
+                assert_eq!(needed, length);
+                assert_eq!(
+                    CStr::from_bytes_with_nul(&full).unwrap().to_str().unwrap(),
+                    expected
+                );
+            }
+        }
+    }
+}

@@ -11,9 +11,11 @@ include $(RACK_DIR)/arch.mk
 ifdef ARCH_MAC
 EXTRA_LDFLAGS += -framework CoreFoundation -framework Security -Wl,-exported_symbol,_init
 EXTRA_FLAGS += -mmacosx-version-min=11.0
+GUIDE_LIBS := -framework CoreFoundation -framework Security -framework OpenGL
 endif
 ifdef ARCH_LIN
 EXTRA_LDFLAGS += -Wl,--exclude-libs,ALL
+GUIDE_LIBS := -lGL
 endif
 DISTRIBUTABLES += build/notices
 ZSTD_COMPRESSION_LEVEL ?= 9
@@ -29,3 +31,12 @@ notices:
 verify:
 	$(CXX) $(CXXFLAGS) ../validation/rack.cpp -L$(RACK_DIR) -lRack -o build/host
 	DYLD_LIBRARY_PATH=$(RACK_DIR) LD_LIBRARY_PATH=$(RACK_DIR) build/host ./dist/$(SLUG)/$(TARGET)
+
+# Optional local NanoVG check. The supplied font stays outside the package.
+ifdef RACK_GUIDE_FONT
+.PHONY: guide
+verify: guide
+guide:
+	$(CXX) $(CXXFLAGS) -DGL_SILENCE_DEPRECATION ../validation/rack_guide.cpp $(RUST_LIB) -L$(RACK_DIR) -lRack $(GUIDE_LIBS) -o build/guide
+	DYLD_LIBRARY_PATH=$(RACK_DIR) LD_LIBRARY_PATH=$(RACK_DIR) build/guide "$(RACK_GUIDE_FONT)" build/guide.png
+endif
