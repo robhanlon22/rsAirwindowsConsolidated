@@ -2,7 +2,7 @@
   "slug": "rsAirwindowsConsolidated",
   "name": "rsAirwindowsConsolidated",
   "brand": "rsAirwindows",
-  "version": "2.0.1",
+  "version": "2.@RELEASE@.0",
   "license": "MIT",
   "author": "Rob Hanlon, Paul Walker, Chris Johnson and contributors",
   "authorUrl": "https://github.com/robhanlon22",

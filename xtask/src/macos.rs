@@ -1,7 +1,7 @@
 //! Apple bundle metadata and ad-hoc signing for local builds.
 use super::{Format, copy, notices, run};
 use anyhow::{Context, Result, ensure};
-use rs_consolidated_catalog::{
+use rs_consolidated_product::{
     AU_MANUFACTURER, AU_SUBTYPE, AU_VERSION, AUV3_SUBTYPE, NAME, VENDOR,
 };
 use std::{
@@ -117,6 +117,7 @@ fn audio_component(subtype: &str, factory: &str) -> String {
 
 fn metadata(name: &str, id: &str, kind: &str, extra: &str) -> String {
     let version = env!("CARGO_PKG_VERSION");
+    let build = env!("CARGO_PKG_VERSION_MAJOR");
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -129,7 +130,7 @@ fn metadata(name: &str, id: &str, kind: &str, extra: &str) -> String {
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundlePackageType</key><string>{kind}</string>
     <key>CFBundleShortVersionString</key><string>{version}</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>{build}</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>{extra}
 </dict>
 </plist>
@@ -204,23 +205,44 @@ mod tests {
 
     #[test]
     fn bundle_and_audio_component_versions_match_the_release() {
-        // Advance the Mac build number for every release, including patches.
-        let (release, build) = ("0.1.0", "1");
-        assert_eq!(release, env!("CARGO_PKG_VERSION"));
-        assert!(include_str!("../../INSTALL.txt").starts_with(&format!("{NAME} {release}\n")));
+        let release = env!("CARGO_PKG_VERSION");
+        let build = env!("CARGO_PKG_VERSION_MAJOR");
+        assert_eq!(release, format!("{build}.0.0"));
         let [hi, lo, minor, patch] = AU_VERSION.to_be_bytes();
         let major = u16::from_be_bytes([hi, lo]);
         assert_eq!(format!("{major}.{minor}.{patch}"), release);
-        let component = audio_component(AU_SUBTYPE, "rsAirwindowsConsolidatedFactory");
-        let plist = metadata(NAME, "au", "BNDL", &component);
-        assert!(plist.contains(&format!(
-            "<key>version</key><integer>{AU_VERSION}</integer>"
-        )));
-        assert!(plist.contains(&format!(
-            "<key>CFBundleShortVersionString</key><string>{release}</string>"
-        )));
-        assert!(plist.contains(&format!(
-            "<key>CFBundleVersion</key><string>{build}</string>"
-        )));
+        for (id, kind, name) in [
+            ("app", "APPL", NAME),
+            ("clap", "BNDL", NAME),
+            ("vst3", "BNDL", NAME),
+            ("au", "BNDL", NAME),
+            ("app.auv3", "XPC!", "rsAirwindowsConsolidatedAUv3"),
+        ] {
+            let plist = metadata(name, id, kind, "");
+            for (key, value) in [
+                ("CFBundleShortVersionString", release.to_owned()),
+                ("CFBundleVersion", build.to_owned()),
+                (
+                    "CFBundleIdentifier",
+                    format!("rsAirwindows.Consolidated.{id}"),
+                ),
+                ("CFBundleExecutable", name.to_owned()),
+            ] {
+                assert!(plist.contains(&format!("<key>{key}</key><string>{value}</string>")));
+            }
+        }
+        for (subtype, factory) in [
+            (AU_SUBTYPE, "rsAirwindowsConsolidatedFactory"),
+            (AUV3_SUBTYPE, "RSAirwindowsConsolidatedViewController"),
+        ] {
+            let component = audio_component(subtype, factory);
+            assert!(component.contains(&format!(
+                "<key>version</key><integer>{AU_VERSION}</integer>"
+            )));
+            assert!(component.contains(&format!("<key>subtype</key><string>{subtype}</string>")));
+            assert!(component.contains(&format!(
+                "<key>factoryFunction</key><string>{factory}</string>"
+            )));
+        }
     }
 }

@@ -16,6 +16,14 @@ def main():
         (Path(root) / BUNDLE).symlink_to(ROOT / "dist" / BUNDLE, target_is_directory=True)
         env = {**os.environ, "LV2_PATH": root, "LC_ALL": "C"}
         info = subprocess.check_output(["lv2info", URI], env=env, text=True)
+    product, release = subprocess.check_output(
+        [ROOT / "dist" / "rsAirwindowsConsolidated", "--version"], text=True
+    ).split()
+    if product != "rsAirwindowsConsolidated" or not release.isdecimal():
+        raise ValueError("Unexpected standalone release")
+    metadata = (ROOT / "dist" / BUNDLE / "plugin.ttl").read_text()
+    if f'doap:release [ doap:revision "{release}" ]' not in metadata:
+        raise ValueError("LV2 and standalone releases differ")
     ports = [int(p) for p in re.findall(r"^\s*Port (\d+):", info, re.MULTILINE)]
     if ports != list(range(46)) or "port 45" not in info:
         raise ValueError("Incorrect LV2 port order or latency port")

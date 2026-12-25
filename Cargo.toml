@@ -1,9 +1,10 @@
 [workspace]
-members = ["catalog", "engine", "editor", "clap", "vst3", "lv2", "rack", "au", "auv3", "app", "xtask", "validation"]
+members = ["product", "catalog", "engine", "editor", "clap", "vst3", "lv2", "rack", "au", "auv3", "app", "xtask", "validation"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+# Disposable native builds and release archives are stamped by cargo xtask release.
+version = "0.0.0"
 edition = "2024"
 rust-version = "1.101"
 license = "MIT"
@@ -13,6 +14,7 @@ repository = "https://github.com/robhanlon22/rsAirwindowsConsolidated"
 tempfile = "3"
 rs-consolidated = { path = "engine" }
 rs-consolidated-editor = { path = "editor" }
+rs-consolidated-product = { path = "product" }
 rs-consolidated-catalog = { path = "catalog" }
 # Pin all shared types, DSP and the renderer to the same suite revision.
 airwindows-editor = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663" }

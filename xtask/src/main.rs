@@ -4,7 +4,7 @@
 mod macos;
 
 use anyhow::{Context, Result, bail, ensure};
-use rs_consolidated_catalog::NAME;
+use rs_consolidated_product::NAME;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -278,6 +278,11 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
         .env("RUST_LIB", library)
         .env("COPYFILE_DISABLE", "1");
     if verify {
+        let manifest = dir.join("dist").join(NAME).join("plugin.json");
+        ensure!(
+            fs::read_to_string(manifest)? == rack_manifest(),
+            "Rack manifest does not match this release"
+        );
         let staging = archive(&dir.join("dist"))?;
         let path = dist.join(staging.file_name().context("archive name")?);
         ensure!(
@@ -293,6 +298,11 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
         "-p",
         "rs-consolidated-rack",
     ]))?;
+    // Rack's SDK reads plugin.json in this directory for both the module
+    // metadata and the archive filename. Never rewrite a tracked manifest.
+    let manifest = dir.join("plugin.json");
+    ensure!(!manifest.is_symlink(), "refusing Rack manifest symlink");
+    fs::write(manifest, rack_manifest())?;
     run(make.arg("dist"))?;
     let packed = archive(&dir.join("dist"))?;
     let path = dist.join(packed.file_name().context("archive name")?);
@@ -301,14 +311,20 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
     Ok(())
 }
 
+// Rack 2 reserves the major component for SDK compatibility.
+fn rack_manifest() -> String {
+    include_str!("../../rack/plugin.json.in").replace("@RELEASE@", env!("CARGO_PKG_VERSION_MAJOR"))
+}
+
 fn archive(dir: &Path) -> Result<PathBuf> {
+    let prefix = format!("{NAME}-2.{}.0-", env!("CARGO_PKG_VERSION_MAJOR"));
     let mut paths = fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|p| p.path())
         .filter(|p| {
             p.file_name()
                 .and_then(|s| s.to_str())
-                .is_some_and(|s| s.starts_with(NAME) && s.ends_with(".vcvplugin"))
+                .is_some_and(|s| s.starts_with(&prefix) && s.ends_with(".vcvplugin"))
         });
     let archive = paths.next().context("run cargo xtask package rack first")?;
     ensure!(
@@ -317,4 +333,16 @@ fn archive(dir: &Path) -> Result<PathBuf> {
         dir.display()
     );
     Ok(archive)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn rack_keeps_its_sdk_major_and_the_release_number() {
+        let manifest = super::rack_manifest();
+        let release = env!("CARGO_PKG_VERSION_MAJOR");
+        assert!(manifest.contains(&format!(r#""version": "2.{release}.0""#)));
+        assert!(manifest.contains(r#""slug": "rsAirwindowsConsolidated""#));
+        assert!(manifest.contains(r#""slug": "Consolidated""#));
+    }
 }

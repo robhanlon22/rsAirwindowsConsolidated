@@ -5,6 +5,20 @@ use rs_consolidated_catalog::{
 use std::collections::HashSet;
 
 #[test]
+fn host_identities_survive_release_and_catalog_updates() {
+    let identity = airwindows_dsp::Metadata::stereo("Consolidated", &[]);
+    assert_eq!(NAME, "rsAirwindowsConsolidated");
+    assert_eq!(rs_consolidated_catalog::VENDOR, airwindows_dsp::VENDOR);
+    assert_eq!(ID, "rsAirwindows.Consolidated");
+    assert_eq!(ID, identity.id());
+    assert_eq!(KEY, 0xae56_af14_38fa_ce60);
+    assert_eq!(KEY.to_be_bytes(), identity.key);
+    assert_eq!(rs_consolidated_catalog::AU_MANUFACTURER, "rsAw");
+    assert_eq!(AU_SUBTYPE.as_bytes(), identity.au_subtype());
+    assert_eq!(AUV3_SUBTYPE, "Z3O3");
+}
+
+#[test]
 fn registry_and_added_effects_are_unique_and_documented() {
     let all = entries();
     assert_eq!(all.len(), 568);

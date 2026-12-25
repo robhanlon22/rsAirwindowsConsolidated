@@ -61,7 +61,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     let id = plugin.id().context("no ID")?;
     ensure!(id.to_str()? == ID && plugin.name().context("no name")?.to_str()? == NAME);
     ensure!(plugin.vendor().context("no vendor")?.to_str()? == VENDOR);
-    ensure!(plugin.version().context("no version")?.to_str()? == env!("CARGO_PKG_VERSION"));
+    ensure!(plugin.version().context("no version")?.to_str()? == env!("CARGO_PKG_VERSION_MAJOR"));
     let info = HostInfo::new(
         "rsAirwindowsConsolidated verification",
         VENDOR,

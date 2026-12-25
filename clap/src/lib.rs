@@ -98,7 +98,7 @@ impl DefaultPluginFactory for Consolidated {
     fn get_descriptor() -> PluginDescriptor {
         PluginDescriptor::new(ID, NAME)
             .with_vendor(VENDOR)
-            .with_version(env!("CARGO_PKG_VERSION"))
+            .with_version(env!("CARGO_PKG_VERSION_MAJOR"))
             .with_url(env!("CARGO_PKG_REPOSITORY"))
             .with_features([features::AUDIO_EFFECT, features::STEREO, features::MONO])
     }

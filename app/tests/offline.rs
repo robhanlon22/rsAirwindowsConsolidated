@@ -9,6 +9,20 @@ fn app() -> Command {
     Command::new(env!("CARGO_BIN_EXE_rsAirwindowsConsolidated"))
 }
 
+#[test]
+fn reports_the_local_release_without_starting_audio() -> Result<()> {
+    let result = app().arg("--version").output()?;
+    assert!(result.status.success());
+    assert_eq!(
+        String::from_utf8(result.stdout)?.trim_end(),
+        format!(
+            "rsAirwindowsConsolidated {}",
+            env!("CARGO_PKG_VERSION_MAJOR")
+        )
+    );
+    Ok(())
+}
+
 fn source(path: &Path) -> Result<()> {
     let mut wav = WavWriter::create(
         path,

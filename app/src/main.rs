@@ -12,6 +12,7 @@ use std::path::PathBuf;
 
 const USAGE: &str = "rsAirwindowsConsolidated [--effect NAME] [input.wav]
 rsAirwindowsConsolidated --list
+rsAirwindowsConsolidated --version
 rsAirwindowsConsolidated --render NAME input.wav output.wav [1=VALUE ...] [--tail SECONDS]
 Values use the displayed units, with one-based slots, in or out.
 Prefix a value with @ to use normalized travel. Output must be a new file.";
@@ -53,6 +54,11 @@ fn main() -> Result<()> {
     };
     match first.as_ref().and_then(|x| x.to_str()) {
         Some("--help" | "-h") => println!("{USAGE}"),
+        Some("--version" | "-V") => println!(
+            "{} {}",
+            rs_consolidated_catalog::NAME,
+            env!("CARGO_PKG_VERSION_MAJOR")
+        ),
         Some("--list") => {
             for e in entries() {
                 println!("{}\t{}\t{}", e.metadata.name, e.category, e.summary);

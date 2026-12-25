@@ -747,6 +747,14 @@ impl View {
         let delay = format!("{} samples", self.session.latency());
         right(c, &rate, w - 161., y, 13., false, SOFT);
         right(c, &delay, w - 68., y, 13., false, SOFT);
-        right(c, env!("CARGO_PKG_VERSION"), w - 16., y, 12., false, QUIET);
+        right(
+            c,
+            env!("CARGO_PKG_VERSION_MAJOR"),
+            w - 16.,
+            y,
+            12.,
+            false,
+            QUIET,
+        );
     }
 }

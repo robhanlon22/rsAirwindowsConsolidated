@@ -4,36 +4,12 @@ mod browser;
 use airwindows_dsp::Metadata;
 pub use browser::{Browser, Collection, Direction, Order};
 
-/// Display name of the one plug-in and the app.
-pub const NAME: &str = "rsAirwindowsConsolidated";
-/// Vendor shared across the suite.
-pub const VENDOR: &str = airwindows_dsp::VENDOR;
-/// Stable CLAP identity and base bundle ID.
-pub const ID: &str = "rsAirwindows.Consolidated";
-const IDENTITY: Metadata = Metadata::stereo("Consolidated", &[]);
+pub use rs_consolidated_product::{
+    AU_MANUFACTURER, AU_SUBTYPE, AU_VERSION, AUV3_SUBTYPE, ID, NAME, RELEASE, VENDOR,
+};
+
 /// Stable suite identity for the VST3 component.
-pub const KEY: u64 = u64::from_be_bytes(IDENTITY.key);
-/// AUv2 subtype in the suite namespace.
-pub const AU_SUBTYPE: &str = match str::from_utf8(&IDENTITY.au_subtype()) {
-    Ok(subtype) => subtype,
-    Err(_) => panic!("ASCII subtype"),
-};
-/// Separate identity for the macOS app extension, following the rsMeter suffix.
-pub const AUV3_SUBTYPE: &str = "Z3O3";
-/// Manufacturer shared with rsAirwindows and rsMeter.
-pub const AU_MANUFACTURER: &str = "rsAw";
-/// Release version encoded as 0xMMMMmmpp for Audio Components.
-pub const AU_VERSION: u32 = {
-    let (Ok(major), Ok(minor), Ok(patch)) = (
-        u16::from_str_radix(env!("CARGO_PKG_VERSION_MAJOR"), 10),
-        u8::from_str_radix(env!("CARGO_PKG_VERSION_MINOR"), 10),
-        u8::from_str_radix(env!("CARGO_PKG_VERSION_PATCH"), 10),
-    ) else {
-        panic!("Version exceeds the Audio Component version field")
-    };
-    let [hi, lo] = major.to_be_bytes();
-    u32::from_be_bytes([hi, lo, minor, patch])
-};
+pub const KEY: u64 = u64::from_be_bytes(Metadata::stereo("Consolidated", &[]).key);
 
 /// Effect metadata with its AirwinRegistry menu position and offline notes.
 #[derive(Debug)]

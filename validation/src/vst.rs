@@ -45,7 +45,9 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(factory2.getClassInfo2(0, detail.as_mut_ptr()) == kResultOk);
         let detail = detail.assume_init();
         ensure!(detail.cid == info.cid);
-        ensure!(CStr::from_ptr(detail.version.as_ptr()).to_str()? == env!("CARGO_PKG_VERSION"));
+        ensure!(
+            CStr::from_ptr(detail.version.as_ptr()).to_str()? == env!("CARGO_PKG_VERSION_MAJOR")
+        );
         let mut raw = null_mut();
         ensure!(
             factory.createInstance(info.cid.as_ptr(), IComponent::IID.as_ptr().cast(), &mut raw)

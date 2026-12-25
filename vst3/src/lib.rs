@@ -126,7 +126,7 @@ impl IPluginFactory2Trait for Factory {
             classFlags: 0,
             subCategories: ascii("Fx"),
             vendor: ascii(VENDOR),
-            version: ascii(env!("CARGO_PKG_VERSION")),
+            version: ascii(env!("CARGO_PKG_VERSION_MAJOR")),
             sdkVersion: ascii("VST 3.8.0"),
         };
         // SAFETY: The host provides storage for one PClassInfo2.

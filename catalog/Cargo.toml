@@ -11,6 +11,7 @@ publish = false
 workspace = true
 
 [dependencies]
+rs-consolidated-product.workspace = true
 airwindows-catalog.workspace = true
 airwindows-dsp.workspace = true
 
