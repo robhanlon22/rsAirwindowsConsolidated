@@ -1,0 +1,21 @@
+---
+import Manual from '../layouts/Manual.astro';
+import { renderMarkdown } from '../lib/markdown';
+const notes = renderMarkdown('CHANGELOG.md', true);
+---
+
+<Manual
+  title="Changelog"
+  section="Changelog"
+  description="Release notes for rsAirwindowsConsolidated, including audio corrections, automation, latency and host behavior in CLAP, VST3, Audio Units, LV2 and VCV Rack."
+>
+  <article class="guide">
+    <h1>Changelog</h1>
+    <p class="lead">
+      Jump to <a href="#the-browser">the browser</a>,{' '}
+      <a href="#processing-and-automation">processing and automation</a> or{' '}
+      <a href="#host-behavior">host behavior</a>.
+    </p>
+    <Fragment set:html={notes} />
+  </article>
+</Manual>

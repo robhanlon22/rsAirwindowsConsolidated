@@ -1,0 +1,10 @@
+{
+  "Biquad": "Choose Lowpass, set Frequency to 11,002.95 Hz and Q to 0.7071. This matches the original AU at 44.1 kHz and keeps the cutoff there at other rates.",
+  "DubCenter": "Set Grind Output to +0.33 and Bass Output to +0.49. Leave Sub Output at zero. The fully wet signal now includes grit and mono bass.",
+  "DubSub": "Set Grind Output to +0.33 and Bass Output to +0.49. Leave Sub Output at zero. The fully wet signal now includes grit and bass.",
+  "HighImpact": "Set Output Level to 0 dB and Dry/Wet to 100%. Leave Impact at zero to start.",
+  "ResEQ": "Set Dry/Wet to 100%. The eight resonances start at zero, so raise one to hear it.",
+  "SingleEndedTriode": "Set Dry/Wet to 100%. Leave all three distortion controls at zero to start.",
+  "TapeDelay": "Set Depth to 8 taps. Wet still starts at zero, so raise it to hear the echoes.",
+  "TapeFat": "Set Depth to 8 taps and leave Lean/Fat at +1."
+}

@@ -1,0 +1,65 @@
+//! Standard AU `ClassInfo` envelope with a versioned, little-endian payload.
+#![forbid(unsafe_code)]
+use crate::{BUSY, MANUFACTURER, Plugin, SUBTYPE, Status, TYPE};
+use objc2_audio_toolbox::kAudioUnitErr_InvalidPropertyValue as INVALID;
+use objc2_core_foundation::{CFData, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+
+pub(super) type Preset = CFDictionary<CFString, CFType>;
+
+pub(super) fn save(unit: &Plugin) -> Result<*mut Preset, i32> {
+    let name = unit.preset_name.try_borrow().map_err(|_| BUSY)?;
+    let data = unit.session.state();
+    let dict = Preset::from_slices(
+        &[
+            &CFString::from_str("version"),
+            &CFString::from_str("type"),
+            &CFString::from_str("subtype"),
+            &CFString::from_str("manufacturer"),
+            &CFString::from_str("name"),
+            &CFString::from_str("data"),
+        ],
+        &[
+            &CFNumber::new_i32(0),
+            &CFNumber::new_i32(TYPE.cast_signed()),
+            &CFNumber::new_i32(SUBTYPE.cast_signed()),
+            &CFNumber::new_i32(MANUFACTURER.cast_signed()),
+            &CFString::from_str(&name),
+            &CFData::from_bytes(&data),
+        ],
+    );
+    // Transfer the +1 reference to the host.
+    Ok(CFRetained::into_raw(dict).as_ptr())
+}
+
+pub(super) fn load(unit: &Plugin, dict: &Preset) -> Status {
+    let (name, data) = decode(dict).ok_or(INVALID)?;
+    let mut current = unit.preset_name.try_borrow_mut().map_err(|_| BUSY)?;
+    unit.session.restore(&data).ok_or(INVALID)?;
+    *current = name;
+    Ok(())
+}
+
+fn decode(dict: &Preset) -> Option<(String, Vec<u8>)> {
+    let integer = |name| {
+        dict.get(&CFString::from_str(name))?
+            .downcast_ref::<CFNumber>()?
+            .as_i32()
+    };
+    if integer("version")? != 0
+        || integer("type")? != TYPE.cast_signed()
+        || integer("subtype")? != SUBTYPE.cast_signed()
+        || integer("manufacturer")? != MANUFACTURER.cast_signed()
+    {
+        return None;
+    }
+    let name = match dict.get(&CFString::from_str("name")) {
+        Some(value) => value.downcast_ref::<CFString>()?.to_string(),
+        None => rs_consolidated_catalog::NAME.to_owned(),
+    };
+    let props = dict.get(&CFString::from_str("data"))?;
+    let data = props.downcast_ref::<CFData>()?;
+    if usize::try_from(data.length()).ok()? != rs_consolidated::STATE_SIZE {
+        return None;
+    }
+    Some((name, data.to_vec()))
+}

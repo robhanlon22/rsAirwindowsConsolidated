@@ -1,0 +1,219 @@
+//! Characterization of AWConsolidatedProcessor, plus whole-catalog checks.
+use airwindows_dsp::Precision;
+use rs_consolidated::{
+    BYPASS, INPUT, Layout, MONO, OUTPUT, Parameters, SLOTS, Session, UNITY, gain,
+};
+use rs_consolidated_catalog::{entries, find};
+
+#[test]
+fn factory_selection_and_levels_follow_the_original_processor() {
+    let session = Session::default();
+    assert_eq!(session.entry().metadata.name, "Galactic");
+    assert_eq!(session.value(0), 0.5);
+    assert_eq!(session.value(3), 1.);
+    for i in [INPUT, OUTPUT] {
+        assert_eq!(session.value(i), UNITY);
+    }
+    assert_eq!(gain(UNITY), 1.);
+    assert_eq!(gain(0.), 0.);
+    assert!((gain(1.) - 7.943282347242815).abs() < 1e-13);
+    assert!((gain(0.5) - 0.9929102934053519).abs() < 1e-13);
+    session.set(INPUT, 0.6);
+    session.set(BYPASS, 1.);
+    session.select(find("PurestGain").unwrap());
+    assert_eq!(session.value(INPUT), 0.6);
+    assert_eq!(session.value(BYPASS), 1.);
+    assert_eq!(session.value(1), 1.);
+    assert_eq!(session.value(3), 0.);
+    assert_eq!(session.entry().parse(0, "-6 dB"), Some(0.425));
+}
+
+#[test]
+fn saved_effect_control_count_and_window_are_validated_before_publication() {
+    let s = Session::default();
+    s.select(find("ConsoleXPre").unwrap());
+    s.set(SLOTS - 1, 0.876);
+    s.set(INPUT, 0.23);
+    s.set(MONO, 1.);
+    s.set(BYPASS, 1.);
+    let bytes = s.state();
+    let other = Session::default();
+    let start = other.state();
+    for offset in [0, 4, 12, 16, 20, 24] {
+        let mut bad = bytes;
+        bad[offset..offset + 4].fill(255);
+        assert!(other.restore(&bad).is_none(), "{offset}");
+        assert_eq!(other.state(), start);
+    }
+    for n in 0..bytes.len() {
+        assert!(other.restore(&bytes[..n]).is_none());
+    }
+    other.restore(&bytes).unwrap();
+    assert_eq!(other.state(), bytes);
+    assert_eq!(other.value(36), 0.876);
+    assert_eq!(other.value(MONO), 1.);
+}
+
+#[test]
+fn replacing_a_processor_while_rendering_waits_for_the_next_block() {
+    let s = Session::default();
+    s.activate(48_000., Layout::Stereo).unwrap();
+    let mut current = s.block().unwrap();
+    let initial = current.generation();
+    assert!(s.block().is_none());
+    for name in ["Galactic2", "ConsoleR", "PurestGain", "BitShiftGain"] {
+        s.select(find(name).unwrap());
+        assert_eq!(s.entry().metadata.name, name);
+        assert_eq!(current.entry().metadata.name, "Galactic");
+        assert_eq!(current.generation(), initial);
+        assert_ne!(current.generation(), s.generation());
+    }
+    current.set(0, 0.75);
+    assert_eq!(s.value(0), 0.5);
+    drop(current);
+    let mut next = s.block().unwrap();
+    assert_eq!(next.entry().metadata.name, "BitShiftGain");
+    assert_eq!(next.generation(), s.generation());
+    let mut l = [0.25; 64];
+    let mut r = [-0.5; 64];
+    next.render(Precision::Double, &mut l, &mut r, 0);
+    assert_eq!(l, [0.25; 64]);
+    assert_eq!(r, [-0.5; 64]);
+}
+
+#[test]
+fn rendering_and_hot_swap_use_no_heap_and_match_native_kernels() {
+    let s = Session::default();
+    for rate in [44_100., 48_000., 96_000., 192_000.] {
+        s.activate(rate, Layout::Stereo).unwrap();
+        for e in entries() {
+            s.select(e);
+            let d = airwindows_processors::find(e.metadata.name)
+                .unwrap()
+                .descriptor();
+            assert_eq!(e.metadata.key, d.key);
+            let mut reference = (d.activate)(rate);
+            let p: Vec<_> = d.params.iter().map(|p| p.default).collect();
+            assert_eq!(s.latency(), d.latency_at(rate), "{}", d.name);
+            for prec in [Precision::Double, Precision::Single] {
+                let mut l: [f64; 63] =
+                    std::array::from_fn(|i| ((i as f64 + 1.) * 0.331).sin() * 0.2);
+                let mut r = l.map(|x| -0.6 * x);
+                let (mut a, mut b) = (l, r);
+                if prec.is_single() {
+                    reference.process_f32(rate, &p, &mut a, &mut b);
+                } else {
+                    reference.process(rate, &p, &mut a, &mut b);
+                }
+                let alloc = allocation_counter::measure(|| {
+                    let mut block = s.block().unwrap();
+                    block.render(prec, &mut l, &mut r, 0);
+                });
+                assert_eq!(alloc.count_total, 0, "{} {rate} {prec:?}", d.name);
+                assert_eq!(alloc.count_current, 0, "{} {rate} {prec:?}", d.name);
+                assert_eq!(l, a, "{} {rate} {prec:?}", d.name);
+                assert_eq!(r, b, "{} {rate} {prec:?}", d.name);
+                assert!(l.into_iter().chain(r).all(f64::is_finite));
+            }
+        }
+    }
+}
+
+#[test]
+fn automation_is_sample_accurate_grouped_and_bounded() {
+    let s = Session::new(find("PurestGain").unwrap());
+    s.activate(48_000., Layout::Stereo).unwrap();
+    s.set(OUTPUT, 0.);
+    let mut block = s.block().unwrap();
+    let mut l = [0.25; 16];
+    let mut r = [-0.25; 16];
+    let report = allocation_counter::measure(|| {
+        block.automate(
+            Precision::Double,
+            &mut l,
+            &mut r,
+            [
+                (0, BYPASS, 1.),
+                (0, BYPASS, 0.),
+                (1, usize::MAX, 0.),
+                (4, BYPASS, 1.),
+                (2, BYPASS, 0.),
+                (8, BYPASS, 0.),
+                (9, BYPASS, f32::NAN),
+                (16, BYPASS, 1.),
+            ],
+        );
+    });
+    assert_eq!(report.count_total, 0);
+    assert_eq!(&l[4..8], &[0.25; 4]);
+    assert_eq!(&r[4..8], &[-0.25; 4]);
+    assert!(l[..4].iter().chain(&l[8..]).all(|x| *x == 0.));
+    assert_eq!(block.value(BYPASS), 0.);
+    block.automate(Precision::Double, &mut [], &mut [], [(51, INPUT, 0.7)]);
+    assert_eq!(s.value(INPUT), 0.7);
+}
+
+#[test]
+fn frozen_compensation_passes_dry_at_the_old_delay_until_reactivation() {
+    let s = Session::default();
+    let delay = s.activate(48_000., Layout::Stereo).unwrap() as usize;
+    assert!(delay > 0);
+    let replacement = entries()
+        .find(|e| e.metadata.max_latency_at(48_000.) == 0)
+        .unwrap();
+    s.select(replacement);
+    let mut l = vec![0.; delay + 2];
+    l[0] = 0.5;
+    let mut r = l.clone();
+    {
+        let mut b = s.block().unwrap();
+        b.hold_latency();
+        b.render(Precision::Double, &mut l, &mut r, 0);
+    }
+    assert_eq!(l[delay], 0.5);
+    assert!(l[..delay].iter().all(|x| *x == 0.));
+    assert_eq!(l, r);
+    assert_eq!(s.activate(48_000., Layout::Stereo), Some(0));
+}
+
+#[test]
+fn unsupported_clocks_leave_the_live_processor_and_its_history_alone() {
+    let session = Session::default();
+    let clock = 47_952.048;
+    let delay = session.activate(clock, Layout::Stereo).unwrap();
+    let generation = session.generation();
+    for rate in [
+        0.,
+        8_000.,
+        44_099.999,
+        192_000.1,
+        768_000.,
+        f64::NAN,
+        f64::INFINITY,
+    ] {
+        assert_eq!(session.activate(rate, Layout::Mono), None);
+        assert_eq!(session.generation(), generation);
+        assert_eq!(session.rate(), clock);
+        assert_eq!(session.latency(), delay);
+        assert_eq!(session.layout(), Layout::Stereo);
+    }
+    assert!(session.block().is_some());
+}
+
+#[test]
+fn retained_controls_survive_reconfiguration_but_not_preset_or_document_changes() {
+    let session = Session::default();
+    let selection = session.selection();
+    for layout in [Layout::Stereo, Layout::MonoToStereo, Layout::Mono] {
+        session.activate(96_000., layout).unwrap();
+        assert!(session.set_for_selection(selection, 0, 0.67));
+        assert_eq!(session.value(0), 0.67);
+    }
+    let saved = session.state();
+    session.select(find("PurestGain").unwrap());
+    assert!(!session.set_for_selection(selection, 0, 0.3));
+    session.restore(&saved).unwrap();
+    assert!(!session.set_for_selection(selection, 0, 0.3));
+    assert_eq!(session.state(), saved);
+    assert!(session.set_for_selection(session.selection(), 0, 0.3));
+}

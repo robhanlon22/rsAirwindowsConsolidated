@@ -1,0 +1,364 @@
+//! CLAP descriptor, extensions, state streams, effect output, and editor lifecycle.
+use crate::reference;
+use crate::{N, RATES, samples};
+use anyhow::{Context, Result, ensure};
+use clack_extensions::{
+    audio_ports::{AudioPortFlags, AudioPortInfoBuffer, AudioPortType, PluginAudioPorts},
+    audio_ports_config::{AudioPortsConfigBuffer, PluginAudioPortsConfig},
+    gui::{GuiSize, PluginGui},
+    latency::PluginLatency,
+    state::PluginState,
+};
+use clack_extensions::{
+    params::{ParamInfoBuffer, ParamInfoFlags, PluginParams},
+    timer::{HostTimer, HostTimerImpl, PluginTimer, TimerId},
+};
+use clack_host::{events::event_types::ParamValueEvent, host::MainThreadHandler, prelude::*};
+use rs_consolidated::{BYPASS, COUNT, EditorSize, Layout, MONO, OUTPUT, Session, UNITY};
+use rs_consolidated_catalog::{ID, NAME, VENDOR};
+use std::{
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
+
+struct Host;
+#[derive(Default)]
+struct Requests(AtomicUsize);
+impl SharedHandler<'_> for Requests {
+    fn request_restart(&self) {
+        self.0.fetch_add(1, Relaxed);
+    }
+    fn request_process(&self) {}
+    fn request_callback(&self) {}
+}
+struct Ui;
+impl MainThreadHandler<'_> for Ui {}
+impl HostTimerImpl for Ui {
+    fn register_timer(&self, _: u32) -> Result<TimerId, HostError> {
+        Ok(TimerId(1))
+    }
+    fn unregister_timer(&self, _: TimerId) -> Result<(), HostError> {
+        Ok(())
+    }
+}
+impl HostHandlers for Host {
+    type Shared<'a> = Requests;
+    type MainThread<'a> = Ui;
+    fn declare_extensions(builder: &mut HostExtensions<'_, Self>, _: &Requests) {
+        builder.register::<HostTimer>();
+    }
+    type AudioProcessor<'a> = ();
+}
+
+pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
+    // SAFETY: Load only this workspace's locally built CLAP binary. Clack
+    // retains the library until the last plug-in instance is destroyed.
+    let entry = unsafe { PluginEntry::load(path) }?;
+    let factory = entry.get_plugin_factory().context("missing CLAP factory")?;
+    let mut descriptors = factory.plugin_descriptors();
+    let plugin = descriptors.next().context("missing CLAP descriptor")?;
+    ensure!(descriptors.next().is_none());
+    let id = plugin.id().context("no ID")?;
+    ensure!(id.to_str()? == ID && plugin.name().context("no name")?.to_str()? == NAME);
+    ensure!(plugin.vendor().context("no vendor")?.to_str()? == VENDOR);
+    ensure!(plugin.version().context("no version")?.to_str()? == env!("CARGO_PKG_VERSION"));
+    let info = HostInfo::new(
+        "rsAirwindowsConsolidated verification",
+        VENDOR,
+        env!("CARGO_PKG_REPOSITORY"),
+        "1",
+    )?;
+    let mut instance =
+        PluginInstance::<Host>::new(|()| Requests::default(), |_| Ui, &entry, id, &info)?;
+    {
+        let handle = instance.plugin_handle();
+        let ports = handle
+            .get_extension::<PluginAudioPorts>()
+            .context("missing audio ports")?;
+        let mut buffer = AudioPortInfoBuffer::new();
+        for input in [true, false] {
+            ensure!(ports.count(&handle, input) == 1);
+            let port = ports
+                .get(&handle, 0, input, &mut buffer)
+                .context("missing port")?;
+            ensure!(port.channel_count == 2 && port.port_type == Some(AudioPortType::STEREO));
+            ensure!(port.in_place_pair == Some(ClapId::new(0)));
+            ensure!(
+                port.flags
+                    .contains(AudioPortFlags::IS_MAIN | AudioPortFlags::SUPPORTS_64BITS)
+            );
+        }
+        let state = handle
+            .get_extension::<PluginState>()
+            .context("missing state")?;
+        let session = Session::default();
+        session.set_size(EditorSize {
+            width: 960,
+            height: 600,
+        });
+        let params = handle
+            .get_extension::<PluginParams>()
+            .context("missing controls")?;
+        ensure!(params.count(&handle) == COUNT as u32);
+        let mut buffer = ParamInfoBuffer::default();
+        for entry in rs_consolidated_catalog::entries() {
+            session.select(entry);
+            let bytes = session.state();
+            state.load(&handle, &mut bytes.as_slice())?;
+            let mut saved = Vec::new();
+            state.save(&handle, &mut saved)?;
+            ensure!(saved == bytes, "CLAP state {}", entry.metadata.name);
+            for i in 0..COUNT {
+                let p = params
+                    .get_info(&handle, i as u32, &mut buffer)
+                    .context("missing parameter")?;
+                ensure!(p.id == ClapId::new(i as u32));
+                ensure!(p.flags.contains(ParamInfoFlags::IS_BYPASS) == (i == BYPASS));
+                ensure!(params.get_value(&handle, p.id) == Some(f64::from(session.value(i))));
+                if let Some(name) = rs_consolidated::Parameters::label(entry, i) {
+                    ensure!(p.name == name.as_bytes());
+                    ensure!(!p.flags.contains(ParamInfoFlags::IS_HIDDEN));
+                } else {
+                    ensure!(p.flags.contains(ParamInfoFlags::IS_HIDDEN));
+                }
+            }
+        }
+        session.select(rs_consolidated_catalog::GALACTIC);
+        let bytes = session.state();
+        state.load(&handle, &mut bytes.as_slice())?;
+        eprintln!("CLAP rejection test. The next read deliberately supplies a truncated state.");
+        ensure!(state.load(&handle, &mut &bytes[..12]).is_err());
+        let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+        let api = editor.get_preferred_api(&handle).context("no window API")?;
+        ensure!(editor.is_api_supported(&handle, api) && !api.is_floating);
+        editor.create(&handle, api)?;
+        let small = GuiSize {
+            width: 960,
+            height: 600,
+        };
+        ensure!(editor.can_resize(&handle) && editor.adjust_size(&handle, small) == Some(small));
+        editor.set_size(&handle, small)?;
+        let mut bytes = Vec::new();
+        state.save(&handle, &mut bytes)?;
+        ensure!(bytes.len() == rs_consolidated::STATE_SIZE);
+        editor.set_size(
+            &handle,
+            GuiSize {
+                width: 1200,
+                height: 750,
+            },
+        )?;
+        state.load(&handle, &mut bytes.as_slice())?;
+        ensure!(editor.get_size(&handle) == Some(small));
+        editor.destroy(&handle);
+    }
+    let mut buffer = AudioPortsConfigBuffer::new();
+    for (config, layout, effect) in [
+        (1, Layout::Mono, "BitShiftPan"),
+        (2, Layout::MonoToStereo, "ConsoleX3"),
+        (0, Layout::Stereo, "Galactic"),
+    ] {
+        let handle = instance.plugin_handle();
+        let layouts = handle
+            .get_extension::<PluginAudioPortsConfig>()
+            .context("no port configurations")?;
+        ensure!(layouts.count(&handle) == 3);
+        let info = layouts
+            .get(&handle, config, &mut buffer)
+            .context("missing port arrangement")?;
+        ensure!(info.main_input.context("no input")?.channel_count == layout.inputs() as u32);
+        ensure!(info.main_output.context("no output")?.channel_count == layout.outputs() as u32);
+        layouts.select(&handle, info.id)?;
+        let entry = rs_consolidated_catalog::find(effect).context("missing test effect")?;
+        let session = Session::new(entry);
+        session.set_size(EditorSize {
+            width: 960,
+            height: 600,
+        });
+        if layout == Layout::Mono {
+            session.set(1, 0.25);
+            session.set(MONO, 1.);
+        }
+        let state = handle.get_extension::<PluginState>().context("no state")?;
+        state.load(&handle, &mut session.state().as_slice())?;
+        for &rate in RATES {
+            process(&mut instance, rate, &session, layout)?;
+        }
+    }
+    if gui {
+        let window = crate::Window::new()?;
+        for rate in [44100., 192000.] {
+            let handle = instance.plugin_handle();
+            let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+            let api = editor.get_preferred_api(&handle).context("no window API")?;
+            editor.create(&handle, api)?;
+            // SAFETY: Window and parent stay alive until after destroy.
+            unsafe {
+                editor.set_parent(&handle, window.clap())?;
+            }
+            editor.show(&handle)?;
+            window.verify_child()?;
+            if let Some(timer) = handle.get_extension::<PluginTimer>() {
+                timer.on_timer(&handle, TimerId(1));
+            }
+            #[cfg(target_os = "linux")]
+            let before = window.plot()?;
+            process(&mut instance, rate, &Session::default(), Layout::Stereo)?;
+            #[cfg(target_os = "linux")]
+            window.verify_update(&before)?;
+            let handle = instance.plugin_handle();
+            let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+            editor.hide(&handle)?;
+            editor.destroy(&handle);
+            window.detached()?;
+        }
+    }
+    println!(
+        "CLAP passed all three layouts and automation at {} rates in both precisions. Window checks {gui}",
+        RATES.len()
+    );
+    Ok(())
+}
+
+fn process(
+    instance: &mut PluginInstance<Host>,
+    rate: f64,
+    reference: &Session,
+    layout: Layout,
+) -> Result<()> {
+    let mut processor = instance
+        .activate(
+            |_, _| (),
+            PluginAudioConfiguration {
+                sample_rate: rate,
+                min_frames_count: 1,
+                max_frames_count: N as u32,
+            },
+        )?
+        .start_processing()
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    ensure!(instance.access_shared_handler(|r| r.0.load(Relaxed)) == 0);
+    let handle = instance.plugin_handle();
+    let latency = handle
+        .get_extension::<PluginLatency>()
+        .context("missing latency")?;
+    let delay = reference.activate(rate, layout).context("bad rate")?;
+    ensure!(latency.get(&handle) == delay);
+    // Two writes at one offset, a sub-block bypass and an end-of-block reset.
+    let changes = [
+        (19, OUTPUT, 0.75),
+        (19, OUTPUT, 0.43),
+        (349, BYPASS, 1.),
+        (743, BYPASS, 0.),
+        (N - 1, OUTPUT, UNITY),
+    ];
+    let events = changes.map(|(time, i, x)| {
+        ParamValueEvent::new(
+            time as u32,
+            ClapId::new(i as u32),
+            Pckn::match_all(),
+            x.into(),
+        )
+    });
+    for double in [false, true] {
+        let mut inputs = AudioPorts::with_capacity(2, 1);
+        let mut outputs = AudioPorts::with_capacity(2, 1);
+        let mut f64_input = samples(|x| x);
+        let mut f32_input = samples(|x| x as f32);
+        let mut f64_out = std::array::from_fn(|_| vec![f64::NAN; N]);
+        let mut f32_out = std::array::from_fn(|_| vec![f32::NAN; N]);
+        let (source, mut destination) = if double {
+            let source = inputs.with_input_buffers([AudioPortBuffer {
+                latency: 0,
+                channels: AudioPortBufferType::f64_input_only(
+                    f64_input[..layout.inputs()]
+                        .iter_mut()
+                        .map(|c| InputChannel::variable(&mut c[..])),
+                ),
+            }]);
+            let destination = outputs.with_output_buffers([AudioPortBuffer {
+                latency: 0,
+                channels: AudioPortBufferType::f64_output_only(
+                    f64_out[..layout.outputs()].iter_mut().map(|c| &mut c[..]),
+                ),
+            }]);
+            (source, destination)
+        } else {
+            let source = inputs.with_input_buffers([AudioPortBuffer {
+                latency: 0,
+                channels: AudioPortBufferType::f32_input_only(
+                    f32_input[..layout.inputs()]
+                        .iter_mut()
+                        .map(|c| InputChannel::variable(&mut c[..])),
+                ),
+            }]);
+            let destination = outputs.with_output_buffers([AudioPortBuffer {
+                latency: 0,
+                channels: AudioPortBufferType::f32_output_only(
+                    f32_out[..layout.outputs()].iter_mut().map(|c| &mut c[..]),
+                ),
+            }]);
+            (source, destination)
+        };
+        processor.process(
+            &source,
+            &mut destination,
+            &InputEvents::from_buffer(&events),
+            &mut OutputEvents::void(),
+            None,
+            None,
+        )?;
+        if double {
+            reference::automated(reference, f64_out, &changes)?;
+        } else {
+            reference::automated(reference, f32_out, &changes)?;
+        }
+    }
+    if rate == 48_000. && layout == Layout::Stereo {
+        ensure!(delay > 0 && (delay as usize) < N);
+        let state = handle.get_extension::<PluginState>().context("no state")?;
+        let other =
+            Session::new(rs_consolidated_catalog::find("PurestGain").context("missing effect")?);
+        state.load(&handle, &mut other.state().as_slice())?;
+        ensure!(latency.get(&handle) == delay);
+        let mut inputs = AudioPorts::with_capacity(2, 1);
+        let mut outputs = AudioPorts::with_capacity(2, 1);
+        let mut dry = samples(|x| x);
+        let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
+        let source = inputs.with_input_buffers([AudioPortBuffer {
+            latency: 0,
+            channels: AudioPortBufferType::f64_input_only(
+                dry.iter_mut().map(|c| InputChannel::variable(&mut c[..])),
+            ),
+        }]);
+        let mut destination = outputs.with_output_buffers([AudioPortBuffer {
+            latency: 0,
+            channels: AudioPortBufferType::f64_output_only(actual.iter_mut().map(|c| &mut c[..])),
+        }]);
+        processor.process(
+            &source,
+            &mut destination,
+            &InputEvents::empty(),
+            &mut OutputEvents::void(),
+            None,
+            None,
+        )?;
+        for (input, output) in dry.iter().zip(actual) {
+            let skip = delay as usize;
+            ensure!(
+                output[..skip].iter().all(|x| *x == 0.) && output[skip..] == input[..N - skip],
+                "unaligned dry signal during host restart"
+            );
+        }
+        ensure!(
+            instance.access_shared_handler(|r| r.0.swap(0, Relaxed)) == 1,
+            "expected exactly one host restart"
+        );
+        instance.deactivate(processor.stop_processing());
+        let handle = instance.plugin_handle();
+        state.load(&handle, &mut reference.state().as_slice())?;
+    } else {
+        instance.deactivate(processor.stop_processing());
+    }
+    Ok(())
+}

@@ -1,0 +1,27 @@
+[package]
+name = "rs-consolidated-vst3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+vst3.workspace = true
+atomic_refcell.workspace = true
+rs-consolidated.workspace = true
+rs-consolidated-catalog.workspace = true
+airwindows-dsp.workspace = true
+airwindows-panel.workspace = true
+rs-consolidated-editor.workspace = true
+raw-window-handle.workspace = true
+
+[dev-dependencies]
+allocation-counter.workspace = true

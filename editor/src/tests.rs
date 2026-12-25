@@ -1,0 +1,376 @@
+use super::*;
+use airwindows_gpui::baseview::{
+    Event, MouseButton, MouseEvent, WindowEvent, dpi::PhysicalPosition,
+};
+use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
+use rs_consolidated_catalog::find;
+fn view(name: &str) -> View {
+    View::new(Session::new(find(name).unwrap()), None, None)
+}
+fn key(v: &mut View, k: Key) {
+    assert!(v.event(
+        &Event::Keyboard(KeyboardEvent {
+            key: k,
+            state: KeyState::Down,
+            ..Default::default()
+        }),
+        1.
+    ));
+}
+fn pointer(v: &mut View, x: f32, y: f32) {
+    v.event(
+        &Event::Mouse(MouseEvent::CursorMoved {
+            position: PhysicalPosition::new(x.into(), y.into()),
+            modifiers: Default::default(),
+        }),
+        1.,
+    );
+}
+fn down(v: &mut View) {
+    v.event(
+        &Event::Mouse(MouseEvent::ButtonPressed {
+            button: MouseButton::Left,
+            modifiers: Default::default(),
+        }),
+        1.,
+    );
+}
+#[test]
+fn keyboard_search_empty_results_and_selection() {
+    let mut v = view("Galactic");
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("not an effect".into()));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.entry.metadata.name, "Galactic");
+    key(&mut v, Key::Named(NamedKey::Delete));
+    key(&mut v, Key::Character("purestgain".into()));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.entry.metadata.name, "PurestGain");
+    assert_eq!(v.changes, [Change::Selection]);
+}
+#[test]
+fn drags_end_on_blur_and_typed_values_use_display_units() {
+    let mut v = view("PurestGain");
+    let [x, y] = v.geometry.knob(0, 2).mid();
+    pointer(&mut v, x, y);
+    down(&mut v);
+    pointer(&mut v, x, y - 43.);
+    v.event(&Event::Window(WindowEvent::Unfocused), 1.);
+    assert_eq!(
+        v.changes,
+        [
+            Change::Gesture(Edit::Begin(0)),
+            Change::Gesture(Edit::Set(0, 0.75)),
+            Change::Gesture(Edit::End(0))
+        ]
+    );
+    key(&mut v, Key::Named(NamedKey::Tab));
+    key(&mut v, Key::Character("-6".into()));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.session.value(0), 0.425);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "Writes Metal previews to target/previews"]
+fn previews() {
+    use airwindows_dsp::Precision;
+    use airwindows_editor::Type;
+    use airwindows_gpui::gpui::{DevicePixels, size};
+    use gpui_platform_apple::metal_renderer::MetalRenderer;
+    let mut renderer = MetalRenderer::new_headless(Default::default()).expect("Metal");
+    let mut fonts = Type::new().expect("text");
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/previews");
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in [
+        "Galactic",
+        "ToTape9",
+        "PurestGain",
+        "CStrip",
+        "Pafnuty",
+        "ClipOnly",
+        "Ditherbox",
+        "Madoggy",
+    ]
+    .into_iter()
+    .chain(
+        rs_consolidated_catalog::entries()
+            .filter(|e| e.console)
+            .map(|e| e.metadata.name),
+    ) {
+        let mut v = view(name);
+        v.session
+            .activate(48_000., rs_consolidated::Layout::Stereo)
+            .unwrap();
+        v.tick();
+        if name == "ConsoleXChannel" {
+            v.geometry.browse = false;
+            v.resize(v.session.size());
+        }
+        for i in 0..800 {
+            let mut l: [f64; 256] = std::array::from_fn(|j| {
+                let n = (i * 256 + j) as f64;
+                (n * 0.023).sin() * 0.45 * (n * 0.00011).cos() + (n * 0.18).sin() * 0.12
+            });
+            let mut r = l.map(|x| x * 0.82);
+            v.session
+                .block()
+                .unwrap()
+                .render(Precision::Double, &mut l, &mut r, 0);
+            if i % 6 == 0 {
+                v.tick();
+            }
+        }
+        v.tick();
+        let scene = v.scene(1., renderer.sprite_atlas().as_ref(), &mut fonts);
+        let frame = renderer
+            .render_scene_to_image(&scene, size(DevicePixels(1200), DevicePixels(750)))
+            .unwrap();
+        frame.save(dir.join(format!("{name}.png"))).unwrap();
+    }
+}
+
+#[test]
+fn search_can_expand_to_desks_and_recover_from_no_matches() {
+    let mut v = view("Galactic");
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("consolex3".into()));
+    assert!(v.list.is_empty());
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.browser.collection, Collection::All);
+    assert_eq!(v.list.len(), 2);
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert!(v.console());
+    assert_eq!(v.entry.metadata.name, "ConsoleX3");
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("xyz".into()));
+    assert!(v.list.is_empty());
+    let [x, y] = v.geometry.row(2).mid();
+    pointer(&mut v, x, y);
+    down(&mut v);
+    assert!(v.browser.query.is_empty());
+    assert_eq!(v.list.len(), rs_consolidated_catalog::entries().len());
+}
+
+#[test]
+fn keyboard_browser_survives_restart_and_opens_the_guide() {
+    let mut v = view("Galactic");
+    key(&mut v, Key::Named(NamedKey::F4));
+    key(&mut v, Key::Named(NamedKey::ArrowDown));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.browser.collection, Collection::Basic);
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("tape".into()));
+    v.session
+        .activate(96_000., rs_consolidated::Layout::Stereo)
+        .unwrap();
+    key(&mut v, Key::Named(NamedKey::Backspace));
+    assert_eq!(v.browser.query, "tap");
+    key(&mut v, Key::Named(NamedKey::Escape));
+    key(&mut v, Key::Named(NamedKey::F7));
+    assert!(v.read);
+    key(&mut v, Key::Named(NamedKey::Escape));
+    assert!(!v.read);
+}
+
+fn click(view: &mut View, target: Target) {
+    let [x, y] = view
+        .geometry
+        .widgets()
+        .chain(view.geometry.sidebar())
+        .find(|(t, _)| *t == target)
+        .unwrap()
+        .1
+        .mid();
+    pointer(view, x, y);
+    down(view);
+}
+
+#[test]
+fn separate_windows_merge_favorites_and_keep_their_own_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let make = |name: &str| {
+        View::new(
+            Session::new(find(name).unwrap()),
+            None,
+            Some(dir.path().to_owned()),
+        )
+    };
+    let mut a = make("Galactic");
+    let mut b = make("PurestGain");
+    click(&mut a, Target::Favorite);
+    click(&mut b, Target::Order);
+    let saved = || preferences::load(Some(dir.path()));
+    assert!(saved().favorites.contains("Galactic"));
+    assert_eq!(saved().order, Order::Chris);
+    click(&mut b, Target::Favorite);
+    a.event(&Event::Window(WindowEvent::Focused), 1.);
+    assert!(a.browser.favorites.contains("PurestGain"));
+    assert_eq!(a.browser.order, Order::Alphabetical);
+    click(&mut a, Target::Favorite);
+    assert!(!saved().favorites.contains("Galactic"));
+    assert!(saved().favorites.contains("PurestGain"));
+    assert_eq!(saved().order, Order::Chris);
+}
+
+#[test]
+fn document_recall_of_the_same_effect_cancels_the_old_drag() {
+    let mut v = view("PurestGain");
+    let saved = v.session.state();
+    let [x, y] = v.geometry.knob(0, 2).mid();
+    pointer(&mut v, x, y);
+    down(&mut v);
+    pointer(&mut v, x, y - 43.);
+    v.session.restore(&saved).unwrap();
+    pointer(&mut v, x, y - 50.);
+    assert!(v.drag.is_none());
+    assert_eq!(v.session.state(), saved);
+    assert_eq!(v.changes.last(), Some(&Change::Gesture(Edit::End(0))));
+}
+
+#[test]
+fn browser_saves_preserve_other_lines_and_leave_unreadable_or_busy_files_alone() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("browser.txt");
+    let file = "favorite=Galactic\n# My notes\nfavorite=UnrecognizedEffect\n";
+    std::fs::write(&path, file).unwrap();
+    let mut v = View::new(Session::default(), None, Some(folder.path().to_owned()));
+    let lock = std::fs::File::create(folder.path().join("browser.lock")).unwrap();
+    lock.lock().unwrap();
+    click(&mut v, Target::Favorite);
+    assert!(v.warning.is_some());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), file);
+    drop(lock);
+    click(&mut v, Target::Order);
+    assert!(v.warning.is_none());
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        format!("{file}order=chris\n")
+    );
+    for bytes in [vec![0xff, 0xfe], vec![b'x'; 65537]] {
+        std::fs::write(&path, &bytes).unwrap();
+        click(&mut v, Target::Order);
+        assert!(v.warning.is_some());
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let notes = path.join("customDocs");
+    std::fs::create_dir(&notes).unwrap();
+    std::fs::write(notes.join("ToTape7.txt"), "Use gently on the return.").unwrap();
+    preferences::remember(Some(path), "ToTape7").unwrap();
+    let entry = preferences::startup_in(Some(path));
+    let view = View::new(Session::new(entry), None, Some(path.to_owned()));
+    assert_eq!(view.custom, "Use gently on the return.");
+}
+
+#[test]
+fn every_desk_exposes_each_control_once_per_keyboard_pass() {
+    use std::collections::BTreeSet;
+    let mut count = 0;
+    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+        let mut view = view(entry.metadata.name);
+        let n = view.controls();
+        // ConsoleX3 also has a local scope control outside the host slots.
+        let extra = usize::from(entry.metadata.name.starts_with("ConsoleX3"));
+        let mut seen = BTreeSet::new();
+        for _ in 0..n + extra {
+            key(&mut view, Key::Named(NamedKey::Tab));
+            key(&mut view, Key::Named(NamedKey::ArrowUp));
+            key(&mut view, Key::Named(NamedKey::ArrowDown));
+            let mut slot = None;
+            for edits in view.changes.chunks(3) {
+                let [
+                    Change::Gesture(Edit::Begin(i)),
+                    Change::Gesture(Edit::Set(j, x)),
+                    Change::Gesture(Edit::End(k)),
+                ] = edits
+                else {
+                    panic!("unbalanced desk edit on {}", entry.metadata.name)
+                };
+                assert_eq!(i, j);
+                assert_eq!(i, k);
+                assert!(*i < n && (0.0..=1.0).contains(x));
+                assert_eq!(*slot.get_or_insert(*i), *i);
+            }
+            if let Some(i) = slot {
+                assert!(seen.insert(i), "{} slot {i}", entry.metadata.name);
+            }
+            view.changes.clear();
+        }
+        assert_eq!(seen, (0..n).collect(), "{}", entry.metadata.name);
+        count += 1;
+    }
+    assert_eq!(count, 13);
+}
+
+#[test]
+fn fader_drags_end_outside_each_fitted_desk_or_on_focus_loss() {
+    use rs_consolidated::EditorSize;
+    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+        for (browse, width, height, scale) in [(true, 800, 700, 1.25), (false, 1600, 560, 1.5)] {
+            let mut view = view(entry.metadata.name);
+            view.geometry.browse = browse;
+            view.resize(EditorSize { width, height });
+            let body = view.geometry.body;
+            let size = view.desk.as_ref().unwrap().size();
+            let (w, h) = (size.width as f32, size.height as f32);
+            let zoom = (body.w / w).min(body.h / h);
+            let [cx, cy] = body.mid();
+            let x = cx + (w * 0.5 - 75.) * zoom;
+            let y = cy + (h * 0.5 - 100.) * zoom;
+            let movement = |x: f32, y: f32| {
+                Event::Mouse(MouseEvent::CursorMoved {
+                    position: PhysicalPosition::new((x * scale) as f64, (y * scale) as f64),
+                    modifiers: Default::default(),
+                })
+            };
+            let cancel = if browse {
+                Event::Mouse(MouseEvent::ButtonReleased {
+                    button: MouseButton::Left,
+                    modifiers: Default::default(),
+                })
+            } else {
+                Event::Window(WindowEvent::Unfocused)
+            };
+            for event in [
+                movement(x, y),
+                Event::Mouse(MouseEvent::ButtonPressed {
+                    button: MouseButton::Left,
+                    modifiers: Default::default(),
+                }),
+                movement(x, y + 12.),
+                movement(x, body.y - 36.),
+                cancel,
+            ] {
+                assert!(
+                    view.event(&event, scale),
+                    "{} {event:?}",
+                    entry.metadata.name
+                );
+            }
+            let i = view.controls() - 1;
+            let edits = std::mem::take(&mut view.changes);
+            assert_eq!(
+                edits.first(),
+                Some(&Change::Gesture(Edit::Begin(i))),
+                "{}",
+                entry.metadata.name
+            );
+            assert_eq!(edits.last(), Some(&Change::Gesture(Edit::End(i))));
+            assert!(edits.len() >= 3);
+            assert!(
+                edits[1..edits.len() - 1]
+                    .iter()
+                    .all(|e| matches!(e,Change::Gesture(Edit::Set(j,_)) if *j==i))
+            );
+            assert_eq!(view.session.value(i), 1.);
+            view.cancel();
+            assert!(view.changes.is_empty());
+        }
+    }
+}

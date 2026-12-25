@@ -1,0 +1,17 @@
+---
+import { renderMarkdown } from '../lib/markdown';
+import Manual from '../layouts/Manual.astro';
+import { url } from '../lib/manual';
+const content = renderMarkdown('rack/README.md');
+---
+
+<Manual
+  title="VCV Rack"
+  section="Get started"
+  description="Patch a stereo voice, add CV to the first ten controls or route polyphonic signals through Consolidated for VCV Rack 2."
+>
+  <article class="guide">
+    <a href={url('start/#install')}>Get started</a>
+    <Fragment set:html={content} />
+  </article>
+</Manual>

@@ -1,0 +1,134 @@
+---
+import Copy from '../components/Copy.astro';
+import Manual from '../layouts/Manual.astro';
+import { dspSource, repo, url } from '../lib/manual';
+
+const source = (path: string) => repo + '/blob/main/' + path;
+const api = url('api/rs_consolidated/');
+const catalog = url('api/rs_consolidated_catalog/struct.Entry.html');
+---
+
+<Manual
+  title="Developers"
+  section="Developers"
+  description="Follow a gain adjustment from the GPUI editor through the shared Rust engine. Test the app and plug-ins, check the manual and compare renders with Airwindows."
+>
+  <article class="guide">
+    <h1>Developers</h1>
+    <p class="lead">
+      The app and the CLAP, VST3, Audio Unit and LV2 plug-ins share a{' '}
+      <a href={api}>Rust processing library</a>. Follow one adjustment from the editor to the
+      samples, then check the same signal through the packaged plug-ins.
+    </p>
+
+    <h2 id="signal-path">Follow the gain control</h2>
+    <ol>
+      <li>
+        Choose <a href={url('plugins/purestgain/')}>PurestGain</a>. Its{' '}
+        <a href={catalog}>catalog entry</a> joins the original browser position to the{' '}
+        <a href={dspSource('plugins/purest_gain/src/metadata.rs')}>
+          rsAirwindows control declaration
+        </a>
+        . Gain spans −40 to +40 dB. Slow Fade has its own slot.
+      </li>
+      <li>
+        Type <strong>−6</strong> on the first dial. The{' '}
+        <a href={source('editor/src/input.rs')}>editor</a> uses the{' '}
+        <a href={api + 'trait.Parameters.html'}>display parser</a> to turn the text into 0.425 of
+        the control’s travel. The host receives a begin, value and end gesture for slot 0.
+      </li>
+      <li>
+        Each host callback borrows a <a href={api + 'struct.Block.html'}>Block</a> from the{' '}
+        <a href={api + 'struct.Session.html'}>Session</a>. It applies the input trim, runs the{' '}
+        <a href={dspSource('plugins/purest_gain/src/lib.rs')}>selected processor</a>, folds stereo
+        to mono if requested and applies the output trim. The{' '}
+        <a href={dspSource('dsp/src/purest.rs')}>gain processor</a> smooths the multiplier
+        separately from Slow Fade.
+      </li>
+      <li>
+        Change to Galactic. The control thread prepares the reverb and publishes its settings
+        together. The audio thread picks it up at a buffer boundary. The first slot now controls
+        Replace. The four global controls keep their positions.
+      </li>
+    </ol>
+
+    <h2 id="local-checks">Test a change</h2>
+    <p>
+      Follow <a href={url('start/#build')}>Get started</a> to set up your computer. The library
+      tests exercise both precisions without opening an audio device.
+    </p>
+    <Copy command="cargo test --locked -p rs-consolidated" />
+    <p>
+      From a full Git clone, check formatting, Clippy, the original registry, AU presets and
+      workspace tests. The <a href={source('validation/README.md')}>comparison guide</a> explains
+      how to run the reference checks.
+    </p>
+    <Copy command={'cargo xtask check\ncargo xtask test'} />
+    <p>
+      Package the app and plug-ins, then load the actual binaries in the test hosts. They read from{' '}
+      <code>dist/</code> and register AUv2 for that process. Leave off <code>--gui</code> to skip
+      the window checks.
+    </p>
+    <Copy command={'cargo xtask package\ncargo xtask verify --gui'} />
+    <p>
+      The <a href={source('VALIDATION.md')}>validation record</a> lists signals, sample rates and
+      limits of each comparison. The <a href={source('PORTING.md')}>porting notes</a> cover the
+      original Consolidated host behavior. See the{' '}
+      <a href={dspSource('validation/PROVENANCE.md')}>processor ledger</a> for audio corrections.
+    </p>
+
+    <h3>Check the other hosts</h3>
+    <p>
+      On macOS, load the experimental AUv3 controller and check the preset list, manual downloads,
+      document recall, scheduled changes and native window. Add <code>-- --headless</code> to skip
+      the window.
+    </p>
+    <Copy command="cargo run --locked -p rs-consolidated-auv3 --example auv3_host" />
+    <p>
+      On Linux, install Lilv’s command-line tools and run <code>python3 -B validation/lv2.py</code>.
+      It checks the X11 editor and state declarations, port order, latency port and every LV2
+      factory preset against the app’s directory.
+    </p>
+    <p>
+      For <a href={url('rack/')}>VCV Rack</a>, the{' '}
+      <a href={source('rack/src/routing.rs')}>Rust routing code</a> collects each stereo voice in a
+      small block and sends normalized knob and CV values to the same processor. The SDK bridge
+      handles Rack’s widgets, cables and patch keys. The{' '}
+      <a href={source('validation/rack.cpp')}>Rack host check</a> loads the staged module without
+      adding it to your plug-in folder.
+    </p>
+
+    <h2 id="contributing">Contribute</h2>
+    <ul>
+      <li>
+        Use the <a href={source('CONTRIBUTING.md')}>contributing guide</a> to update the catalog and
+        preserve saved sessions.
+      </li>
+      <li>
+        See the <a href={url('api/rs_consolidated_editor/')}>editor reference</a> for the host
+        window and standalone transport.
+      </li>
+      <li>
+        Follow the <a href={source('site/README.md')}>manual build instructions</a> to edit a page
+        or preview the site locally.
+      </li>
+    </ul>
+
+    <h2 id="credits">Sources and credits</h2>
+    <p>
+      Chris Johnson wrote <a href="https://github.com/airwindows/airwindows">Airwindows</a>, the{' '}
+      <a href="https://www.airwindows.com/airwindopedia/">Airwindopedia</a> and the original{' '}
+      <a href="https://www.airwindows.com/">plug-in articles</a>. Paul Walker created{' '}
+      <a href="https://github.com/baconpaul/airwin2rack">Airwindows Consolidated</a>. The browser
+      and directory use its <a href={source('catalog/registry.tsv')}>collections and categories</a>.
+      The <a href={source('catalog/src/bin/export_catalog.rs')}>Rust catalog exporter</a> supplies
+      the same controls, defaults and latency as the plug-ins.
+    </p>
+    <p>
+      See the <a href={url('LICENSE.txt')}>MIT license</a> and{' '}
+      <a href={source('THIRD_PARTY.md')}>third-party notices</a> for the plug-ins. The site uses{' '}
+      <a href={url('Inter-LICENSE.txt')}>Inter</a> and{' '}
+      <a href={url('Lucide-LICENSE.txt')}>Lucide icons</a>.
+    </p>
+  </article>
+</Manual>

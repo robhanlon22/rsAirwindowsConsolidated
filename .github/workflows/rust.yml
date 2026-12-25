@@ -1,0 +1,231 @@
+name: Rust
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  checks:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify locked actions for all workflows
+        uses: github/gh-actions-lock@verify/v0.5.1
+      - &linux-deps
+        name: Install Linux build and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          packages=(
+            libasound2-dev libfontconfig1-dev libx11-xcb-dev libxcb-xkb-dev
+            libxkbcommon-x11-dev libxcb-cursor-dev libxcb-shape0-dev libxcb-xfixes0-dev
+            libxcb-render0-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xinput-dev
+            libxkbfile-dev libwayland-dev libvulkan-dev libegl1-mesa-dev libgl1-mesa-dev
+            libudev-dev libssl-dev pkg-config fonts-dejavu-core xvfb xauth
+            mesa-vulkan-drivers libgl1-mesa-dri lilv-utils
+          )
+          if ! dpkg -s "${packages[@]}" >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          fi
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - run: cargo xtask check
+
+  docs:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - *linux-deps
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - run: cargo doc --locked --workspace --all-features --no-deps
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build and check the manual
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Upload the verified manual
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: site/dist
+
+  tests:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The original airwin2rack source lives in the ancestry of this Rust port.
+          fetch-depth: 0
+          persist-credentials: false
+      - *linux-deps
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - name: Compare the registry and reference renders, then test the workspace
+        run: cargo xtask test
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps: &native-steps
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - *linux-deps
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - name: Check platform-specific code
+        if: runner.os != 'Linux' && github.event_name != 'workflow_dispatch'
+        run: |
+          cargo xtask check
+          cargo test --locked --workspace --all-features
+          cargo doc --locked --workspace --all-features --no-deps
+      - run: cargo xtask package
+      - name: Check CLAP and VST3 on a 1 MiB stack
+        run: cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
+      - name: Check packaged native plug-ins
+        if: runner.os != 'Linux'
+        run: cargo xtask verify
+      - name: Check AUv3 layouts, factory presets, recall and scheduled automation
+        if: runner.os == 'macOS'
+        run: cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
+      - name: Check packaged native plug-ins, X11 pixels and redraws
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          python3 -B validation/lv2.py
+          xvfb-run -a -s "-screen 0 1280x800x24" cargo xtask verify --gui
+      - name: Archive the tested app and plug-ins with permissions and notices
+        run: python -B xtask/archive.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          path: dist/rsAirwindowsConsolidated-*.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  build-optional:
+    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps: *native-steps
+
+  # The standalone app and DAW plug-ins are independent of Rack's SDK.
+  rack:
+    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            sdk: lin-x64
+            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
+          - os: macos-15
+            sdk: mac-arm64
+            sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # Compare the packaged module with the callbacks from the original tree.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          cache-workspace-crates: "true"
+      - name: Install Linux Rack host libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends jq zstd libgl-dev libasound2-dev \
+            libjack-jackd2-0 libpulse0 libx11-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev
+      - name: Fetch and verify Rack SDK 2.6.6
+        working-directory: ${{ runner.temp }}
+        env:
+          SDK: ${{ matrix.sdk }}
+          CHECKSUM: ${{ matrix.sha256 }}
+        run: |
+          curl --fail --location --proto '=https' --retry 2 \
+            "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$SDK.zip" -o rack.zip
+          echo "$CHECKSUM  rack.zip" | shasum -a 256 --check
+          unzip -q rack.zip
+      - name: Package and load the Rack module
+        run: |
+          export RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+          cargo xtask package rack
+          python3 -B validation/rack_reference.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          path: dist/rsAirwindowsConsolidated-*.vcvplugin
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-linux:
+    if: always()
+    needs: [checks, docs, tests, build]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every Linux job scheduled for this event
+        env:
+          BUILD: ${{ needs.build.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            RESULTS="$BUILD"
+          fi
+          [[ -n "$RESULTS" ]] || exit 1
+          for result in $RESULTS; do
+            [[ "$result" == success ]] || exit 1
+          done
+
+  deploy:
+    needs: verify-linux
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the manual on GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
