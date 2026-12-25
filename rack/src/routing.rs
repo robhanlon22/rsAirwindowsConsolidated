@@ -99,23 +99,27 @@ impl Routing {
     pub(super) fn read(self, frame: &Frame, i: usize) -> [f64; 2] {
         let [l, r] = &frame.inputs;
         let right = if r.len() == 0 { l } else { r };
-        let scale = |x: f32| (f64::from(x) * 0.2 * f64::from(frame.input_gain)) as f32;
+        let scale = |x: f32| f64::from(x) * 0.2 * f64::from(frame.input_gain);
         let pair = match self {
-            Self::Sum => [l, right].map(|port| scale((0..port.len()).map(|i| port.get(i)).sum())),
+            Self::Sum => {
+                [l, right].map(|port| scale((0..port.len()).map(|i| port.get(i)).sum()) as f32)
+            }
             Self::InterleavedSum => {
                 let mut pair = [0f32; 2];
                 for port in &frame.inputs {
                     for c in 0..port.len() {
-                        pair[c % 2] += scale(port.get(c));
+                        // The original float += double rounds after the sum.
+                        let side = &mut pair[c % 2];
+                        *side = (f64::from(*side) + scale(port.get(c))) as f32;
                     }
                 }
                 pair
             }
-            Self::Poly | Self::Pack => [scale(l.get(i)), scale(right.get(i))],
+            Self::Poly | Self::Pack => [l, right].map(|port| scale(port.get(i)) as f32),
             Self::Unpack | Self::Interleaved => {
                 let port = &frame.inputs[i / PAIRS];
                 let c = i % PAIRS * 2;
-                [scale(port.get(c)), scale(port.get(c + 1))]
+                [c, c + 1].map(|channel| scale(port.get(channel)) as f32)
             }
         };
         pair.map(f64::from)

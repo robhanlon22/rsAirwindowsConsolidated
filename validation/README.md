@@ -66,6 +66,21 @@ With a matching Rack SDK, run the [separate host](rack.cpp) using
 `cargo xtask package rack` followed by `cargo xtask verify rack`.
 See [the Rack guide](../rack/README.md#build) for prerequisites.
 
+To run the host with the original Rack callbacks as well, use a full
+clone and keep `RACK_DIR` set. This is the check used by the Rack jobs.
+
+```sh
+cargo xtask package rack
+python3 -B validation/rack_reference.py
+```
+
+The [driver](rack_reference.py) extracts the original port and mode IDs,
+block buffers, routing switch and two process functions. The
+[comparison](rack_reference.cpp) feeds the original and the staged
+module identical voltages, trims and CV. A mismatch reports the rate,
+mode, block size, CV layout, sample, port and channel. The original
+sources live in a temporary directory and stay out of the archive.
+
 For the optional [guide preview](rack_guide.cpp) run the same check with
 a local TrueType font in a graphical session. On Linux you can also use
 Xvfb with software OpenGL.

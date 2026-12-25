@@ -27,9 +27,15 @@ notices:
 	mkdir -p build/notices
 	cp ../LICENSE ../THIRD_PARTY.md ../DEPENDENCIES.txt README.md build/notices/
 
+HOST_SOURCES := ../validation/rack.cpp
+ifdef RACK_REFERENCE
+HOST_SOURCES += ../validation/rack_reference.cpp $(RACK_REFERENCE)/src/*.cpp $(RACK_REFERENCE)/src/autogen_airwin/*.cpp
+HOST_FLAGS := -DRACK_REFERENCE -I$(RACK_REFERENCE) -ffp-contract=off -Wno-multichar -Wno-unused-value
+endif
+
 .PHONY: verify
 verify:
-	$(CXX) $(CXXFLAGS) ../validation/rack.cpp -L$(RACK_DIR) -lRack -o build/host
+	$(CXX) $(CXXFLAGS) $(HOST_FLAGS) $(HOST_SOURCES) -L$(RACK_DIR) -lRack -o build/host
 	DYLD_LIBRARY_PATH=$(RACK_DIR) LD_LIBRARY_PATH=$(RACK_DIR) build/host ./dist/$(SLUG)/$(TARGET)
 
 # Optional local NanoVG check. The supplied font stays outside the package.

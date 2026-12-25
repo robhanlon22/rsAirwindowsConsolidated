@@ -110,6 +110,40 @@ fn poly_cv_is_per_voice_and_mono_cv_broadcasts() {
     }
 }
 #[test]
+fn changing_cv_drives_the_same_ramps_as_the_standalone_processor() {
+    let entry = find("DCVoltage").expect("offset");
+    let descriptor = airwindows_processors::entries()
+        .nth(entry.index())
+        .expect("processor")
+        .descriptor();
+    let m = Module::new();
+    let mut f = frame();
+    f.inputs[0] = cable(1, 0.);
+    f.atten[0] = 1.;
+    for rate in [44_100., 48_000., 96_000., 192_000.] {
+        for size in [4, 8, 16, 32, 64] {
+            let mut direct = (descriptor.activate)(rate);
+            assert!(m.prepare(entry, Routing::Sum, size, rate));
+            let mut expected = std::collections::VecDeque::from(vec![0.; size - 1]);
+            for (volts, target) in [(0., 0.5), (2.5, 1.), (-4., 0.), (1.25, 0.75), (0., 0.5)] {
+                let mut left = vec![0.; size];
+                let mut right = vec![0.; size];
+                direct.process_f32(rate, &[target], &mut left, &mut right);
+                expected.extend(left.iter().map(|x| *x as f32 * 5.));
+                for i in 0..size {
+                    f.cv[0] = cable(1, if i == size - 1 { volts } else { -2.5 });
+                    m.process(&mut f);
+                    let sample = expected.pop_front().expect("queued sample");
+                    for output in f.outputs {
+                        assert_eq!(output.get(0), sample);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn replacing_voices_and_switching_clocks_never_allocates_in_process() {
     let m = Module::new();
     let mut f = frame();

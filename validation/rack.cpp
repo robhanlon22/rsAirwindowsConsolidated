@@ -8,6 +8,10 @@
 
 using namespace rack;
 
+#ifdef RACK_REFERENCE
+void compareOriginal(plugin::Model *model);
+#endif
+
 static void check(plugin::Model *model)
 {
     std::unique_ptr<engine::Module> effect(model->createModule());
@@ -80,6 +84,9 @@ int main(int argc, char **argv)
         auto model = plugin.models.front();
         assert(model->slug == "Consolidated");
         check(model);
+#ifdef RACK_REFERENCE
+        compareOriginal(model);
+#endif
     }
     dlclose(library);
     puts("Rack SDK host passed. Patch round trip, 16 channels, 4 rates, malformed settings and "

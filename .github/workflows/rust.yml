@@ -161,6 +161,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          # Compare the packaged module with the callbacks from the original tree.
+          fetch-depth: 0
           persist-credentials: false
       - uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -185,7 +187,7 @@ jobs:
         run: |
           export RACK_DIR="$RUNNER_TEMP/Rack-SDK"
           cargo xtask package rack
-          cargo xtask verify rack
+          python3 -B validation/rack_reference.py
       - uses: actions/upload-artifact@v7.0.2
         with:
           path: dist/rsAirwindowsConsolidated-*.vcvplugin

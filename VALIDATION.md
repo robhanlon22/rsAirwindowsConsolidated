@@ -11,6 +11,7 @@ deliberate changes to the original.
 | --- | --- | --- |
 | Original registry | All 537 registrations at `3117e4a` | Names, categories, order, mono flags and collections match the extracted table |
 | Original callback | 23-frame channel-specific patterns at 44.1, 48, 96 and 192 kHz | All 960 cases match the C++ output at host precision |
+| Original Rack callbacks | DCVoltage and BitShiftPan, six modes, five block sizes, three CV layouts and four rates | Every output voltage and channel count matches for all 720 cases |
 | Shared processors | 568 effects × four clocks × two precisions, 63 frames at factory settings | Identical output to a separately activated rsAirwindows kernel, correct latency, finite samples and no heap activity in the measured callbacks |
 | Session changes | Valid, truncated and malformed state, a selection while a callback is active, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A new latency takes effect at the agreed boundary. |
 | WAV rendering | Mono and stereo inputs, dry delay, tails and 24-bit PCM at 96 kHz | Display and normalized settings write identical floats. Existing files stay intact. Failed reads leave no partial WAV. |
@@ -54,10 +55,18 @@ rendering. Its window check attaches and resizes the GPUI surface.
 This in-process test leaves system extension discovery and out-of-process
 hosting unverified.
 
-Separate Rust tests check all six Rack layouts, 4–64 sample blocks, CV
-fan-out and per-channel CV, interleaved odd lengths, gain and allocation
-counts across voice replacement. The Rack host test uses the SDK’s real
-module interface without opening the full Rack application. The optional
+The [Rack comparison](validation/rack_reference.cpp) runs the original
+mono and polyphonic callbacks alongside the packaged module. Each render
+covers four blocks with changing audio and trims. Modulation returns to
+the same value at each block boundary. This isolates the timing of CV
+sampling from the suite’s smoothing of changing targets. MixMaster inputs
+use both full cables when comparing the two polyphonic implementations.
+
+Separate Rust tests compare changing CV targets with a direct
+rsAirwindows processor. They also check all 16 pair counts, short and
+odd cables, mono CV fan-out, per-channel CV, gain and allocation counts
+across voice replacement. The Rack host test uses the SDK’s real module
+interface without opening the full Rack application. The optional
 NanoVG preview checks all 568 guide layouts with a supplied font.
 It does not test Rack’s own window, scrolling or cable gestures.
 

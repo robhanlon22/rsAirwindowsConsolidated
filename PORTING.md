@@ -99,6 +99,9 @@ Rack has its own patch format and slug. The original ten CV positions,
 depth controls, level controls, six modes and block sizes remain.
 Additional parameters are available as native sliders. Interleaved
 routing counts pairs on each cable and bounds each cable to 16 channels.
+The original Rack callback reads CV on the last frame of each block.
+Consolidated samples at the same point. When a target changes, the
+shared processor applies its own smoothing, just as in rsAirwindows.
 The [Rack guide](rack/README.md) lists the layouts and delays. Rack’s
 native host supplies the widgets. The DSP, cable routing, parameter
 formatting and catalog are Rust.
