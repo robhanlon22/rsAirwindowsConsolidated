@@ -96,7 +96,8 @@ cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input
 The renderer accepts one-based control numbers, displayed values or
 normalized travel such as `1=@0.5`. Use `in=-3` and `out=-3` for the
 trims. Add `--tail 8` for eight extra seconds. The output is a new
-32-bit float stereo WAV with the reported delay removed.
+32-bit float stereo WAV with the reported delay removed. The file
+appears after the render finishes. An existing file stays untouched.
 
 ## Install a plug-in
 

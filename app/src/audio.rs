@@ -153,7 +153,9 @@ impl Player {
                     Some(stream)
                 } else {
                     let reader = Wave::open(self.file.as_ref().context("Open a WAV first")?)?;
-                    source(reader, rate, tx, Arc::clone(&error))?;
+                    // Dropping the consumer below ends the worker without a
+                    // join on the UI thread.
+                    drop(source(reader, rate, tx, Arc::clone(&error))?);
                     None
                 };
                 self.session
@@ -281,7 +283,7 @@ fn source(
     rate: u32,
     mut tx: Producer<Frame>,
     error: Arc<AtomicBool>,
-) -> Result<()> {
+) -> Result<thread::JoinHandle<()>> {
     let mut convert = if rate == wave.rate {
         None
     } else {
@@ -292,7 +294,7 @@ fn source(
         };
         Some(ResamplerFft::new(2, parse(wave.rate)?, parse(rate)?))
     };
-    thread::Builder::new()
+    let worker = thread::Builder::new()
         .name("WAV loop".into())
         .spawn(move || {
             let mut input = vec![0.; convert.as_ref().map_or(0, ResamplerFft::chunk_size_input)];
@@ -329,7 +331,7 @@ fn source(
                 error.store(true, Relaxed);
             }
         })?;
-    Ok(())
+    Ok(worker)
 }
 
 #[cfg(test)]
@@ -358,5 +360,49 @@ mod tests {
             out,
             [-0.4, 0.25, 0., 0., 0.7, -0.125, 0., 0., 0., 0., 0., 0.]
         );
+    }
+
+    #[test]
+    fn wave_loop_and_clock_conversion_preserve_both_channels_until_stop() -> Result<()> {
+        use std::time::Instant;
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("stereo.wav");
+        let mut wav = hound::WavWriter::create(
+            &path,
+            hound::WavSpec {
+                channels: 2,
+                sample_rate: 44_100,
+                bits_per_sample: 16,
+                sample_format: hound::SampleFormat::Int,
+            },
+        )?;
+        for _ in 0..317 {
+            wav.write_sample(8192_i16)?;
+            wav.write_sample(-2048_i16)?;
+        }
+        wav.finalize()?;
+        for rate in [44_100, 48_000, 96_000] {
+            let error = Arc::new(AtomicBool::new(false));
+            let (tx, mut rx) = RingBuffer::new(65_536);
+            let worker = source(Wave::open(&path)?, rate, tx, Arc::clone(&error))?;
+            let start = Instant::now();
+            while rx.slots() < 16_384
+                && !worker.is_finished()
+                && start.elapsed() < Duration::from_secs(5)
+            {
+                thread::sleep(Duration::from_millis(2));
+            }
+            let frames: Vec<_> = (0..16_384).map_while(|_| rx.pop().ok()).collect();
+            drop(rx);
+            worker.join().unwrap();
+            assert!(!error.load(Relaxed));
+            assert_eq!(frames.len(), 16_384);
+            // Measure well past the converter's initial filter delay.
+            for &[left, right] in &frames[12_288..] {
+                assert!((left - 0.25).abs() < 0.001, "{rate}: {left}");
+                assert!((right + 0.0625).abs() < 0.001, "{rate}: {right}");
+            }
+        }
+        Ok(())
     }
 }

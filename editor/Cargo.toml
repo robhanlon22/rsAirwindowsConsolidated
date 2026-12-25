@@ -20,7 +20,7 @@ airwindows-dsp.workspace = true
 raw-window-handle.workspace = true
 keyboard-types = "0.8"
 anyhow.workspace = true
-tempfile = "3"
+tempfile.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 gpui_platform_apple = { version = "=0.3.0", features = ["bench-support"] }

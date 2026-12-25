@@ -10,6 +10,7 @@ license = "MIT"
 repository = "https://github.com/robhanlon22/rsAirwindowsConsolidated"
 
 [workspace.dependencies]
+tempfile = "3"
 rs-consolidated = { path = "engine" }
 rs-consolidated-editor = { path = "editor" }
 rs-consolidated-catalog = { path = "catalog" }

@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail, ensure};
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
 use rs_consolidated::{Layout, Sample, Session};
 use std::{
-    fs::{File, OpenOptions},
+    fs::File,
     io::{BufReader, BufWriter},
     path::Path,
 };
@@ -91,13 +91,17 @@ pub(super) fn render(session: &Session, input: &Path, output: &Path, tail: f64) 
         frames <= (u64::from(u32::MAX) - 80) / 8,
         "Output exceeds the WAV size limit"
     );
-    let dest = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(output)
-        .context("Choose an unused output file")?;
+    // Write beside the requested file. A decode or finalization error must
+    // not expose an incomplete WAV, or block a new render to that path.
+    ensure!(!output.try_exists()?, "Choose an unused output file");
+    let directory = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let dest = tempfile::NamedTempFile::new_in(directory)
+        .context("Cannot write in the output directory")?;
     let mut writer = WavWriter::new(
-        BufWriter::new(dest),
+        BufWriter::new(dest.as_file()),
         WavSpec {
             sample_rate: rate,
             channels: 2,
@@ -124,6 +128,9 @@ pub(super) fn render(session: &Session, input: &Path, output: &Path, tail: f64) 
         pos += n as u64;
     }
     writer.finalize()?;
+    // Check again at publication in case another render finished first.
+    dest.persist_noclobber(output)
+        .context("Cannot create the new output file")?;
     Ok(())
 }
 
@@ -132,10 +139,9 @@ mod tests {
     use super::*;
     #[test]
     fn render_preserves_length_aligns_bypass_and_wont_replace_a_file() -> Result<()> {
-        let dir = std::env::temp_dir().join(format!("rs-consolidated-wave-{}", std::process::id()));
-        std::fs::create_dir(&dir)?;
-        let input = dir.join("in.wav");
-        let output = dir.join("out.wav");
+        let dir = tempfile::tempdir()?;
+        let input = dir.path().join("in.wav");
+        let output = dir.path().join("out.wav");
         let mut writer = WavWriter::create(
             &input,
             WavSpec {
@@ -165,10 +171,6 @@ mod tests {
                 }
             );
         }
-        drop(dest);
-        std::fs::remove_file(input)?;
-        std::fs::remove_file(output)?;
-        std::fs::remove_dir(dir)?;
         Ok(())
     }
 }

@@ -4814,6 +4814,7 @@ dependencies = [
  "rs-consolidated-catalog",
  "rs-consolidated-editor",
  "rtrb",
+ "tempfile",
 ]
 
 [[package]]

@@ -13,7 +13,8 @@ deliberate changes to the original.
 | Original callback | 23-frame channel-specific patterns at 44.1, 48, 96 and 192 kHz | All 960 cases match the C++ output at host precision |
 | Shared processors | 568 effects × four clocks × two precisions, 63 frames at factory settings | Identical output to a separately activated rsAirwindows kernel, correct latency, finite samples and no heap activity in the measured callbacks |
 | Session changes | Valid, truncated and malformed state, a selection while a callback is active, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A new latency takes effect at the agreed boundary. |
-| WAV rendering | Mono input, stereo output, dry delay and destination collision | Correct output length and levels. An existing destination stays intact. |
+| WAV rendering | Mono and stereo inputs, dry delay, tails and 24-bit PCM at 96 kHz | Display and normalized settings write identical floats. Existing files stay intact. Failed reads leave no partial WAV. |
+| WAV playback | A short stereo loop at 44.1 kHz, played at its original clock, 48 and 96 kHz | Both channels retain their levels. Pause consumes no samples. The worker exits when the output disconnects. |
 
 The original comparison uses BitShiftGain, BitShiftPan, LeftoMono,
 RightoMono, DCVoltage and PurestGain. Each runs in single and double
@@ -84,7 +85,8 @@ pluginval --strictness-level 10 --validate "$PWD/dist/rsAirwindowsConsolidated.v
 ## Editor and manual
 
 The [editor tests](editor/src/tests.rs) check search, menu navigation,
-drag cancellation, text conversion and restoring the browser. The
+drag cancellation, text conversion, merging favorites across windows
+and preservation of locked or malformed preferences. The
 optional Metal test draws actual scenes at the default size. Inspect
 the standard editor, menus, guide and each desk before copying images
 to the [manual](site/README.md).
