@@ -1,5 +1,5 @@
 [workspace]
-members = ["catalog", "engine", "editor", "clap", "vst3", "lv2", "rack", "au", "app", "xtask", "validation"]
+members = ["catalog", "engine", "editor", "clap", "vst3", "lv2", "rack", "au", "auv3", "app", "xtask", "validation"]
 resolver = "3"
 
 [workspace.package]

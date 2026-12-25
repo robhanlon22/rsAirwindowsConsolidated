@@ -110,8 +110,10 @@ Create the folder if needed.
 | Linux | `~/.clap/` | `~/.vst3/` |
 
 On macOS, copy `dist/rsAirwindowsConsolidated.component` to
-`~/Library/Audio/Plug-Ins/Components/` for AUv2. The Mac bundles target
-macOS 14 or later and use ad-hoc signatures without notarization.
+`~/Library/Audio/Plug-Ins/Components/` for AUv2. The app contains a
+separate experimental AUv3 extension. Keep it inside the app and open
+the app once for discovery. The Mac bundles target macOS 14 or later
+and use ad-hoc signatures without notarization.
 
 On Linux, copy `dist/rsAirwindowsConsolidated.lv2` to `~/.lv2/`.
 Use X11 or XWayland for the editor. LV2 hosts can also select any effect

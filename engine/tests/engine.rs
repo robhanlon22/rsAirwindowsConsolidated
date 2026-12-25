@@ -59,17 +59,21 @@ fn replacing_a_processor_while_rendering_waits_for_the_next_block() {
     let s = Session::default();
     s.activate(48_000., Layout::Stereo).unwrap();
     let mut current = s.block().unwrap();
+    let initial = current.generation();
     assert!(s.block().is_none());
     for name in ["Galactic2", "ConsoleR", "PurestGain", "BitShiftGain"] {
         s.select(find(name).unwrap());
         assert_eq!(s.entry().metadata.name, name);
         assert_eq!(current.entry().metadata.name, "Galactic");
+        assert_eq!(current.generation(), initial);
+        assert_ne!(current.generation(), s.generation());
     }
     current.set(0, 0.75);
     assert_eq!(s.value(0), 0.5);
     drop(current);
     let mut next = s.block().unwrap();
     assert_eq!(next.entry().metadata.name, "BitShiftGain");
+    assert_eq!(next.generation(), s.generation());
     let mut l = [0.25; 64];
     let mut r = [-0.5; 64];
     next.render(Precision::Double, &mut l, &mut r, 0);
@@ -170,4 +174,46 @@ fn frozen_compensation_passes_dry_at_the_old_delay_until_reactivation() {
     assert!(l[..delay].iter().all(|x| *x == 0.));
     assert_eq!(l, r);
     assert_eq!(s.activate(48_000., Layout::Stereo), Some(0));
+}
+
+#[test]
+fn unsupported_clocks_leave_the_live_processor_and_its_history_alone() {
+    let session = Session::default();
+    let clock = 47_952.048;
+    let delay = session.activate(clock, Layout::Stereo).unwrap();
+    let generation = session.generation();
+    for rate in [
+        0.,
+        8_000.,
+        44_099.999,
+        192_000.1,
+        768_000.,
+        f64::NAN,
+        f64::INFINITY,
+    ] {
+        assert_eq!(session.activate(rate, Layout::Mono), None);
+        assert_eq!(session.generation(), generation);
+        assert_eq!(session.rate(), clock);
+        assert_eq!(session.latency(), delay);
+        assert_eq!(session.layout(), Layout::Stereo);
+    }
+    assert!(session.block().is_some());
+}
+
+#[test]
+fn retained_controls_survive_reconfiguration_but_not_preset_or_document_changes() {
+    let session = Session::default();
+    let selection = session.selection();
+    for layout in [Layout::Stereo, Layout::MonoToStereo, Layout::Mono] {
+        session.activate(96_000., layout).unwrap();
+        assert!(session.set_for_selection(selection, 0, 0.67));
+        assert_eq!(session.value(0), 0.67);
+    }
+    let saved = session.state();
+    session.select(find("PurestGain").unwrap());
+    assert!(!session.set_for_selection(selection, 0, 0.3));
+    session.restore(&saved).unwrap();
+    assert!(!session.set_for_selection(selection, 0, 0.3));
+    assert_eq!(session.state(), saved);
+    assert!(session.set_for_selection(session.selection(), 0, 0.3));
 }

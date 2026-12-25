@@ -17,8 +17,10 @@ macOS 14 or later
   rsAirwindowsConsolidated.clap       ~/Library/Audio/Plug-Ins/CLAP/
   rsAirwindowsConsolidated.vst3       ~/Library/Audio/Plug-Ins/VST3/
 
-The component is an Audio Unit v2. Local and CI builds use ad-hoc
-signatures without notarization.
+The component is the AUv2 plug-in. The app contains an experimental
+AUv3 extension. Leave it inside the app and open the app once for
+discovery. Local and CI builds use ad-hoc signatures without
+notarization.
 
 Windows
   rsAirwindowsConsolidated.exe        Run from the extracted folder

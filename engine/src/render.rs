@@ -98,6 +98,11 @@ impl Block<'_> {
     pub fn entry(&self) -> &'static Entry {
         self.bank.entry()
     }
+    /// Generation of this callback's processor. Unlike [Session::generation],
+    /// this stays fixed if a new effect is published during the block.
+    pub fn generation(&self) -> u64 {
+        self.bank.generation.load(Relaxed)
+    }
     /// Value heard at the next sample.
     pub fn value(&self, index: usize) -> f32 {
         self.values.get(index).copied().unwrap_or(0.)

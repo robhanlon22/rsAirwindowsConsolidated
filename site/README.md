@@ -34,7 +34,7 @@ Rust API and license files and checks the generated links.
   uses [the module guide](../rack/README.md). The changelog reads the
   root [CHANGELOG.md](../CHANGELOG.md).
 - [finish.mjs](scripts/finish.mjs) checks effect names and pages,
-  comparisons, source links, commands, AU presets and desk images.
+  comparisons, source links, commands, AUv2 and AUv3 presets and desk images.
   It also checks local links and anchors in the generated pages.
 
 ## Refresh screenshots and presets

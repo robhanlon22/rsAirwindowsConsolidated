@@ -6742,6 +6742,8 @@ MIT License
   objc2-app-kit 0.2.2   https://github.com/madsmtm/objc2
   objc2-app-kit 0.3.2   https://github.com/madsmtm/objc2
   objc2-audio-toolbox 0.3.2   https://github.com/madsmtm/objc2
+  objc2-avf-audio 0.3.2   https://github.com/madsmtm/objc2
+  objc2-core-audio-kit 0.3.2   https://github.com/madsmtm/objc2
   objc2-core-audio-types 0.3.2   https://github.com/madsmtm/objc2
   objc2-core-audio 0.3.2   https://github.com/madsmtm/objc2
   objc2-core-foundation 0.3.2   https://github.com/madsmtm/objc2

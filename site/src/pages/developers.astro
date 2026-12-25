@@ -66,8 +66,8 @@ const catalog = url('api/rs_consolidated_catalog/struct.Entry.html');
     <Copy command={'cargo xtask check\ncargo xtask test'} />
     <p>
       Package the app and plug-ins, then load the actual binaries in the test hosts. They read from{' '}
-      <code>dist/</code> and register the Audio Unit for that process. Leave off <code>--gui</code>{' '}
-      to skip the window checks.
+      <code>dist/</code> and register AUv2 for that process. Leave off <code>--gui</code> to skip
+      the window checks.
     </p>
     <Copy command={'cargo xtask package\ncargo xtask verify --gui'} />
     <p>
@@ -78,6 +78,12 @@ const catalog = url('api/rs_consolidated_catalog/struct.Entry.html');
     </p>
 
     <h3>Check the other hosts</h3>
+    <p>
+      On macOS, load the experimental AUv3 controller and check the preset list, manual downloads,
+      document recall, scheduled changes and native window. Add <code>-- --headless</code> to skip
+      the window.
+    </p>
+    <Copy command="cargo run --locked -p rs-consolidated-auv3 --example auv3_host" />
     <p>
       On Linux, install Lilv’s command-line tools and run <code>python3 -B validation/lv2.py</code>.
       It checks the X11 editor and state declarations, port order, latency port and every LV2

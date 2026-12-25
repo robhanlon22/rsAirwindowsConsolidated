@@ -146,9 +146,17 @@ function value(text: string, p: Entry['params'][number]) {
           <section>
             <h2>Original Airwindows AU settings</h2>
             <p>{e.auStart}</p>
-            <a href={url('presets/' + e.plugin + '.aupreset')} download>
-              Download the {e.name} preset for Consolidated AU
-            </a>
+            <p>
+              Download the {e.name} preset for{' '}
+              <a href={url('presets/' + e.plugin + '.aupreset')} download>
+                AUv2
+              </a>{' '}
+              or{' '}
+              <a href={url('presets/auv3/' + e.plugin + '-AUv3.aupreset')} download>
+                AUv3
+              </a>
+              .
+            </p>
           </section>
         )}
       </div>
@@ -158,7 +166,7 @@ function value(text: string, p: Entry['params'][number]) {
           <dl>
             <div>
               <dt>Formats</dt>
-              <dd>CLAP / VST3 / AUv2 / LV2</dd>
+              <dd>CLAP / VST3 / AUv2 / AUv3 / LV2</dd>
             </div>
             <div>
               <dt>Editor</dt>

@@ -58,7 +58,8 @@ const stages = [
     </p>
     <p>
       Open a terminal. These commands build the app and the CLAP and VST3 plug-ins. On macOS the
-      same build also makes an Audio Unit (AUv2). On Linux it adds an LV2 bundle.
+      build includes an AUv2 component and an experimental AUv3 extension in the app. On Linux it
+      adds an LV2 bundle.
     </p>
     <Copy command={`git clone ${repo}.git\ncd rsAirwindowsConsolidated\ncargo xtask package`} />
     <p>
@@ -88,9 +89,14 @@ const stages = [
         VST3 <code>~/Library/Audio/Plug-Ins/VST3/</code>
       </li>
       <li>
-        Audio Units <code>~/Library/Audio/Plug-Ins/Components/</code>
+        AUv2 <code>~/Library/Audio/Plug-Ins/Components/</code>
       </li>
     </ul>
+    <p>
+      For AUv3, keep the extension inside <code>rsAirwindowsConsolidated.app</code>. Move the app to
+      Applications, open it once and then reopen your host. The extension runs in a sandbox and can
+      have its own favorites, startup choice and personal notes.
+    </p>
     <h3>Windows</h3>
     <ul>
       <li>

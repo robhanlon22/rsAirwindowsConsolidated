@@ -1,7 +1,9 @@
 //! Apple bundle metadata and ad-hoc signing for local builds.
 use super::{Format, copy, notices, run};
 use anyhow::{Context, Result, ensure};
-use rs_consolidated_catalog::{AU_MANUFACTURER, AU_SUBTYPE, AU_VERSION, NAME, VENDOR};
+use rs_consolidated_catalog::{
+    AU_MANUFACTURER, AU_SUBTYPE, AU_VERSION, AUV3_SUBTYPE, NAME, VENDOR,
+};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -27,6 +29,10 @@ pub(super) fn bundle(source: &Path, out: &Path, format: Format) -> Result<PathBu
     notices(&resources)?;
     let (kind, extra) = match format {
         Format::App => {
+            app_extension(
+                &source.with_file_name("rsAirwindowsConsolidatedAUv3"),
+                &contents,
+            )?;
             fs::write(resources.join("rsAirwindowsConsolidated.icns"), icon()?)?;
             ("APPL",r"
     <key>CFBundleIconFile</key><string>rsAirwindowsConsolidated.icns</string>
@@ -39,16 +45,52 @@ pub(super) fn bundle(source: &Path, out: &Path, format: Format) -> Result<PathBu
         ),
         Format::Clap | Format::Vst3 => ("BNDL", String::new()),
     };
-    sign(&path, &metadata(NAME, format.id(), kind, &extra))?;
+    sign(&path, &metadata(NAME, format.id(), kind, &extra), None)?;
     Ok(path)
 }
 
-fn sign(path: &Path, metadata: &str) -> Result<()> {
+fn app_extension(source: &Path, contents: &Path) -> Result<()> {
+    let path = contents.join("PlugIns/rsAirwindowsConsolidatedAUv3.appex");
+    copy(
+        source,
+        path.join("Contents/MacOS/rsAirwindowsConsolidatedAUv3"),
+    )?;
+    let controller = "RSAirwindowsConsolidatedViewController";
+    let component = audio_component(AUV3_SUBTYPE, controller);
+    let extension = format!(
+        r"
+    <key>NSExtension</key>
+    <dict>
+        <key>NSExtensionPointIdentifier</key><string>com.apple.AudioUnit-UI</string>
+        <key>NSExtensionPrincipalClass</key><string>{controller}</string>
+        <key>NSExtensionAttributes</key>
+        <dict>{component}
+        </dict>
+    </dict>"
+    );
+    let entitlements =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../auv3/rsAirwindowsConsolidated.entitlements");
+    sign(
+        &path,
+        &metadata(
+            "rsAirwindowsConsolidatedAUv3",
+            "app.auv3",
+            "XPC!",
+            &extension,
+        ),
+        Some(&entitlements),
+    )
+}
+
+fn sign(path: &Path, metadata: &str, entitlements: Option<&Path>) -> Result<()> {
     let plist = path.join("Contents/Info.plist");
     fs::write(&plist, metadata)?;
     run(Command::new("plutil").arg("-lint").arg(&plist))?;
     let mut sign = Command::new("codesign");
     sign.args(["--force", "--sign", "-", "--timestamp=none"]);
+    if let Some(file) = entitlements {
+        sign.arg("--entitlements").arg(file);
+    }
     run(sign.arg(path))?;
     run(Command::new("codesign")
         .args(["--verify", "--strict", "--deep"])

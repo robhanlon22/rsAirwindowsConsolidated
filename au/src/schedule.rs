@@ -118,9 +118,15 @@ impl Queue {
         Ok(())
     }
     pub(super) fn take(&mut self, generation: u64) -> impl Iterator<Item = Point> + '_ {
-        self.refresh(generation);
+        // An effect can be selected while the old callback is in progress.
+        // Leave newer points queued until the matching block acquires them.
+        let count = if self.generation == generation {
+            self.points.len()
+        } else {
+            0
+        };
         self.points
             .sort_unstable_by_key(|(seq, (offset, _, _))| (*offset, *seq));
-        self.points.drain(..).map(|(_, point)| point)
+        self.points.drain(..count).map(|(_, point)| point)
     }
 }

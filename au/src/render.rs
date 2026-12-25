@@ -237,7 +237,7 @@ impl Request {
                     setup.formats[0].precision,
                     &mut left[..frames],
                     &mut right[..frames],
-                    queue.take(unit.session.generation()),
+                    queue.take(block.generation()),
                 );
                 kernel.silent = true;
                 for (dest, source) in kernel

@@ -90,6 +90,8 @@ impl Layout {
 }
 
 struct Bank {
+    generation: AtomicU64,
+    selection: AtomicU64,
     index: AtomicUsize,
     values: [AtomicU32; COUNT],
     prepared: Slot,
@@ -98,6 +100,8 @@ struct Bank {
 impl Bank {
     fn new(entry: &Entry) -> Self {
         Self {
+            generation: AtomicU64::new(0),
+            selection: AtomicU64::new(0),
             index: AtomicUsize::new(entry.index()),
             values: std::array::from_fn(|i| AtomicU32::new(entry.default_value(i).to_bits())),
             prepared: Slot::new(None),
@@ -130,7 +134,6 @@ struct Shared {
     layout: AtomicUsize,
     active_latency: AtomicU32,
     size: AtomicU64,
-    generation: AtomicU64,
     peaks: [AtomicU32; 4],
 }
 
@@ -165,7 +168,6 @@ impl Session {
             layout: AtomicUsize::new(0),
             active_latency: AtomicU32::new(0),
             size: AtomicU64::new(EditorSize::default().pack()),
-            generation: AtomicU64::new(0),
             peaks: std::array::from_fn(|_| AtomicU32::new(0)),
         }))
     }
@@ -195,9 +197,12 @@ impl Session {
             .writer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        self.publish(&mut writer, s);
+        self.publish(&mut writer, s, None);
     }
-    fn publish(&self, writer: &mut PresetWriter, s: Snapshot) {
+    fn publish(&self, writer: &mut PresetWriter, s: Snapshot, selection: Option<u64>) {
+        // Publish the identifiers with the prepared effect. Sampling a second
+        // counter after an exchange could give a block the next effect's events.
+        let generation = self.generation().wrapping_add(1);
         let rate = f64::from_bits(self.0.rate.load(Relaxed));
         let prepared = (rate != 0.).then(|| {
             Prepared::new(
@@ -209,6 +214,9 @@ impl Session {
             )
         });
         let Ok(()) = self.0.slots.publish(writer, |bank| {
+            bank.generation.store(generation, Relaxed);
+            bank.selection
+                .store(selection.unwrap_or(generation), Relaxed);
             bank.prepared.store(prepared.map(Box::new));
             for (word, x) in bank.values.iter().zip(s.values) {
                 word.store(x.to_bits(), Relaxed);
@@ -217,7 +225,6 @@ impl Session {
             Ok::<_, std::convert::Infallible>(())
         });
         self.set_size(s.size);
-        self.0.generation.fetch_add(1, Release);
     }
 
     /// Prepare for a fixed project clock, returning the current delay in frames.
@@ -239,7 +246,7 @@ impl Session {
             .metadata
             .configured_latency(rate, |i| state.values[i]);
         self.0.active_latency.store(latency, Release);
-        self.publish(&mut writer, state);
+        self.publish(&mut writer, state, Some(self.selection()));
         Some(latency)
     }
     /// Replace only the effect and its settings. Trim and bypass follow the instance.
@@ -254,7 +261,7 @@ impl Session {
         for (i, x) in s.values[..SLOTS].iter_mut().enumerate() {
             *x = entry.default_value(i);
         }
-        self.publish(&mut writer, s);
+        self.publish(&mut writer, s, None);
     }
 
     /// Most recently published effect, including pending changes.
@@ -263,7 +270,17 @@ impl Session {
     }
     /// New activation, effect or restored session. Ordinary knob edits leave this alone.
     pub fn generation(&self) -> u64 {
-        self.0.generation.load(Acquire)
+        self.0.slots.latest().generation.load(Acquire)
+    }
+    /// Identity of a selection or restored state. Reconfiguring the same
+    /// effect for another bus layout or sample rate keeps its controls valid.
+    pub fn selection(&self) -> u64 {
+        self.0.slots.latest().selection.load(Acquire)
+    }
+    /// A retained host control can only edit the selection that created it.
+    pub fn set_for_selection(&self, selection: u64, index: usize, value: f32) -> bool {
+        let bank = self.0.slots.latest();
+        bank.selection.load(Acquire) == selection && bank.set(index, value).is_some()
     }
     /// Clock in Hz. Inactive instances display timings at 44.1 kHz.
     pub fn rate(&self) -> f64 {

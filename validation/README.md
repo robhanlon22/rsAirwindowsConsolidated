@@ -44,6 +44,15 @@ registered in that process. Omit `--gui` to skip native windows. The
 CLAP rejection check deliberately supplies a truncated state stream.
 The following save must still describe the original selection.
 
+For the experimental AUv3, run the [AudioToolbox host](../auv3/examples/auv3_host.rs)
+on macOS. It creates the principal class in the current process, loads
+the manual’s AUv3 downloads and compares the public render block with
+the engine. Add `-- --headless` to skip the AppKit window.
+
+```sh
+cargo run --locked -p rs-consolidated-auv3 --example auv3_host
+```
+
 On Linux, install `lilv-utils` and run `python3 -B validation/lv2.py`.
 It creates a temporary LV2 search path and matches the presets reported
 by Lilv with the current app’s `--list` output. Use X11 or Xvfb for

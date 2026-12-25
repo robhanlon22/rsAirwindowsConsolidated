@@ -77,6 +77,13 @@ a little-endian 32-bit count, the packed 64-bit window size and 41
 little-endian binary32 values. A payload is 188 bytes. The AU property
 list, CLAP stream, VST3 stream and LV2 state each carry this payload.
 Host menus can use integer indices, including AUv2 indexed parameters.
+AUv3 builds a new parameter tree after each selection or recall. It
+seeds the tree with the restored values and ignores edits from retired
+trees. The addresses stay fixed. A rate or layout change reuses the
+current tree. Scheduled ramps can span multiple buffers and stop on
+an effect change. The two Audio Units have separate subtypes, so the
+manual provides a preset for each one.
+
 LV2 keeps fixed port titles, adds four audio ports before these slots
 and reports latency at port 45.
 
@@ -102,6 +109,8 @@ The catalog, session and render loop forbid unsafe code. The native
 adapters validate layout, precision, buffer lengths and state before
 handing storage to the engine. Keep raw pointers, lifetime conversions
 and platform registration at these boundaries. The macOS AUv2 view uses
-a small Objective-C factory. Rack requires a C++ module subclass.
+a small Objective-C factory. The [AUv3 app extension](auv3/src/lib.rs)
+uses Rust bindings for AudioToolbox, CoreAudioKit and AppKit.
+Rack requires a C++ module subclass.
 [Validation](VALIDATION.md) exercises the built plug-ins independently
 of the direct engine comparisons.

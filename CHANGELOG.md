@@ -20,8 +20,8 @@ First Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin
 
 ### Host behavior
 
-- Add CLAP and VST3 for macOS, Windows and Linux, AUv2 for macOS and LV2 for Linux. Separate identities allow the original Consolidated and individual effects to remain installed.
+- Add CLAP and VST3 for macOS, Windows and Linux, AUv2 and an experimental AUv3 app extension for macOS and LV2 for Linux. Separate identities allow the original Consolidated and individual effects to remain installed.
 - Share a resizable GPUI editor with the standalone app. Loop a WAV, monitor the default input or render a new stereo WAV from the command line.
 - Provide all 568 effects as LV2 factory presets and an X11 editor for hosts with instance access.
 - Add an optional VCV Rack 2 module with ten CV inputs, six routing modes and up to 16 stereo voices.
-- Offer eight AU presets with the original Airwindows starting settings in the manual.
+- Offer eight original Airwindows starting settings in the manual, with separate AUv2 and AUv3 downloads.

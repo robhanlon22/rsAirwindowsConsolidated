@@ -172,6 +172,10 @@ fn package(root: &Path, args: Vec<String>) -> Result<()> {
             .arg("-p")
             .arg(format!("rs-consolidated-{}", format.id()));
     }
+    #[cfg(target_os = "macos")]
+    if selected.contains(&Format::App) {
+        build.args(["-p", "rs-consolidated-auv3"]);
+    }
     run(&mut build)?;
     fs::create_dir_all(&dist)?;
     for format in selected {
@@ -274,9 +278,10 @@ fn rack(root: &Path, verify: bool) -> Result<()> {
         .env("RUST_LIB", library)
         .env("COPYFILE_DISABLE", "1");
     if verify {
-        let path = archive(&dist)?;
+        let staging = archive(&dir.join("dist"))?;
+        let path = dist.join(staging.file_name().context("archive name")?);
         ensure!(
-            fs::read(&path)? == fs::read(archive(&dir.join("dist"))?)?,
+            fs::read(&path)? == fs::read(staging)?,
             "Rack archive differs from the staging copy"
         );
         return run(make.arg("verify"));

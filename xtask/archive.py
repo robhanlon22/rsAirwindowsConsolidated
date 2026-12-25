@@ -31,6 +31,10 @@ def artifacts(system, arch):
             for p in paths
             if p.endswith((".app", ".component", ".clap", ".vst3"))
         ]
+        extension = f"{app}/Contents/PlugIns/rsAirwindowsConsolidatedAUv3.appex/Contents"
+        binaries.extend(
+            [f"{extension}/Info.plist", f"{extension}/MacOS/rsAirwindowsConsolidatedAUv3"]
+        )
     else:
         vst = (
             f"{arch}-win/rsAirwindowsConsolidated.vst3"

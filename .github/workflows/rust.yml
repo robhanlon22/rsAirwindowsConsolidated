@@ -114,6 +114,9 @@ jobs:
       - name: Check packaged native plug-ins
         if: runner.os != 'Linux'
         run: cargo xtask verify
+      - name: Check AUv3 layouts, factory presets, recall and scheduled automation
+        if: runner.os == 'macOS'
+        run: cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
       - name: Check packaged native plug-ins, X11 pixels and redraws
         if: runner.os == 'Linux'
         run: |

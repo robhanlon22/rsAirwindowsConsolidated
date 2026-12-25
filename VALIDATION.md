@@ -33,8 +33,8 @@ long feedback history or interaction between effects and host automation.
 ## Native plug-ins
 
 `cargo xtask verify --gui` loads the packaged binaries. It compares
-rendered samples with a separate Rust session at 44.1, 48, 88.2, 96,
-132.3, 176.4 and 192 kHz. These are format checks. The test host uses
+rendered samples with a separate Rust session at 44.1, 47.952048, 48,
+88.2, 96, 132.3, 176.4 and 192 kHz. These are format checks. The test host uses
 synthetic buffers and a temporary parent window.
 
 | Format | Additional coverage |
@@ -42,13 +42,35 @@ synthetic buffers and a temporary parent window.
 | CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio |
 | VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim, window attachment and sizing |
 | AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
+| AUv3 | All 568 factory parameter trees, retained controls, document recall, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
 | LV2 | Lilv discovery of ports, state, X11 and every factory preset. Native host checks for a ConsoleX3 preset, invalid state, crossed channels and the UI. |
 | Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
+
+The [AUv3 host](auv3/examples/auv3_host.rs) runs separately using the
+registered view controller class. It checks borrowed and supplied audio
+buffers, crossed inputs, bypass and zero Rust heap activity during
+rendering. Its window check attaches and resizes the GPUI surface.
+This in-process test leaves system extension discovery and out-of-process
+hosting unverified.
 
 Separate Rust tests check all six Rack layouts, 4–64 sample blocks, CV
 fan-out and per-channel CV, interleaved odd lengths, gain and allocation
 counts across voice replacement. The Rack host test uses the SDK’s real
 module interface without opening the full Rack application.
+
+## Independent validators
+
+[clap-validator 0.4.1](https://github.com/free-audio/clap-validator/tree/0.4.1)
+ran 44 checks on the macOS CLAP bundle. It passed 35, skipped eight and
+reported one failure with no warnings. The varying-rate check expects
+activation at 8 kHz. Consolidated rejects this unsupported clock, as
+do the [individual CLAP effects](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/clap/src/audio.rs).
+The supported range is 44.1–192 kHz, including fractional rates.
+Run the complete validator to see that boundary.
+
+```sh
+clap-validator validate "$PWD/dist/rsAirwindowsConsolidated.clap"
+```
 
 On macOS use [pluginval](https://github.com/Tracktion/pluginval) as an
 independent VST3 check. The local strictness 10 run includes GUI

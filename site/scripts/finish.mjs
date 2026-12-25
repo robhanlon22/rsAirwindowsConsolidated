@@ -29,11 +29,15 @@ for (const {
     'Comparison section does not match the notes for ' + plugin
   );
   assert(html.includes(escapeText(signalPath)), 'Missing signal path for ' + plugin);
-  const preset = 'presets/' + plugin + '.aupreset';
-  assert.equal(html.includes(preset), Boolean(auStart), 'Check the AU preset link for ' + plugin);
+  for (const preset of [
+    'presets/' + plugin + '.aupreset',
+    'presets/auv3/' + plugin + '-AUv3.aupreset',
+  ]) {
+    assert.equal(html.includes(preset), Boolean(auStart), 'Check the link to ' + preset);
+    if (auStart) assert(existsSync('dist/' + preset), 'Missing ' + preset);
+  }
   if (auStart) {
     assert(html.includes(escapeText(auStart)), 'Missing AU settings for ' + plugin);
-    assert(existsSync('dist/' + preset), 'Missing ' + preset);
   }
   for (const note of changes) {
     assert(html.includes(escapeText(note)), 'Missing comparison text for ' + plugin);

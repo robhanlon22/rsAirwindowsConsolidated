@@ -18,7 +18,9 @@ pub const AU_SUBTYPE: &str = match str::from_utf8(&IDENTITY.au_subtype()) {
     Ok(subtype) => subtype,
     Err(_) => panic!("ASCII subtype"),
 };
-/// AUv2 manufacturer shared with rsAirwindows and rsMeter.
+/// Separate identity for the macOS app extension, following the rsMeter suffix.
+pub const AUV3_SUBTYPE: &str = "Z3O3";
+/// Manufacturer shared with rsAirwindows and rsMeter.
 pub const AU_MANUFACTURER: &str = "rsAw";
 /// Release version encoded as 0xMMMMmmpp for Audio Components.
 pub const AU_VERSION: u32 = {
