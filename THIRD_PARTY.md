@@ -10,12 +10,12 @@ level controls and other parts of this port come from that project. Its
 [MIT license](LICENSE) applies.
 
 The audio processors, control metadata, console meters, native GPUI
-bridge and effect notes come from
-[rsAirwindows 0.10.1](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).
-The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/editor/README.md)
-draws the 13 desks and the standard dials. The plug-in
-adapters, validation hosts, packaging tools, contributor checks and
-manual adapt work from rsAirwindows and
+bridge, effect directory, offline articles and AU examples come from
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7).
+The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/editor/README.md)
+draws the 13 desks and the standard dials. Consolidated also uses the suite’s
+shared plug-in adapters, validation hosts, packaging and release tools.
+The editor, contributor checks and documentation draw on work in
 [rsMeter 0.3.1](https://github.com/robhanlon22/rsMeter/tree/6e75c3f60995ced1e0d41da97c8ed0f538dbf10e).
 Their MIT notices follow. See [DEPENDENCIES.txt](DEPENDENCIES.txt)
 for the other Rust dependency notices.

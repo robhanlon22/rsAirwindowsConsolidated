@@ -15,7 +15,7 @@ workspace = true
 
 [dependencies]
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 airwindows-processors.workspace = true
 atomic_refcell.workspace = true

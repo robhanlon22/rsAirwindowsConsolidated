@@ -8,8 +8,8 @@ use gpui::{
 };
 use raw_window_handle::HasWindowHandle;
 use rs_consolidated::{EditorSize, Session};
-use rs_consolidated_catalog::NAME;
 use rs_consolidated_editor::{Change, Command, Editor};
+use rs_consolidated_product::NAME;
 use std::{
     path::PathBuf,
     rc::Rc,

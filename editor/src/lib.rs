@@ -11,10 +11,10 @@ mod window;
 pub use window::Editor;
 
 use airwindows_editor::{Console, Rect};
+use airwindows_manual::{Browser, Collection, Entry, Order};
 use airwindows_panel::Edit;
 use geometry::{Geometry, Menu, Target};
 use rs_consolidated::{COUNT, Session};
-use rs_consolidated_catalog::{Browser, Collection, Entry, Order};
 use std::{path::PathBuf, time::Instant};
 
 /// Messages to the host UI thread, after the editor releases its mutable borrow.
@@ -260,7 +260,7 @@ impl View {
                 })
                 .collect(),
             Menu::Category => {
-                let cats = rs_consolidated_catalog::entries()
+                let cats = airwindows_manual::entries()
                     .map(|e| e.category)
                     .collect::<std::collections::BTreeSet<_>>();
                 std::iter::once((

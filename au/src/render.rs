@@ -1,46 +1,14 @@
 //! Audio Unit I/O. Buffer lists contain one or two planar f32 or f64 buffers,
 //! supplied by either the host or the unit, including in-place operation.
-use crate::setup::{Handler, Setup, Source};
+use crate::setup::Setup;
 use crate::{BUSY, Plugin, Status, guard, properties};
+use airwindows_au_core::{List, Operation, RenderKey, Source};
 use airwindows_dsp::Precision;
 use objc2_audio_toolbox::{self as au, AudioUnitRenderActionFlags as Flags};
-use objc2_core_audio_types::{AudioBuffer, AudioBufferList, AudioTimeStamp, AudioTimeStampFlags};
+use objc2_core_audio_types::{AudioBuffer, AudioBufferList, AudioTimeStamp};
 use rs_consolidated::{Layout, Sample, Session};
 use std::ptr::{NonNull, null_mut};
 use std::sync::atomic::Ordering::Relaxed;
-
-// CoreAudio's declared AudioBufferList has a variable-length trailing array.
-#[repr(C)]
-struct List {
-    count: u32,
-    buffers: [AudioBuffer; 2],
-}
-
-const _: () = assert!(
-    std::mem::offset_of!(List, buffers) == std::mem::offset_of!(AudioBufferList, mBuffers),
-    "trailing audio buffers must start at the SDK offset"
-);
-
-#[derive(Clone, Copy)]
-enum Operation {
-    Render(u32),
-    Process,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum RenderTime {
-    Sample(f64),
-    Host(u64),
-}
-
-/// Only bus zero can reach the kernel. A new source can start at the
-/// previous source's time without a reset.
-#[derive(Clone, Copy, PartialEq)]
-struct RenderKey {
-    time: RenderTime,
-    frames: u32,
-    source_revision: u64,
-}
 
 // Constructed only by execute for the duration of one synchronous host call.
 // The timestamp and variable-size list are exclusive of our DSP storage.
@@ -56,40 +24,13 @@ struct Request {
     reason = "Borrow the timestamp and buffer list during synchronous AU callbacks"
 )]
 impl Request {
-    fn render_key(&self, setup: &Setup) -> Option<RenderKey> {
-        // Process consumes caller-supplied samples on every call.
-        if matches!(self.operation, Operation::Process) || self.frames == 0 {
-            return None;
-        }
-        let stamp = self.time.as_ptr();
-        // SAFETY: The host supplies a live timestamp. Only the flag word and
-        // fields marked valid are initialized, so avoid borrowing the struct.
-        let time = unsafe {
-            let flags = (*stamp).mFlags;
-            if flags.contains(AudioTimeStampFlags::SampleTimeValid)
-                && (*stamp).mSampleTime.is_finite()
-            {
-                RenderTime::Sample((*stamp).mSampleTime)
-            } else if flags.contains(AudioTimeStampFlags::HostTimeValid) {
-                RenderTime::Host((*stamp).mHostTime)
-            } else {
-                return None;
-            }
-        };
-        Some(RenderKey {
-            time,
-            frames: self.frames,
-            source_revision: setup.source_revision,
-        })
-    }
-
     fn pull<T: Default + Copy>(
         &self,
         setup: &Setup,
         flags: &mut Flags,
         kernel: &mut Stereo<T>,
     ) -> Result<List, i32> {
-        let mut list = List {
+        let list = List {
             count: setup.formats[0].channels,
             buffers: std::array::from_fn(|ch| {
                 let data = if setup.allocate[0] {
@@ -105,87 +46,30 @@ impl Request {
                 }
             }),
         };
-        let data = NonNull::from(&mut list).cast();
-        // A host can reuse its action flags. Only this pull's source knows
-        // whether the new input is silent. Process uses the caller's hint.
-        flags.remove(Flags::UnitRenderAction_OutputIsSilence);
-        // SAFETY: The host installed a live source for this render. The local
-        // list has space for both channels and its storage outlives the pull.
-        let status = unsafe {
-            match setup.source {
-                Source::Callback(Handler { function, context }) => function(
-                    context,
-                    flags,
-                    self.time.as_ptr(),
-                    0,
-                    self.frames,
-                    data.as_ptr(),
-                ),
-                Source::Connection(c) => au::AudioUnitRender(
-                    c.sourceAudioUnit,
-                    flags,
-                    self.time,
-                    c.sourceOutputNumber,
-                    self.frames,
-                    data,
-                ),
-                Source::None => return Err(au::kAudioUnitErr_NoConnection),
-            }
-        };
-        if status != 0 {
-            return Err(status);
-        }
-        if list.count != setup.formats[0].channels {
-            return Err(au::kAudioUnitErr_FormatNotSupported);
-        }
-        Ok(list)
+        // SAFETY: The registered source and timestamp are valid for this call.
+        // Both planes have backing storage through the pull when requested.
+        unsafe { setup.source.pull(flags, self.time, self.frames, list) }
     }
 
     fn notify(&self, setup: &Setup, flags: Flags) {
-        for callback in &setup.notify {
-            let mut copy = flags;
-            // SAFETY: The host registered this callback and retains its
-            // context until unregistering. No buffer references are live.
-            unsafe {
-                (callback.function)(
-                    callback.context,
-                    &raw mut copy,
-                    self.time.as_ptr(),
-                    0,
-                    self.frames,
-                    self.data.as_ptr(),
-                );
-            }
+        // SAFETY: The host retains each observer until removal. No buffer
+        // references survive across the pre-render or post-render call.
+        unsafe {
+            airwindows_au_core::notify(&setup.notify, flags, self.time, self.frames, self.data)
         }
     }
 
-    fn output(
-        &mut self,
-        bytes: u32,
-        can_allocate: bool,
-        channels: u32,
-    ) -> Result<&mut [AudioBuffer], i32> {
-        // SAFETY: The host lends us a writable list for this request.
-        // Check the count before accessing its tail. The exclusive borrow
-        // ends before any subsequent call back into the host.
-        let output = unsafe {
-            if (*self.data.as_ptr()).mNumberBuffers != channels {
-                return Err(au::kAudioUnitErr_FormatNotSupported);
-            }
-            let first = (&raw mut (*self.data.as_ptr()).mBuffers).cast::<AudioBuffer>();
-            std::slice::from_raw_parts_mut(first, channels as usize)
-        };
-        for out in output.iter() {
-            let writable = if out.mData.is_null() {
-                can_allocate
-            } else {
-                out.mDataByteSize >= bytes
-            };
-            if out.mNumberChannels != 1 || !writable {
-                return Err(au::kAudioUnitErr_FormatNotSupported);
-            }
+    fn output(&mut self, bytes: u32, setup: &Setup) -> Result<&mut [AudioBuffer], i32> {
+        // SAFETY: The host lends this list exclusively for the request. Drop
+        // the returned slice before pulling input or notifying the host.
+        unsafe {
+            airwindows_au_core::output(
+                &mut self.data,
+                setup.formats[1].channels,
+                bytes,
+                setup.allocate[1],
+            )
         }
-        Ok(output)
     }
 
     fn run<T: Sample + Default>(
@@ -197,7 +81,15 @@ impl Request {
     ) -> Status {
         let frames = self.frames as usize;
         let bytes = self.frames * size_of::<T>() as u32;
-        let key = self.render_key(setup);
+        // SAFETY: The timestamp and the fields marked valid are live for this call.
+        let key = unsafe {
+            RenderKey::new(
+                self.operation,
+                self.time,
+                self.frames,
+                setup.source_revision,
+            )
+        };
         if matches!(self.operation, Operation::Process)
             && setup.formats[0].channels != setup.formats[1].channels
         {
@@ -209,7 +101,7 @@ impl Request {
                 return Err(au::kAudioUnitErr_NoConnection);
             }
             // Reject a bad destination before advancing the source.
-            self.output(bytes, setup.allocate[1], setup.formats[1].channels)?;
+            self.output(bytes, setup)?;
             Some(self.pull(setup, flags, kernel)?)
         } else {
             None
@@ -217,7 +109,7 @@ impl Request {
 
         // Recheck host-owned headers after the callback. Process and cached
         // renders reach this point directly and need only this check.
-        let output = self.output(bytes, setup.allocate[1], setup.formats[1].channels)?;
+        let output = self.output(bytes, setup)?;
         if cached {
             flags.set(Flags::UnitRenderAction_OutputIsSilence, kernel.silent);
         } else {

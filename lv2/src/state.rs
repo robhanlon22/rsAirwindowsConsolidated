@@ -112,13 +112,13 @@ unsafe extern "C" fn restore(
             let name = CStr::from_bytes_with_nul(bytes)
                 .ok()
                 .and_then(|name| name.to_str().ok());
-            let Some(effect) = name.and_then(rs_consolidated_catalog::find) else {
+            let Some(effect) = name.and_then(airwindows_manual::find) else {
                 return BAD_TYPE;
             };
             effect
         } else {
             // LV2 requires a graceful reset for an empty property map.
-            rs_consolidated_catalog::GALACTIC
+            airwindows_manual::GALACTIC
         };
         let preset = Session::new(entry);
         preset.set_size(p.session.size());

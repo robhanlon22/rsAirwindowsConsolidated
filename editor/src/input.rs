@@ -7,10 +7,10 @@ use super::{
 use airwindows_gpui::baseview::{
     DropData, Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent,
 };
+use airwindows_manual::{Direction, Entry, Order};
 use airwindows_panel::Edit;
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, OUTPUT, Parameters};
-use rs_consolidated_catalog::{Direction, Entry, Order};
 use std::time::{Duration, Instant};
 
 impl View {
@@ -193,7 +193,7 @@ impl View {
             Target::None | Target::Notes => {}
             Target::Search => self.search(),
             Target::AllResults => {
-                self.browser.collection = rs_consolidated_catalog::Collection::All;
+                self.browser.collection = airwindows_manual::Collection::All;
                 self.browser.category = None;
                 self.browser.mono_only = false;
                 self.search();
@@ -526,8 +526,7 @@ impl View {
                     let favorites = preferences::load(self.config.as_deref()).favorites;
                     if self.browser.favorites != favorites {
                         self.browser.favorites = favorites;
-                        if self.browser.collection == rs_consolidated_catalog::Collection::Favorites
-                        {
+                        if self.browser.collection == airwindows_manual::Collection::Favorites {
                             self.filter(true);
                         }
                     }

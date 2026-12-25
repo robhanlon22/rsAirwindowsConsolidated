@@ -18,11 +18,12 @@ category or control, save favorites and read Chris’s notes beside the
 controls. Open a WAV in the standalone app, load the plug-in in your DAW
 or patch the [VCV Rack module](rack/README.md).
 
-[Manual](https://robhanlon22.github.io/rsAirwindowsConsolidated/) ·
-[Get started](https://robhanlon22.github.io/rsAirwindowsConsolidated/start/) ·
+[Manual](https://robhanlon22.github.io/rsAirwindows/consolidated/) ·
+[Get started](https://robhanlon22.github.io/rsAirwindows/consolidated/start/) ·
+[Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![Galactic in the Recommended collection with listening notes and the Airwindopedia](site/public/screens/Galactic.png)
+![Galactic in the Recommended collection with listening notes and the Airwindopedia](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
 
 The [Rust engine](engine/README.md) uses the same processors, control
 units and timing corrections as [rsAirwindows](https://github.com/robhanlon22/rsAirwindows).
@@ -48,12 +49,17 @@ a reverb tail continue.
 Choose **Console desks** for [13 custom editors](editor/README.md).
 Hide the browser with the three-line button for more space.
 
-![ConsoleX3 with its channel strip, EQ, dynamics, filters and output meters](site/public/screens/ConsoleX3.png)
+![ConsoleX3 with its channel strip, EQ, dynamics, filters and output meters](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png)
 
 ## Build
 
-For prebuilt files, sign in to GitHub and open a successful
-[Rust build](https://github.com/robhanlon22/rsAirwindowsConsolidated/actions/workflows/rust.yml).
+Open the [latest release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/latest)
+and download `rsAirwindowsConsolidated-N.tar.gz` to build version `N`.
+Extract it and run `cargo xtask package` in the source directory.
+Git clones and GitHub’s automatic source downloads report version 0.
+
+For prebuilt files, sign in to GitHub and open a successful manually dispatched
+[Rust build](https://github.com/robhanlon22/rsAirwindowsConsolidated/actions/workflows/rust.yml?query=event%3Aworkflow_dispatch).
 Look under **Artifacts**. Builds expire after seven days. Extract the
 whole archive and follow [INSTALL.txt](INSTALL.txt).
 
@@ -62,6 +68,8 @@ native tools for your platform. This workspace selects Rust 1.101.0.
 Use Xcode Command Line Tools on macOS or the MSVC C++ build tools and
 Windows SDK on Windows. On Ubuntu, see the packages in the
 [Linux build step](.github/workflows/rust.yml).
+
+To build the current development version, clone the repository.
 
 ```sh
 git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
@@ -123,7 +131,6 @@ from the factory presets.
 Reopen the host and look for **rsAirwindowsConsolidated** under
 **rsAirwindows**. Rescan if needed. Separate plug-in IDs let this build
 coexist with the original Consolidated and the individual effects.
-Keep the original installed for sessions that use it.
 
 ## Verify and contribute
 

@@ -2,6 +2,7 @@
 use crate::{audio::Engine, view};
 use airwindows_dsp::Metadata;
 use airwindows_panel::Edit;
+use airwindows_vst3_core::wide;
 use atomic_refcell::AtomicRefCell;
 use rs_consolidated::{BYPASS, COUNT, MONO, Parameters, STATE_SIZE, Session};
 use rs_consolidated_editor::{Change, session};
@@ -389,18 +390,6 @@ pub(super) fn to_kernel(desc: &Metadata, index: usize, value: f64) -> f64 {
         desc.menu_value(index, choice(steps, value))
             .unwrap_or_default()
     }
-}
-
-fn wide<const N: usize>(s: &str) -> [TChar; N] {
-    let mut out = [0; N];
-    let mut used = 0;
-    for ch in s.chars() {
-        if used + ch.len_utf16() >= N {
-            break;
-        }
-        used += ch.encode_utf16(&mut out[used..]).len();
-    }
-    out
 }
 
 impl Component {

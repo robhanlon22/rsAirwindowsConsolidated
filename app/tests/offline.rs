@@ -1,8 +1,8 @@
 //! Drive the standalone renderer without opening a window or an audio device.
 #![forbid(unsafe_code)]
+use airwindows_manual::entries;
 use anyhow::Result;
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
-use rs_consolidated_catalog::entries;
 use std::{fs, path::Path, process::Command};
 
 fn app() -> Command {

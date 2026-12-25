@@ -11,7 +11,7 @@ publish = false
 workspace = true
 
 [dependencies]
-rs-consolidated-catalog.workspace = true
+airwindows-manual.workspace = true
 airwindows-dsp = { workspace = true, features = ["process-tables"] }
 airwindows-processors.workspace = true
 airwindows-panel.workspace = true
@@ -19,5 +19,7 @@ atomic_refcell.workspace = true
 crossbeam-utils = "0.8"
 
 [dev-dependencies]
+rs-consolidated-product.workspace = true
+airwindows-manual = { workspace = true, features = ["consolidated-presets"] }
 allocation-counter.workspace = true
 base64 = "0.23"

@@ -16,7 +16,9 @@ path = "src/main.rs"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-au-core.workspace = true
+airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 airwindows-panel.workspace = true
 rs-consolidated-editor.workspace = true
@@ -32,6 +34,7 @@ objc2-avf-audio = { version = "0.3", default-features = false, features = ["std"
 block2 = "0.6"
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
+airwindows-manual = { workspace = true, features = ["consolidated-presets"] }
 anyhow.workspace = true
 allocation-counter.workspace = true
 objc2-app-kit = { workspace = true, features = ["NSApplication", "NSGraphics"] }

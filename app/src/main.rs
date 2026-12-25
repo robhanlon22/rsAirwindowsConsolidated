@@ -5,9 +5,9 @@ mod audio;
 mod standalone;
 mod wave;
 
+use airwindows_manual::{entries, find};
 use anyhow::{Context, Result, bail, ensure};
 use rs_consolidated::{INPUT, OUTPUT, Parameters, Session};
-use rs_consolidated_catalog::{entries, find};
 use std::path::PathBuf;
 
 const USAGE: &str = "rsAirwindowsConsolidated [--effect NAME] [input.wav]
@@ -56,7 +56,7 @@ fn main() -> Result<()> {
         Some("--help" | "-h") => println!("{USAGE}"),
         Some("--version" | "-V") => println!(
             "{} {}",
-            rs_consolidated_catalog::NAME,
+            rs_consolidated_product::NAME,
             env!("CARGO_PKG_VERSION_MAJOR")
         ),
         Some("--list") => {

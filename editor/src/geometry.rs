@@ -1,7 +1,7 @@
 //! Logical coordinates shared by painting, pointer hit testing and keyboard navigation.
 use airwindows_editor::Rect;
+use airwindows_manual::{Collection, Direction};
 use rs_consolidated::EditorSize;
-use rs_consolidated_catalog::{Collection, Direction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Menu {
@@ -78,8 +78,8 @@ impl Geometry {
     }
     pub(super) fn widgets(&self) -> impl Iterator<Item = (Target, Rect)> {
         use Target::{Browse, Bypass, Favorite, Jog, Knob, Read};
+        use airwindows_manual::Direction::{Next, Previous};
         use rs_consolidated::{INPUT, OUTPUT};
-        use rs_consolidated_catalog::Direction::{Next, Previous};
         let x = self.body.x;
         let w = self.root.w;
         [

@@ -1,26 +1,26 @@
 # The Consolidated editor
 
 The app and the DAW plug-ins use the same [GPUI scene](src/paint.rs).
-The host supplies the parent window. [airwindows-gpui](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/gpui)
+The host supplies the parent window. [airwindows-gpui](https://github.com/robhanlon22/rsAirwindows/tree/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/gpui)
 provides the native surface and event handling. The standalone app
 adds a transport for WAV playback and live input.
 
-![Galactic with its controls, listening notes and signal path](../site/public/screens/Galactic.png)
+![Galactic with its controls, listening notes and signal path](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
 
 ## Console desks
 
 Choose **Console desks** and hide the browser with the three-line button
 to give the controls more room. Choose **Guide** to read the effect notes.
 The 13 desks use the
-[shared rsAirwindows editor](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/editor/README.md).
+[shared rsAirwindows editor](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/editor/README.md).
 
 | Family | Desks |
 | --- | --- |
-| ConsoleH | [Pre](../site/public/screens/ConsoleHPre.png), [Channel](../site/public/screens/ConsoleHChannel.png), [Buss](../site/public/screens/ConsoleHBuss.png) |
-| ConsoleR | [Stereo](../site/public/screens/ConsoleR.png), [Mono](../site/public/screens/ConsoleRMono.png) |
-| ConsoleX | [Pre](../site/public/screens/ConsoleXPre.png), [Channel](../site/public/screens/ConsoleXChannel.png), [Buss](../site/public/screens/ConsoleXBuss.png) |
-| ConsoleX2 | [Pre](../site/public/screens/ConsoleX2Pre.png), [Channel](../site/public/screens/ConsoleX2Channel.png), [Buss](../site/public/screens/ConsoleX2Buss.png) |
-| ConsoleX3 | [Stereo](../site/public/screens/ConsoleX3.png), [Mono](../site/public/screens/ConsoleX3Mono.png) |
+| ConsoleH | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHPre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHChannel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHBuss.png) |
+| ConsoleR | [Stereo](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleR.png), [Mono](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleRMono.png) |
+| ConsoleX | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXPre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXChannel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXBuss.png) |
+| ConsoleX2 | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Pre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Channel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Buss.png) |
+| ConsoleX3 | [Stereo](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png), [Mono](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3Mono.png) |
 
 Each desk reads its live controls and meter feed from the current
 session. The selected effect owns the meanings of its slots. Gestures
@@ -68,5 +68,5 @@ at the bottom and retry after the other window finishes writing.
 The AUv3 extension uses its own sandbox. A DAW session recalls its
 own effect even if you change your startup choice.
 
-The [manual build](../site/README.md) explains how to render and inspect
+The [manual guide](../site/README.md) explains how to render and inspect
 fresh previews.

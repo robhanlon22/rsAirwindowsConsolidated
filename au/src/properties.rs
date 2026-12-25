@@ -1,19 +1,17 @@
 //! Property validation and Core Foundation ownership at the AU boundary.
-use crate::setup::{Callback, Format, Source};
+use crate::setup::Format;
 use crate::{BUSY, Plugin, Status, guard, state, view};
+use airwindows_au_core::{Callback, ListenerProc, PlanarFloat, Source};
 use airwindows_dsp::Precision;
 use objc2_audio_toolbox::{
-    self as au, AUChannelInfo, AUPreset, AudioUnit, AudioUnitCocoaViewInfo, AudioUnitConnection,
+    self as au, AUChannelInfo, AUPreset, AudioUnitCocoaViewInfo, AudioUnitConnection,
     HostCallbackInfo,
 };
 use objc2_audio_toolbox::{
     AudioUnitParameterInfo, AudioUnitParameterOptions, AudioUnitParameterStringFromValue,
     AudioUnitParameterUnit, AudioUnitParameterValueFromString,
 };
-use objc2_core_audio_types::{
-    AudioStreamBasicDescription, kAudioFormatFlagIsNonInterleaved,
-    kAudioFormatFlagsNativeFloatPacked, kAudioFormatLinearPCM,
-};
+use objc2_core_audio_types::AudioStreamBasicDescription;
 use objc2_core_foundation::CFArray;
 use objc2_core_foundation::{CFDictionary, CFRetained, CFString, CFType};
 use rs_consolidated::{BYPASS, MONO, Parameters};
@@ -28,15 +26,6 @@ const INPUT: u32 = au::kAudioUnitScope_Input;
 const OUTPUT: u32 = au::kAudioUnitScope_Output;
 const INVALID: i32 = au::kAudioUnitErr_InvalidPropertyValue;
 
-type ListenerProc = unsafe extern "C" fn(*mut c_void, AudioUnit, u32, u32, u32);
-
-#[derive(Clone, Copy)]
-pub(super) struct Listener {
-    id: u32,
-    function: ListenerProc,
-    context: *mut c_void,
-}
-
 /// # Safety
 /// The host must keep the callback and context valid through removal or close.
 #[expect(unsafe_code, reason = "Register a host-owned AU listener")]
@@ -46,42 +35,12 @@ pub(super) unsafe extern "C" fn listen(
     function: Option<ListenerProc>,
     context: *mut c_void,
 ) -> i32 {
-    guard(|| {
-        let function = function.ok_or(INVALID)?;
-        unit.listeners
-            .try_borrow_mut()
-            .map_err(|_| BUSY)?
-            .push(Listener {
-                id,
-                function,
-                context,
-            });
-        Ok(())
-    })
-}
-
-fn unregister(
-    unit: &Plugin,
-    id: u32,
-    function: Option<ListenerProc>,
-    context: Option<*mut c_void>,
-) -> i32 {
-    guard(|| {
-        let function = function.ok_or(INVALID)?;
-        unit.listeners
-            .try_borrow_mut()
-            .map_err(|_| BUSY)?
-            .retain(|listener| {
-                listener.id != id
-                    || !std::ptr::fn_addr_eq(listener.function, function)
-                    || context.is_some_and(|ctx| ctx != listener.context)
-            });
-        Ok(())
-    })
+    // SAFETY: The host owns this context and callback through removal or close.
+    guard(|| unsafe { unit.listeners.add(id, function, context) })
 }
 
 pub(super) extern "C" fn remove(unit: &Plugin, id: u32, function: Option<ListenerProc>) -> i32 {
-    unregister(unit, id, function, None)
+    guard(|| unit.listeners.remove(id, function, None))
 }
 
 pub(super) extern "C" fn remove_exact(
@@ -90,44 +49,21 @@ pub(super) extern "C" fn remove_exact(
     function: Option<ListenerProc>,
     context: *mut c_void,
 ) -> i32 {
-    unregister(unit, id, function, Some(context))
+    guard(|| unit.listeners.remove(id, function, Some(context)))
 }
 
 #[expect(unsafe_code, reason = "Call the registered AU property listeners")]
 pub(super) fn changed(unit: &Plugin, id: u32, scope: u32, elem: u32) {
-    if let Ok(listeners) = unit.listeners.try_borrow() {
-        for listener in listeners.iter().filter(|l| l.id == id) {
-            // SAFETY: registration keeps this host callback and its opaque
-            // context live until removal. Never hold processing state here.
-            unsafe {
-                (listener.function)(listener.context, unit.instance, id, scope, elem);
-            }
-        }
-    }
+    // SAFETY: This is the registering unit. Notify without a processing borrow.
+    unsafe { unit.listeners.notify(unit.instance, id, scope, elem) }
 }
 
-fn stream(
-    Format {
-        rate,
-        precision,
-        channels,
-    }: Format,
-) -> AudioStreamBasicDescription {
-    let bytes = match precision {
-        Precision::Single => size_of::<f32>() as u32,
-        _ => size_of::<f64>() as u32,
+fn stream(format: Format) -> AudioStreamBasicDescription {
+    let sample = match format.precision {
+        Precision::Single => PlanarFloat::F32,
+        _ => PlanarFloat::F64,
     };
-    AudioStreamBasicDescription {
-        mSampleRate: rate,
-        mFormatID: kAudioFormatLinearPCM,
-        mFormatFlags: kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved,
-        mBytesPerPacket: bytes,
-        mFramesPerPacket: 1,
-        mBytesPerFrame: bytes,
-        mChannelsPerFrame: channels,
-        mBitsPerChannel: 8 * bytes,
-        mReserved: 0,
-    }
+    sample.stream(format.rate, format.channels)
 }
 
 fn param_info(unit: &Plugin, index: usize) -> AudioUnitParameterInfo {
@@ -478,22 +414,36 @@ fn supported_rate(rate: f64) -> Result<f64, i32> {
 }
 
 fn validate(description: AudioStreamBasicDescription) -> Result<Format, i32> {
-    if !matches!(description.mChannelsPerFrame, 1 | 2) {
+    let channels = description.mChannelsPerFrame;
+    if !matches!(channels, 1 | 2) {
         return Err(au::kAudioUnitErr_FormatNotSupported);
     }
-    let format = Format {
-        channels: description.mChannelsPerFrame,
+    Ok(Format {
+        channels,
         rate: supported_rate(description.mSampleRate)?,
-        precision: match description.mBytesPerFrame {
-            4 => Precision::Single,
-            8 => Precision::Double,
-            _ => return Err(au::kAudioUnitErr_FormatNotSupported),
+        precision: match PlanarFloat::from_stream(&description, channels) {
+            Some(PlanarFloat::F32) => Precision::Single,
+            Some(PlanarFloat::F64) => Precision::Double,
+            None => return Err(au::kAudioUnitErr_FormatNotSupported),
         },
-    };
-    if description != stream(format) {
-        return Err(au::kAudioUnitErr_FormatNotSupported);
+    })
+}
+
+#[test]
+fn formats_follow_the_consolidated_rate_and_channel_limits() {
+    for sample in [PlanarFloat::F32, PlanarFloat::F64] {
+        for (rate, channels) in [(44_100., 1), (192_000., 2)] {
+            let description = sample.stream(rate, channels);
+            let format = validate(description).expect("supported AUv2 bus");
+            assert_eq!(stream(format), description);
+        }
+        for (rate, channels) in [(32_000., 1), (384_000., 2), (48_000., 0), (48_000., 3)] {
+            assert!(matches!(
+                validate(sample.stream(rate, channels)),
+                Err(au::kAudioUnitErr_FormatNotSupported)
+            ));
+        }
     }
-    Ok(format)
 }
 
 fn connect(

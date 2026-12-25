@@ -65,12 +65,23 @@ pub(super) fn queues() -> ComPtr<IParameterChanges> {
             .to_com_ptr()
             .expect("queue")
     };
+    // A host can send a stale parameter ID alongside valid queues. Repeated
+    // endpoints must resolve before the ramp, even after the first segment.
+    let unknown = track(u32::MAX, vec![(0, 0.)]);
     let trim = track(
         OUTPUT as u32,
-        vec![(7, 0.8), (7, 0.25), (23, 0.75), (39, f64::from(UNITY))],
+        vec![
+            (7, 0.8),
+            (7, 0.25),
+            (12, f64::NAN),
+            (23, 0.1),
+            (23, 0.75),
+            (39, f64::from(UNITY)),
+            (crate::N, 0.),
+        ],
     );
     let bypass = track(BYPASS as u32, vec![(149, 1.), (511, 0.)]);
-    ComWrapper::new(Automation(vec![trim, bypass]))
+    ComWrapper::new(Automation(vec![unknown, trim, bypass]))
         .to_com_ptr()
         .expect("automation")
 }

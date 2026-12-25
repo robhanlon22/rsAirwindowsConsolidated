@@ -283,7 +283,7 @@ mod tests {
     fn component(size: i32) -> Component {
         let c = Component::new();
         c.session
-            .select(rs_consolidated_catalog::find("PurestGain").expect("PurestGain"));
+            .select(airwindows_manual::find("PurestGain").expect("PurestGain"));
         c.session.set(rs_consolidated::BYPASS, 1.);
         let mut setup = ProcessSetup {
             processMode: 0,

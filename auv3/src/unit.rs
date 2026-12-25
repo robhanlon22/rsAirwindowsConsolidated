@@ -4,6 +4,8 @@ use crate::{
     render::{Internal, Render},
     state,
 };
+use airwindows_au_core::PlanarFloat;
+use airwindows_manual::entries;
 use block2::DynBlock;
 use objc2::{
     AnyThread, DefinedClass, define_class, msg_send,
@@ -15,14 +17,10 @@ use objc2_audio_toolbox::{
     AUAudioUnitPreset, AudioComponentDescription, AudioComponentInstantiationOptions,
 };
 use objc2_avf_audio::AVAudioFormat;
-use objc2_core_audio_types::{
-    AudioStreamBasicDescription, kAudioFormatFlagIsNonInterleaved,
-    kAudioFormatFlagsNativeFloatPacked, kAudioFormatLinearPCM,
-};
+use objc2_core_audio_types::AudioStreamBasicDescription;
 use objc2_foundation::NSDictionary;
 use objc2_foundation::{NSArray, NSError, NSNumber, NSObjectProtocol, NSString};
 use rs_consolidated::{Layout, Session};
-use rs_consolidated_catalog::entries;
 use rs_consolidated_editor::Change;
 use std::cell::OnceCell;
 
@@ -252,13 +250,19 @@ fn description(busses: &AUAudioUnitBusArray) -> AudioStreamBasicDescription {
 fn supported(fmt: &AudioStreamBasicDescription) -> bool {
     matches!(fmt.mChannelsPerFrame, 1 | 2)
         && rs_consolidated::SAMPLE_RATES.contains(&fmt.mSampleRate)
-        && fmt.mFormatID == kAudioFormatLinearPCM
-        && fmt.mFramesPerPacket == 1
-        && fmt.mBytesPerPacket == fmt.mBytesPerFrame
-        && fmt.mFormatFlags
-            == (kAudioFormatFlagsNativeFloatPacked | kAudioFormatFlagIsNonInterleaved)
-        && fmt.mBitsPerChannel == 32
-        && fmt.mBytesPerFrame == 4
+        && PlanarFloat::from_stream(fmt, fmt.mChannelsPerFrame) == Some(PlanarFloat::F32)
+}
+
+#[test]
+fn extension_accepts_only_planar_float32_at_supported_rates_and_widths() {
+    for channels in [1, 2] {
+        assert!(supported(&PlanarFloat::F32.stream(44_100., channels)));
+        assert!(supported(&PlanarFloat::F32.stream(192_000., channels)));
+        assert!(!supported(&PlanarFloat::F64.stream(48_000., channels)));
+    }
+    for (rate, channels) in [(32_000., 1), (384_000., 2), (48_000., 0), (48_000., 3)] {
+        assert!(!supported(&PlanarFloat::F32.stream(rate, channels)));
+    }
 }
 
 impl Unit {

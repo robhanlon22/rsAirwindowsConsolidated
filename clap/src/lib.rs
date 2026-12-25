@@ -20,7 +20,7 @@ use clack_plugin::{
     stream::{InputStream, OutputStream},
 };
 use rs_consolidated::{Layout, STATE_SIZE, Session};
-use rs_consolidated_catalog::{ID, NAME, VENDOR};
+use rs_consolidated_product::{ID, NAME, VENDOR};
 use std::{
     cell::Cell,
     io::{Read, Write},

@@ -13,7 +13,8 @@ workspace = true
 [dependencies]
 airwindows-editor.workspace = true
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-manual.workspace = true
 airwindows-panel.workspace = true
 airwindows-gpui.workspace = true
 airwindows-dsp.workspace = true

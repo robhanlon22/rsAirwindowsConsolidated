@@ -339,7 +339,7 @@ mod tests {
     use super::*;
     #[test]
     fn paused_output_neither_reads_nor_advances_and_stereo_uses_first_pair() {
-        let session = Session::new(rs_consolidated_catalog::find("PurestGain").unwrap());
+        let session = Session::new(airwindows_manual::find("PurestGain").unwrap());
         session.activate(48000., Layout::Stereo).unwrap();
         session.set(rs_consolidated::BYPASS, 1.);
         let (mut tx, rx) = RingBuffer::new(16);

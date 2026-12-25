@@ -3,9 +3,9 @@ use super::{
     BYPASS, Bank, COUNT, INPUT, Layout, MONO, OUTPUT, Parameters, Session, controls::level_gain,
 };
 use airwindows_dsp::{Effect, Precision, bypass::DryDelay, presets::ActivePreset};
+use airwindows_manual::Entry;
 use airwindows_panel::Feed;
 use atomic_refcell::AtomicRefMut;
-use rs_consolidated_catalog::Entry;
 use std::{
     fmt,
     sync::{

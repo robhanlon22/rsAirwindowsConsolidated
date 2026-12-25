@@ -1,7 +1,7 @@
 //! Plug-in and bundle identities shared with the packager.
 //!
 //! The task runner can stamp a checkout without building a processor, window
-//! or effect directory. The catalog tests check these IDs against the suite.
+//! or effect directory. The registry tests check these IDs against the suite.
 #![forbid(unsafe_code)]
 
 /// Display name of the plug-in and app.
@@ -10,6 +10,8 @@ pub const NAME: &str = "rsAirwindowsConsolidated";
 pub const VENDOR: &str = "rsAirwindows";
 /// Stable CLAP identity and base bundle ID.
 pub const ID: &str = "rsAirwindows.Consolidated";
+/// The suite key for Consolidated, used in its VST3 class identifier.
+pub const KEY: u64 = 0xae56_af14_38fa_ce60;
 /// Stable subtype for the Audio Unit component.
 pub const AU_SUBTYPE: &str = "Z3OG";
 /// Separate identity for the Audio Unit app extension.

@@ -15,9 +15,11 @@ use clack_extensions::{
 };
 use clack_host::{events::event_types::ParamValueEvent, host::MainThreadHandler, prelude::*};
 use rs_consolidated::{BYPASS, COUNT, EditorSize, Layout, MONO, OUTPUT, Session, UNITY};
-use rs_consolidated_catalog::{ID, NAME, VENDOR};
+use rs_consolidated_product::{ID, NAME, VENDOR};
 use std::{
+    cell::Cell,
     path::Path,
+    rc::Rc,
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
@@ -31,13 +33,47 @@ impl SharedHandler<'_> for Requests {
     fn request_process(&self) {}
     fn request_callback(&self) {}
 }
-struct Ui;
+// Give each X11 editor a distinct poll timer so reopen checks catch stale IDs.
+#[derive(Default)]
+struct Timers {
+    active: Cell<Option<TimerId>>,
+    next: Cell<u32>,
+    invalid: Cell<bool>,
+}
+
+impl Timers {
+    fn verify(&self, created: bool) -> Result<()> {
+        ensure!(!self.invalid.get(), "invalid CLAP timer request");
+        ensure!(
+            self.active.get().is_some() == (created && cfg!(target_os = "linux")),
+            "unexpected CLAP timer lifetime"
+        );
+        Ok(())
+    }
+}
+
+struct Ui(Rc<Timers>);
 impl MainThreadHandler<'_> for Ui {}
 impl HostTimerImpl for Ui {
-    fn register_timer(&self, _: u32) -> Result<TimerId, HostError> {
-        Ok(TimerId(1))
+    fn register_timer(&self, period: u32) -> Result<TimerId, HostError> {
+        if period != 25 || self.0.active.get().is_some() {
+            self.0.invalid.set(true);
+            return Err(HostError::Message(
+                "unexpected poll interval or duplicate timer",
+            ));
+        }
+        let next = self.0.next.get() + 1;
+        self.0.next.set(next);
+        let id = TimerId(next);
+        self.0.active.set(Some(id));
+        Ok(id)
     }
-    fn unregister_timer(&self, _: TimerId) -> Result<(), HostError> {
+    fn unregister_timer(&self, id: TimerId) -> Result<(), HostError> {
+        if self.0.active.get() != Some(id) {
+            self.0.invalid.set(true);
+            return Err(HostError::Message("unknown timer"));
+        }
+        self.0.active.set(None);
         Ok(())
     }
 }
@@ -68,8 +104,14 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         env!("CARGO_PKG_REPOSITORY"),
         "1",
     )?;
-    let mut instance =
-        PluginInstance::<Host>::new(|()| Requests::default(), |_| Ui, &entry, id, &info)?;
+    let timers = Rc::new(Timers::default());
+    let mut instance = PluginInstance::<Host>::new(
+        |()| Requests::default(),
+        |_| Ui(Rc::clone(&timers)),
+        &entry,
+        id,
+        &info,
+    )?;
     {
         let handle = instance.plugin_handle();
         let ports = handle
@@ -101,7 +143,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             .context("missing controls")?;
         ensure!(params.count(&handle) == COUNT as u32);
         let mut buffer = ParamInfoBuffer::default();
-        for entry in rs_consolidated_catalog::entries() {
+        for entry in airwindows_manual::entries() {
             session.select(entry);
             let bytes = session.state();
             state.load(&handle, &mut bytes.as_slice())?;
@@ -123,7 +165,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
                 }
             }
         }
-        session.select(rs_consolidated_catalog::GALACTIC);
+        session.select(airwindows_manual::GALACTIC);
         let bytes = session.state();
         state.load(&handle, &mut bytes.as_slice())?;
         eprintln!("CLAP rejection test. The next read deliberately supplies a truncated state.");
@@ -132,6 +174,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         let api = editor.get_preferred_api(&handle).context("no window API")?;
         ensure!(editor.is_api_supported(&handle, api) && !api.is_floating);
         editor.create(&handle, api)?;
+        timers.verify(true)?;
         let small = GuiSize {
             width: 960,
             height: 600,
@@ -151,6 +194,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         state.load(&handle, &mut bytes.as_slice())?;
         ensure!(editor.get_size(&handle) == Some(small));
         editor.destroy(&handle);
+        timers.verify(false)?;
     }
     let mut buffer = AudioPortsConfigBuffer::new();
     for (config, layout, effect) in [
@@ -169,7 +213,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(info.main_input.context("no input")?.channel_count == layout.inputs() as u32);
         ensure!(info.main_output.context("no output")?.channel_count == layout.outputs() as u32);
         layouts.select(&handle, info.id)?;
-        let entry = rs_consolidated_catalog::find(effect).context("missing test effect")?;
+        let entry = airwindows_manual::find(effect).context("missing test effect")?;
         let session = Session::new(entry);
         session.set_size(EditorSize {
             width: 960,
@@ -186,30 +230,35 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         }
     }
     if gui {
-        let window = crate::Window::new()?;
+        let window = crate::parent_window()?;
         for rate in [44100., 192000.] {
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             let api = editor.get_preferred_api(&handle).context("no window API")?;
             editor.create(&handle, api)?;
+            timers.verify(true)?;
             // SAFETY: Window and parent stay alive until after destroy.
             unsafe {
                 editor.set_parent(&handle, window.clap())?;
             }
             editor.show(&handle)?;
             window.verify_child()?;
-            if let Some(timer) = handle.get_extension::<PluginTimer>() {
-                timer.on_timer(&handle, TimerId(1));
+            if let Some(id) = timers.active.get() {
+                let timer = handle
+                    .get_extension::<PluginTimer>()
+                    .context("missing CLAP timer extension")?;
+                timer.on_timer(&handle, id);
             }
             #[cfg(target_os = "linux")]
-            let before = window.plot()?;
+            let before = window.plot(crate::REDRAW)?;
             process(&mut instance, rate, &Session::default(), Layout::Stereo)?;
             #[cfg(target_os = "linux")]
-            window.verify_update(&before)?;
+            window.verify_update(crate::REDRAW, &before)?;
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             editor.hide(&handle)?;
             editor.destroy(&handle);
+            timers.verify(false)?;
             window.detached()?;
         }
     }
@@ -317,8 +366,7 @@ fn process(
     if rate == 48_000. && layout == Layout::Stereo {
         ensure!(delay > 0 && (delay as usize) < N);
         let state = handle.get_extension::<PluginState>().context("no state")?;
-        let other =
-            Session::new(rs_consolidated_catalog::find("PurestGain").context("missing effect")?);
+        let other = Session::new(airwindows_manual::find("PurestGain").context("missing effect")?);
         state.load(&handle, &mut other.state().as_slice())?;
         ensure!(latency.get(&handle) == delay);
         let mut inputs = AudioPorts::with_capacity(2, 1);

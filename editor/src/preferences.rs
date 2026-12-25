@@ -1,5 +1,5 @@
 //! Per-user preferences and notes. Called at startup and on UI actions only.
-use rs_consolidated_catalog::{Browser, Collection, Entry, GALACTIC, Order, find};
+use airwindows_manual::{Browser, Collection, Entry, GALACTIC, Order, find};
 use std::{
     env, fs,
     io::{self, Read, Write},
@@ -19,7 +19,7 @@ pub(super) fn directory() -> Option<PathBuf> {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
-    Some(root.join(rs_consolidated_catalog::NAME))
+    Some(root.join(rs_consolidated_product::NAME))
 }
 
 fn read(path: &Path) -> io::Result<String> {

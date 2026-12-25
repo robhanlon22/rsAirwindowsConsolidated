@@ -134,25 +134,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "airwindows-au-core"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "atomic_refcell",
+ "objc2-audio-toolbox",
+ "objc2-core-audio-types",
+]
+
+[[package]]
+name = "airwindows-build"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "airwindows-catalog"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "airwindows-dsp",
 ]
 
 [[package]]
+name = "airwindows-clap-core"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "clack-extensions",
+ "clack-plugin",
+ "raw-window-handle",
+]
+
+[[package]]
 name = "airwindows-dsp"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "airwindows-tables",
 ]
 
 [[package]]
 name = "airwindows-editor"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "airwindows-dsp",
  "airwindows-gpui",
@@ -163,8 +191,8 @@ dependencies = [
 
 [[package]]
 name = "airwindows-gpui"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "anyhow",
  "baseview",
@@ -181,9 +209,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "airwindows-host-kit"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "anyhow",
+ "clack-extensions",
+ "libloading 0.8.9",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "vst3",
+ "windows-sys 0.101.0",
+ "x11rb 0.13.2",
+]
+
+[[package]]
+name = "airwindows-manual"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "airwindows-catalog",
+ "airwindows-dsp",
+ "serde_json",
+]
+
+[[package]]
+name = "airwindows-packaging"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "tempfile",
+ "tiny-skia",
+ "zip",
+]
+
+[[package]]
 name = "airwindows-panel"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "airwindows-dsp",
  "raw-window-handle",
@@ -191,8 +256,8 @@ dependencies = [
 
 [[package]]
 name = "airwindows-processors"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "airwindows-catalog",
  "airwindows-dsp",
@@ -200,11 +265,20 @@ dependencies = [
 
 [[package]]
 name = "airwindows-tables"
-version = "0.10.1"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663#1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
 dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "airwindows-vst3-core"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7#3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7"
+dependencies = [
+ "raw-window-handle",
+ "vst3",
 ]
 
 [[package]]
@@ -1074,6 +1148,15 @@ checksum = "d66bb491e9fc48cb3fed9d57df886880a751d540d645ebc86b6d9d35b8fa8457"
 dependencies = [
  "getrandom 0.4.4",
  "tiny-keccak",
+]
+
+[[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
 ]
 
 [[package]]
@@ -3456,6 +3539,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+]
+
+[[package]]
 name = "no_std_io2"
 version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4788,13 +4883,14 @@ name = "rs-consolidated"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
  "airwindows-processors",
  "allocation-counter",
  "atomic_refcell",
  "base64",
  "crossbeam-utils",
- "rs-consolidated-catalog",
+ "rs-consolidated-product",
 ]
 
 [[package]]
@@ -4802,6 +4898,7 @@ name = "rs-consolidated-app"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-manual",
  "allocation-counter",
  "anyhow",
  "cpal",
@@ -4811,8 +4908,8 @@ dependencies = [
  "raw-window-handle",
  "resampler",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
+ "rs-consolidated-product",
  "rtrb",
  "tempfile",
 ]
@@ -4821,7 +4918,9 @@ dependencies = [
 name = "rs-consolidated-au"
 version = "0.0.0"
 dependencies = [
+ "airwindows-au-core",
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "atomic_refcell",
@@ -4834,15 +4933,17 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
+ "rs-consolidated-product",
 ]
 
 [[package]]
 name = "rs-consolidated-auv3"
 version = "0.0.0"
 dependencies = [
+ "airwindows-au-core",
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "anyhow",
@@ -4858,34 +4959,25 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
-]
-
-[[package]]
-name = "rs-consolidated-catalog"
-version = "0.0.0"
-dependencies = [
- "airwindows-catalog",
- "airwindows-dsp",
  "rs-consolidated-product",
- "serde_json",
 ]
 
 [[package]]
 name = "rs-consolidated-clap"
 version = "0.0.0"
 dependencies = [
+ "airwindows-clap-core",
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "clack-extensions",
  "clack-host",
  "clack-plugin",
- "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
+ "rs-consolidated-product",
 ]
 
 [[package]]
@@ -4895,13 +4987,14 @@ dependencies = [
  "airwindows-dsp",
  "airwindows-editor",
  "airwindows-gpui",
+ "airwindows-manual",
  "airwindows-panel",
  "anyhow",
  "gpui_platform_apple",
  "keyboard-types",
  "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
+ "rs-consolidated-product",
  "tempfile",
 ]
 
@@ -4910,14 +5003,15 @@ name = "rs-consolidated-lv2"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "atomic_refcell",
  "lv2-sys",
  "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
+ "rs-consolidated-product",
  "x11rb 0.14.0",
 ]
 
@@ -4930,12 +5024,12 @@ name = "rs-consolidated-rack"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-processors",
  "allocation-counter",
  "atomic_refcell",
  "crossbeam-utils",
  "rs-consolidated",
- "rs-consolidated-catalog",
 ]
 
 [[package]]
@@ -4943,6 +5037,8 @@ name = "rs-consolidated-validation"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-host-kit",
+ "airwindows-manual",
  "airwindows-panel",
  "anyhow",
  "clack-extensions",
@@ -4955,12 +5051,9 @@ dependencies = [
  "objc2-core-audio-types",
  "objc2-core-foundation",
  "objc2-foundation 0.3.2",
- "objc2-quartz-core 0.3.2",
  "rs-consolidated",
- "rs-consolidated-catalog",
+ "rs-consolidated-product",
  "vst3",
- "windows-sys 0.101.0",
- "x11rb 0.14.0",
 ]
 
 [[package]]
@@ -4968,13 +5061,15 @@ name = "rs-consolidated-vst3"
 version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
+ "airwindows-manual",
  "airwindows-panel",
+ "airwindows-vst3-core",
  "allocation-counter",
  "atomic_refcell",
  "raw-window-handle",
  "rs-consolidated",
- "rs-consolidated-catalog",
  "rs-consolidated-editor",
+ "rs-consolidated-product",
  "vst3",
 ]
 
@@ -5847,6 +5942,12 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 dependencies = [
  "core_maths",
 ]
+
+[[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typenum"
@@ -6959,9 +7060,10 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 name = "xtask"
 version = "0.0.0"
 dependencies = [
+ "airwindows-build",
+ "airwindows-packaging",
  "anyhow",
  "rs-consolidated-product",
- "tiny-skia",
 ]
 
 [[package]]
@@ -7370,6 +7472,25 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "zbus_utils",
+]
+
+[[package]]
+name = "zip"
+version = "9.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
+dependencies = [
+ "constant_time_eq",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.4",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix",
+ "typed-path",
+ "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]

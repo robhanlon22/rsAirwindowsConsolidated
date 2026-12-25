@@ -52,7 +52,7 @@ impl Unit {
         let mut description = AudioComponentDescription {
             componentType: u32::from_be_bytes(*b"aufx"),
             componentSubType: u32::from_be_bytes(
-                rs_consolidated_catalog::AU_SUBTYPE.as_bytes().try_into()?,
+                rs_consolidated_product::AU_SUBTYPE.as_bytes().try_into()?,
             ),
             componentManufacturer: u32::from_be_bytes(*b"rsAw"),
             componentFlags: 0,
@@ -63,7 +63,7 @@ impl Unit {
             au::AudioComponentRegister(
                 NonNull::from(&mut description),
                 &CFString::from_str("rsAirwindows: rsAirwindowsConsolidated"),
-                rs_consolidated_catalog::AU_VERSION,
+                rs_consolidated_product::AU_VERSION,
                 Some(factory),
             )
         };
@@ -201,18 +201,19 @@ impl Unit {
     }
 
     fn view(&self, class: &AnyClass) -> Result<()> {
-        let parent = crate::mac::Window::new()?;
+        let parent = crate::parent_window()?;
         // SAFETY: The registered class implements AUCocoaUIBase and returns a
         // retained NSObject from new. The unit remains live for every view.
         let factory: Retained<NSObject> = unsafe { msg_send![class, new] };
         for _ in 0..2 {
             let wanted = NSSize::new(960., 600.);
-            // SAFETY: The Cocoa factory accepts this AudioUnit and a by-value NSSize.
+            // SAFETY: au/build.rs selects the opaque AudioUnit encoding used
+            // by objc2 via AUDIOCOMPONENT_NOCARBONINSTANCES. Size is passed by value.
             let view: Option<Retained<NSView>> =
                 unsafe { msg_send![&*factory, uiViewForAudioUnit: self.0, withSize: wanted] };
             let view = view.context("AU did not create a view")?;
             view.setFrameSize(wanted);
-            parent.parent.addSubview(&view);
+            parent.parent().addSubview(&view);
             parent.verify(&view)?;
             parent.resize(880., 550.);
             parent.verify(&view)?;
@@ -227,7 +228,7 @@ impl Unit {
 pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     let unit = Unit::open(path)?;
     let session = Session::default();
-    let subtype = i32::from_be_bytes(rs_consolidated_catalog::AU_SUBTYPE.as_bytes().try_into()?);
+    let subtype = i32::from_be_bytes(rs_consolidated_product::AU_SUBTYPE.as_bytes().try_into()?);
     let make = |x: &Session| {
         CFDictionary::<CFString, CFType>::from_slices(
             &[
@@ -251,14 +252,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Each dictionary has the SDK property list shape, with retained
     // keys and values. ClassInfo returns one retained pointer to the caller.
     unsafe {
-        let starts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../site/public/presets");
-        let mut count = 0;
-        for file in std::fs::read_dir(starts)? {
-            let path = file?.path();
-            if path.extension().is_none_or(|s| s != "aupreset") {
-                continue;
-            }
-            let data = CFData::from_bytes(&std::fs::read(&path)?);
+        let starts = airwindows_manual::CONSOLIDATED_PRESETS;
+        ensure!(starts.len() == 8);
+        for &(name, bytes, _) in starts {
+            let data = CFData::from_bytes(bytes);
             let dict = CFPropertyListCreateWithData(None, Some(&data), 0, null_mut(), null_mut())
                 .context("invalid AU preset")?;
             let ptr = NonNull::from(&*dict);
@@ -279,14 +276,9 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             session
                 .restore(&payload)
                 .context("invalid saved AU state")?;
-            ensure!(
-                Some(session.entry().metadata.plugin_name().as_str())
-                    == path.file_stem().and_then(|s| s.to_str())
-            );
-            count += 1;
+            ensure!(session.entry().metadata.name == name);
         }
-        ensure!(count == 8);
-        session.select(rs_consolidated_catalog::GALACTIC);
+        session.select(airwindows_manual::GALACTIC);
         let dict = make(&session);
         unit.set(au::kAudioUnitProperty_ClassInfo, 0, &NonNull::from(&*dict))?;
         let latency: f64 = unit.get(au::kAudioUnitProperty_Latency)?;

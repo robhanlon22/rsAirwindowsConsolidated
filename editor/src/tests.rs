@@ -2,8 +2,8 @@ use super::*;
 use airwindows_gpui::baseview::{
     Event, MouseButton, MouseEvent, WindowEvent, dpi::PhysicalPosition,
 };
+use airwindows_manual::find;
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
-use rs_consolidated_catalog::find;
 fn view(name: &str) -> View {
     View::new(Session::new(find(name).unwrap()), None, None)
 }
@@ -94,7 +94,7 @@ fn previews() {
     ]
     .into_iter()
     .chain(
-        rs_consolidated_catalog::entries()
+        airwindows_manual::entries()
             .filter(|e| e.console)
             .map(|e| e.metadata.name),
     ) {
@@ -149,7 +149,7 @@ fn search_can_expand_to_desks_and_recover_from_no_matches() {
     pointer(&mut v, x, y);
     down(&mut v);
     assert!(v.browser.query.is_empty());
-    assert_eq!(v.list.len(), rs_consolidated_catalog::entries().len());
+    assert_eq!(v.list.len(), airwindows_manual::entries().len());
 }
 
 #[test]
@@ -272,7 +272,7 @@ fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
 fn every_desk_exposes_each_control_once_per_keyboard_pass() {
     use std::collections::BTreeSet;
     let mut count = 0;
-    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+    for entry in airwindows_manual::entries().filter(|e| e.console) {
         let mut view = view(entry.metadata.name);
         let n = view.controls();
         // ConsoleX3 also has a local scope control outside the host slots.
@@ -311,7 +311,7 @@ fn every_desk_exposes_each_control_once_per_keyboard_pass() {
 #[test]
 fn fader_drags_end_outside_each_fitted_desk_or_on_focus_loss() {
     use rs_consolidated::EditorSize;
-    for entry in rs_consolidated_catalog::entries().filter(|e| e.console) {
+    for entry in airwindows_manual::entries().filter(|e| e.console) {
         for (browse, width, height, scale) in [(true, 800, 700, 1.25), (false, 1600, 560, 1.5)] {
             let mut view = view(entry.metadata.name);
             view.geometry.browse = browse;

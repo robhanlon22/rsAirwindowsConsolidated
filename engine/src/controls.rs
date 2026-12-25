@@ -1,5 +1,5 @@
 //! Stable normalized slots for the host, with the selected effect's units and menus.
-use rs_consolidated_catalog::Entry;
+use airwindows_manual::Entry;
 
 /// Largest control bank, used by ConsoleX.
 pub const SLOTS: usize = 37;

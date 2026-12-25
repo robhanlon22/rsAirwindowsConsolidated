@@ -1,8 +1,8 @@
 //! Compare host-precision output with the original C++ callback. See validation/original.py.
 #![forbid(unsafe_code)]
 use airwindows_dsp::Precision;
+use airwindows_manual::find;
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, OUTPUT, Session};
-use rs_consolidated_catalog::find;
 
 const FRAMES: usize = 23;
 

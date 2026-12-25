@@ -19,7 +19,8 @@ path = "src/manifest.rs"
 
 [dependencies]
 rs-consolidated.workspace = true
-rs-consolidated-catalog.workspace = true
+rs-consolidated-product.workspace = true
+airwindows-manual.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 airwindows-dsp.workspace = true

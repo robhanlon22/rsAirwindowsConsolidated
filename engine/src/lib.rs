@@ -9,7 +9,7 @@
 //! ```
 //! use airwindows_dsp::Precision;
 //! use rs_consolidated::{Layout, Session};
-//! use rs_consolidated_catalog::find;
+//! use airwindows_manual::find;
 //!
 //! let session = Session::new(find("PurestGain").expect("catalog entry"));
 //! let latency = session.activate(48_000., Layout::Stereo).expect("supported rate");
@@ -40,7 +40,7 @@ pub use state::{EditorSize, STATE_SIZE};
 // Only one thread owns an effect at a time. A nullable box is one word.
 type Slot = AtomicCell<Option<Box<Prepared>>>;
 const _: () = assert!(Slot::is_lock_free());
-use rs_consolidated_catalog::{Entry, GALACTIC, at};
+use airwindows_manual::{Entry, GALACTIC, at};
 use std::{
     fmt,
     sync::{
@@ -387,7 +387,7 @@ mod tests {
             assert_eq!(old.selection.load(Acquire), selected);
             let value = old.entry().normalized(0, 0.91);
             // Model a thread switch after validation and before the write.
-            session.select(rs_consolidated_catalog::find("PurestGain").expect("catalog"));
+            session.select(airwindows_manual::find("PurestGain").expect("catalog"));
             session.select(GALACTIC);
             assert!(std::ptr::eq(old, session.0.slots.latest()));
             assert_eq!(session.value(0), before);

@@ -11,6 +11,7 @@ mod setup;
 mod state;
 mod view;
 
+use airwindows_au_core::Listeners;
 use atomic_refcell::AtomicRefCell;
 use objc2_audio_toolbox::{
     self as au, AudioComponentDescription, AudioComponentPlugInInterface, AudioUnit,
@@ -25,13 +26,13 @@ use std::{
 
 const TYPE: u32 = u32::from_be_bytes(*b"aufx");
 const MANUFACTURER: u32 = u32::from_be_bytes(
-    *rs_consolidated_catalog::AU_MANUFACTURER
+    *rs_consolidated_product::AU_MANUFACTURER
         .as_bytes()
         .as_array()
         .expect("fourcc"),
 );
 const SUBTYPE: u32 = u32::from_be_bytes(
-    *rs_consolidated_catalog::AU_SUBTYPE
+    *rs_consolidated_product::AU_SUBTYPE
         .as_bytes()
         .as_array()
         .expect("fourcc"),
@@ -60,7 +61,7 @@ struct Plugin {
     schedule: AtomicRefCell<schedule::Queue>,
     setup: AtomicRefCell<setup::Setup>,
     engine: AtomicRefCell<render::Engine>,
-    listeners: AtomicRefCell<Vec<properties::Listener>>,
+    listeners: Listeners,
     last_error: AtomicI32,
 }
 
@@ -100,7 +101,7 @@ impl Plugin {
             schedule: AtomicRefCell::new(schedule::Queue::default()),
             setup: AtomicRefCell::new(setup::Setup::default()),
             engine: AtomicRefCell::new(render::Engine { buffers: None }),
-            listeners: AtomicRefCell::new(Vec::new()),
+            listeners: Listeners::default(),
             last_error: AtomicI32::new(0),
         }
     }

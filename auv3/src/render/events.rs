@@ -225,8 +225,8 @@ impl Automation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use airwindows_manual::find;
     use rs_consolidated::{Layout, OUTPUT, Session};
-    use rs_consolidated_catalog::find;
     use std::ptr;
 
     fn change(at: usize, duration: u32, value: f32) -> Event {
