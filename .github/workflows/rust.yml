@@ -74,12 +74,11 @@ jobs:
         with:
           cache-workspace-crates: "true"
       - run: cargo doc --locked --workspace --all-features --no-deps
-      - name: Stage the Rust API and suite manual link
-        run: |
-          test -s target/doc/rs_consolidated/index.html
-          mkdir -p target/pages
-          cp site/index.html target/pages/
-          cp -R target/doc target/pages/api
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - name: Stage and check the Rust API and suite manual link
+        run: node site/scripts/finish.mjs
       - name: Upload the Rust API
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5.0.1

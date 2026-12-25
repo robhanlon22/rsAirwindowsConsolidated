@@ -11,12 +11,15 @@ offline.
 
 This repository publishes the [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/)
 and the [manual entry point](index.html). The [Rust workflow](../.github/workflows/rust.yml)
-builds the reference and checks its front page before publishing on a
-push to main. To read it locally, run the following from the repository
-root and open `target/doc/rs_consolidated/index.html`.
+checks the guide redirect, the developer guide’s engine and editor
+links, and the styles and scripts on those Rustdoc pages. Run the same
+check from the repository root with Node.js 26. It uses only built-in
+modules. Open `target/pages/api/rs_consolidated/index.html` to read the
+staged reference.
 
 ```sh
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --all-features --no-deps
+node site/scripts/finish.mjs
 ```
 
 ## Update examples
