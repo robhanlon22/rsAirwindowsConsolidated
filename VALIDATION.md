@@ -36,8 +36,10 @@ long feedback history or interaction between effects and host automation.
 
 `cargo xtask verify --gui` loads the packaged binaries. It compares
 rendered samples with a separate Rust session at 44.1, 47.952048, 48,
-88.2, 96, 132.3, 176.4 and 192 kHz. These are format checks. The test host uses
-synthetic buffers and a temporary parent window.
+88.2, 96, 132.3, 176.4 and 192 kHz. The host allocates its 2,051-frame
+test buffers on the heap before processing. It uses synthetic inputs
+and a temporary parent window. CI also runs the CLAP and VST3 checks
+without windows on a thread with a 1 MiB stack.
 
 | Format | Additional coverage |
 | --- | --- |

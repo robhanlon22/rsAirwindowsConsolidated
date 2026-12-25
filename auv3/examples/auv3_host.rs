@@ -235,7 +235,7 @@ fn check(
     use objc2_foundation::NSError;
     use std::ptr::{NonNull, null_mut};
 
-    let samples = input::samples().map(|ch| ch.map(|v| v as f32));
+    let samples = input::samples(|x| x as f32);
     // SAFETY: Change bus formats before allocating resources. AVAudioFormat is a
     // cross-framework type, so the bindings omit the bus setter.
     unsafe {
@@ -325,7 +325,7 @@ fn check(
                 schedule.call(((3 * N - 4) as i64, 8, OUTPUT as u64, 0.75));
             }
 
-            let mut dest = [[0_f32; N]; 2];
+            let mut dest = [(); 2].map(|_| vec![0_f32; N]);
             let mut buffers = Stereo {
                 count: outs as u32,
                 buffers: dest.each_mut().map(|b| AudioBuffer {
@@ -354,7 +354,7 @@ fn check(
                 allocations.count_total == 0 && allocations.count_current == 0,
                 "Rust allocation during AUv3 render"
             );
-            let [mut l, mut r] = samples.map(|channel| channel.map(Sample::input));
+            let [mut l, mut r] = input::samples(|x| (x as f32).input());
             let mut changes = Vec::new();
             if i == 1 {
                 changes.push((23, OUTPUT, 0.25));

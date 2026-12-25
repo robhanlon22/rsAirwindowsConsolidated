@@ -31,25 +31,27 @@ use win::Window;
 mod vst;
 
 use anyhow::Result;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod input;
 mod reference;
 use input::{N, RATES, samples};
 
-fn main() -> Result<()> {
-    let gui = std::env::args().skip(1).any(|arg| arg == "--gui");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+fn packages() -> std::io::Result<PathBuf> {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../dist")
-        .canonicalize()?;
+        .canonicalize()
+}
+
+fn native(root: &Path, ext: &str) -> PathBuf {
     #[cfg(target_os = "macos")]
-    let native = |ext| {
+    {
         root.join(format!(
             "rsAirwindowsConsolidated.{ext}/Contents/MacOS/rsAirwindowsConsolidated"
         ))
-    };
+    }
     #[cfg(not(target_os = "macos"))]
-    let native = |ext: &str| {
+    {
         if ext == "clap" {
             return root.join("rsAirwindowsConsolidated.clap");
         }
@@ -65,15 +67,34 @@ fn main() -> Result<()> {
         root.join(format!(
             "rsAirwindowsConsolidated.vst3/Contents/{arch}-{system}/rsAirwindowsConsolidated.{suffix}"
         ))
-    };
-    clap::check(&native("clap"), gui)?;
-    vst::check(&native("vst3"), gui)?;
+    }
+}
+
+fn desktop(root: &Path, gui: bool) -> Result<()> {
+    clap::check(&native(root, "clap"), gui)?;
+    vst::check(&native(root, "vst3"), gui)
+}
+
+fn main() -> Result<()> {
+    let gui = std::env::args().skip(1).any(|arg| arg == "--gui");
+    let root = packages()?;
+    desktop(&root, gui)?;
     #[cfg(target_os = "macos")]
-    au::check(&native("component"), gui)?;
+    au::check(&native(&root, "component"), gui)?;
     #[cfg(target_os = "linux")]
     lv2::check(
         &root.join("rsAirwindowsConsolidated.lv2/rsAirwindowsConsolidated.so"),
         gui,
     )?;
     Ok(())
+}
+
+#[test]
+#[ignore = "requires local CLAP and VST3 packages"]
+fn desktop_checks_fit_a_one_mib_thread() -> Result<()> {
+    std::thread::Builder::new()
+        .stack_size(1024 * 1024)
+        .spawn(|| desktop(&packages()?, false))?
+        .join()
+        .expect("validation worker")
 }

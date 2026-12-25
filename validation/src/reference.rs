@@ -4,31 +4,24 @@ use airwindows_dsp::Precision;
 use anyhow::{Context, Result, ensure};
 use rs_consolidated::{Sample, Session};
 
-#[cfg(target_os = "macos")]
-pub(super) fn compare(session: &Session, double: bool, actual: [[f64; N]; 2]) -> Result<()> {
-    automated(session, double, actual, &[])
-}
-
 /// Render the expected timeline through the API, independent of each host's wires.
-pub(super) fn automated(
+pub(super) fn automated<T: Sample + Into<f64>>(
     session: &Session,
-    double: bool,
-    actual: [[f64; N]; 2],
+    actual: [Vec<T>; 2],
     changes: &[(usize, usize, f32)],
 ) -> Result<()> {
-    let [mut l, mut r] = samples().map(|p| {
-        p.map(|x| {
-            if double {
-                x.input()
-            } else {
-                (x as f32).input()
-            }
-        })
+    ensure!(actual.iter().all(|plane| plane.len() == N));
+    let [mut l, mut r] = samples(|x| {
+        if T::SINGLE {
+            (x as f32).input()
+        } else {
+            x.input()
+        }
     });
-    let precision = if double {
-        Precision::Double
-    } else {
+    let precision = if T::SINGLE {
         Precision::Single
+    } else {
+        Precision::Double
     };
     session.block().context("engine not ready")?.automate(
         precision,
@@ -43,11 +36,8 @@ pub(super) fn automated(
         .enumerate()
     {
         for (frame, (out, x)) in got.into_iter().zip(reference).enumerate() {
-            let expected = if double {
-                f64::output(x)
-            } else {
-                f64::from(f32::output(x))
-            };
+            let out: f64 = out.into();
+            let expected: f64 = T::output(x).into();
             ensure!(
                 out.to_bits() == expected.to_bits(),
                 "{} at {} Hz {precision:?}, channel {ch}, frame {frame}. Got {out}, expected {expected}",

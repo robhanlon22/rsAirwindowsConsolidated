@@ -119,7 +119,8 @@ impl Unit {
         )
     }
 
-    fn render<T: Copy>(&self, rate: f64, mut samples: [[T; N]; 2]) -> Result<[[T; N]; 2]> {
+    fn render<T: Copy>(&self, rate: f64, mut samples: [Vec<T>; 2]) -> Result<[Vec<T>; 2]> {
+        ensure!(samples.iter().all(|plane| plane.len() == N));
         #[repr(C)]
         struct List {
             count: u32,
@@ -292,20 +293,16 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(latency == f64::from(session.latency()) / 44100.);
     }
     for &rate in RATES {
-        let double = samples();
-        let single = double.map(|c| c.map(|s| s as f32));
+        let double = samples(|x| x);
+        let single = samples(|x| x as f32);
         session
             .activate(rate, rs_consolidated::Layout::Stereo)
             .context("rate")?;
-        crate::reference::compare(
-            &session,
-            false,
-            unit.render(rate, single)?.map(|p| p.map(f64::from)),
-        )?;
+        crate::reference::automated(&session, unit.render(rate, single)?, &[])?;
         session
             .activate(rate, rs_consolidated::Layout::Stereo)
             .context("rate")?;
-        crate::reference::compare(&session, true, unit.render(rate, double)?)?;
+        crate::reference::automated(&session, unit.render(rate, double)?, &[])?;
     }
     let factory = unit.cocoa_factory(path)?;
     if gui {

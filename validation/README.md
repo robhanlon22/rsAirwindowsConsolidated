@@ -44,6 +44,13 @@ registered in that process. Omit `--gui` to skip native windows. The
 CLAP rejection check deliberately supplies a truncated state stream.
 The following save must still describe the original selection.
 
+To check the host on a 1 MiB stack, run this after packaging. It runs
+the same CLAP and VST3 comparisons without opening windows.
+
+```sh
+cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
+```
+
 For the experimental AUv3, run the [AudioToolbox host](../auv3/examples/auv3_host.rs)
 on macOS. It creates the principal class in the current process, loads
 the manual’s AUv3 downloads and compares the public render block with

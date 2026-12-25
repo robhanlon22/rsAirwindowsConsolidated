@@ -144,8 +144,8 @@ fn process(
     let delay = reference
         .activate(rate, rs_consolidated::Layout::Stereo)
         .context("rate")?;
-    let mut f64_samples = samples();
-    let mut f32_samples = f64_samples.map(|c| c.map(|s| s as f32));
+    let mut f64_samples = samples(|x| x);
+    let mut f32_samples = samples(|x| x as f32);
     let mut c64 = f64_samples.each_mut().map(|c| c.as_mut_ptr());
     let mut c32 = f32_samples.each_mut().map(|c| c.as_mut_ptr());
     let channels = if double {
@@ -184,14 +184,10 @@ fn process(
         ensure!(processor.setProcessing(0) == kResultOk);
         ensure!(component.setActive(0) == kResultOk);
     }
-    crate::reference::automated(
-        &reference,
-        double,
-        if double {
-            f64_samples
-        } else {
-            f32_samples.map(|p| p.map(f64::from))
-        },
-        &automation::timeline(),
-    )
+    let changes = automation::timeline();
+    if double {
+        crate::reference::automated(&reference, f64_samples, &changes)
+    } else {
+        crate::reference::automated(&reference, f32_samples, &changes)
+    }
 }

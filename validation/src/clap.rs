@@ -263,10 +263,10 @@ fn process(
     for double in [false, true] {
         let mut inputs = AudioPorts::with_capacity(2, 1);
         let mut outputs = AudioPorts::with_capacity(2, 1);
-        let mut f64_input = samples();
-        let mut f32_input = f64_input.map(|c| c.map(|s| s as f32));
-        let mut f64_out = [[f64::NAN; N]; 2];
-        let mut f32_out = [[f32::NAN; N]; 2];
+        let mut f64_input = samples(|x| x);
+        let mut f32_input = samples(|x| x as f32);
+        let mut f64_out = std::array::from_fn(|_| vec![f64::NAN; N]);
+        let mut f32_out = std::array::from_fn(|_| vec![f32::NAN; N]);
         let (source, mut destination) = if double {
             let source = inputs.with_input_buffers([AudioPortBuffer {
                 latency: 0,
@@ -308,16 +308,11 @@ fn process(
             None,
             None,
         )?;
-        reference::automated(
-            reference,
-            double,
-            if double {
-                f64_out
-            } else {
-                f32_out.map(|p| p.map(f64::from))
-            },
-            &changes,
-        )?;
+        if double {
+            reference::automated(reference, f64_out, &changes)?;
+        } else {
+            reference::automated(reference, f32_out, &changes)?;
+        }
     }
     if rate == 48_000. && layout == Layout::Stereo {
         ensure!(delay > 0 && (delay as usize) < N);
@@ -328,8 +323,8 @@ fn process(
         ensure!(latency.get(&handle) == delay);
         let mut inputs = AudioPorts::with_capacity(2, 1);
         let mut outputs = AudioPorts::with_capacity(2, 1);
-        let mut dry = samples();
-        let mut actual = [[f64::NAN; N]; 2];
+        let mut dry = samples(|x| x);
+        let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
         let source = inputs.with_input_buffers([AudioPortBuffer {
             latency: 0,
             channels: AudioPortBufferType::f64_input_only(

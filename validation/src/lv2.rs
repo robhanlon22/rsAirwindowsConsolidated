@@ -122,7 +122,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     };
     for &rate in RATES {
         let mut controls: [f32; COUNT] = std::array::from_fn(|i| GALACTIC.default_value(i));
-        let mut planes = samples().map(|c| c.map(|x| x as f32));
+        let mut planes = samples(|x| x as f32);
         let mut latency = -1f32;
         let mut saved = Memory::default();
         let session = Session::new(find("ConsoleX3").context("console")?);
@@ -209,7 +209,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             run(instance, N as u32);
             ensure!(latency == delay as f32);
             planes.swap(0, 1);
-            crate::reference::automated(&session, false, planes.map(|c| c.map(f64::from)), &[])?;
+            crate::reference::automated(&session, planes, &[])?;
             drop(unit);
         }
     }
