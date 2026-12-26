@@ -74,9 +74,32 @@ fn native(root: &Path, ext: &str) -> PathBuf {
     }
 }
 
+#[cfg(windows)]
+fn mapped(path: &Path) -> bool {
+    // Probe the existing image without loading a new copy. The host uses
+    // distinct filenames for CLAP and VST3, and opens just one at a time.
+    let name = path.file_name().expect("packaged plug-in filename");
+    libloading::os::windows::Library::open_already_loaded(name).is_ok()
+}
+
 fn desktop(root: &Path, gui: bool) -> Result<()> {
-    clap::check(&native(root, "clap"), gui)?;
-    vst::check(&native(root, "vst3"), gui)
+    let clap = native(root, "clap");
+    let vst3 = native(root, "vst3");
+    // A Windows editor can leave a window class or worker alive beyond
+    // DLL unload. Exercise repeated module swaps on the same UI thread.
+    let passes = if cfg!(windows) && gui { 4 } else { 1 };
+    for pass in 1..=passes {
+        eprintln!("Desktop pass {pass}/{passes}, loading CLAP");
+        clap::check(&clap, gui)?;
+        #[cfg(windows)]
+        ensure!(!mapped(&clap), "CLAP library still loaded");
+        eprintln!("Released CLAP, loading VST3");
+        vst::check(&vst3, gui)?;
+        #[cfg(windows)]
+        ensure!(!mapped(&vst3), "VST3 library still loaded");
+        eprintln!("Released VST3");
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {

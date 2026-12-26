@@ -44,6 +44,9 @@ synthetic inputs and opens no audio device. On macOS the Audio Unit is
 registered in that process. Omit `--gui` to skip native windows. The
 CLAP rejection check deliberately supplies a truncated state stream.
 The following save must still describe the original selection.
+On Windows, `--gui` runs four CLAP and VST3 passes on the same UI
+thread. Each pass opens each editor twice and checks that the DLL
+loads and unloads before the next format starts.
 
 To check the host on a 1 MiB stack, run this after packaging. It runs
 the same CLAP and VST3 comparisons without opening windows.

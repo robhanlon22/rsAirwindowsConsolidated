@@ -44,6 +44,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Load only this workspace's locally built CLAP binary. Clack
     // retains the library until the last plug-in instance is destroyed.
     let entry = unsafe { PluginEntry::load(path) }?;
+    #[cfg(windows)]
+    ensure!(crate::mapped(path), "missing loaded CLAP library");
     let factory = entry.get_plugin_factory().context("missing CLAP factory")?;
     let mut descriptors = factory.plugin_descriptors();
     let plugin = descriptors.next().context("missing CLAP descriptor")?;
@@ -184,6 +186,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         }
     }
     if gui {
+        eprintln!("CLAP attaching the editor twice");
         let mut window = crate::parent_window()?;
         for (_pass, rate) in [(0, 44100.), (1, 192000.)] {
             let handle = instance.plugin_handle();

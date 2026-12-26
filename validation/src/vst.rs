@@ -31,6 +31,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Only the suite's packaged VST3 is tested here. It accepts a
     // null module handle. Every derived COM interface drops before close.
     let module = unsafe { airwindows_host_kit::Module::load(path) }?;
+    #[cfg(windows)]
+    ensure!(crate::mapped(path), "missing loaded VST3 library");
     let factory = module.factory();
     let mut info = MaybeUninit::<PClassInfo>::uninit();
     // SAFETY: The trusted module is loaded and the factory and its outputs
@@ -114,6 +116,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(view.onSize(&mut rect) == kResultOk);
         ensure!(view.getSize(&mut rect) == kResultOk && rect.right == 960 && rect.bottom == 600);
         if gui {
+            eprintln!("VST3 attaching the editor twice");
             let mut parent = crate::parent_window()?;
             let (frame, ptr) = Vst3Frame::create()?;
             ensure!(view.setFrame(ptr.as_ptr()) == kResultOk);
