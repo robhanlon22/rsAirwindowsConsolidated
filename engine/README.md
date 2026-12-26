@@ -32,8 +32,13 @@ select, save, restore and release the last handle off the audio thread.
 
 ## Render a block
 
-Activate at the host’s rate, 44.1–192 kHz. Use equal-length left and right
-buffers even for mono. The right buffer is scratch space for a mono output.
+Use `Session::activate` for native rates of 44.1–192 kHz. CLAP uses
+`Session::activate_with_conversion` for 1 kHz to 1 MHz. It preserves
+the native path and [converts other rates](../PORTING.md#clap-sample-rates-and-delay).
+Offsets and delay are always in host samples.
+
+Use equal-length left and right buffers even for mono. The right buffer
+is scratch space for a mono output.
 `Precision::Single` selects the processor’s single-precision path with
 widened storage. `Precision::Double` keeps the double path.
 
@@ -45,7 +50,9 @@ pins the effect and controls while the UI prepares a replacement.
 
 Read `Session::latency` after a selection or setup change. The host
 owns compensation. For a format that needs reactivation, call
-`Block::hold_latency` on each callback and request a restart when the
-delay changes. Keep the audio thread free of display parsing and host
+`Block::hold_latency` on each callback and request a restart when
+`Session::latency_changed` returns true. This includes changes to the
+processor delay that round to the same host sample.
+Keep the audio thread free of display parsing and host
 queries. [Porting notes](../PORTING.md) describe the control map and
 saved state. The [direct tests](tests/engine.rs) provide more examples.

@@ -132,6 +132,11 @@ Reopen the host and look for **rsAirwindowsConsolidated** under
 **rsAirwindows**. Rescan if needed. Separate plug-in IDs let this build
 coexist with the original Consolidated and the individual effects.
 
+CLAP accepts project rates from 1 kHz to 1 MHz. Between 44.1 and
+192 kHz the effect runs directly at the project rate. Outside that
+range, CLAP converts the audio and reports the added delay to the host.
+See [sample rates and delay](PORTING.md#clap-sample-rates-and-delay).
+
 ## Verify and contribute
 
 Use `cargo xtask check` and `cargo xtask test` for lint, reference

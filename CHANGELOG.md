@@ -2,6 +2,7 @@
 
 ## Numbered releases
 
+- Run CLAP in projects from 1 kHz to 1 MHz, including 8 kHz voice recordings. The plug-in reports the delay in project samples and keeps bypass at the original bandwidth.
 - Browse Consolidated, the individual effects and rsMeter in the [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/). The editor and Rack read the same effect descriptions, listening notes and Airwindopedia articles offline.
 - Use the suite’s VST3 factory, CLAP editor and gesture handling, and AUv2 buffer and callback code. Consolidated keeps its own sessions, automation slots and audio tests.
 - Build each [release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases) from `rsAirwindowsConsolidated-N.tar.gz`. The app and plug-ins display the release number. Desktop and Rack packages are available from manual GitHub Actions runs.
