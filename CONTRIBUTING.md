@@ -26,9 +26,10 @@ cargo xtask test
 - `check` runs rustfmt and Clippy. Use `cargo xtask check --format` to
   apply formatting before linting.
 - `test` checks the 16 Audio Unit preset files and runs the workspace
-  tests, including Rustdoc examples. On macOS and Linux it also
-  compares the original registry and C++ callback. Use Python 3.11 or
-  later and a C++17 compiler. Set `CXX` to select the compiler.
+  tests, including Rustdoc examples. On macOS and Linux it also tests
+  the sync helper offline and compares the original registry and C++
+  callback. Use Python 3.11 or later and a C++17 compiler. Set `CXX`
+  to select the compiler.
 - Without the original history, use `cargo test --locked --workspace --all-features`.
   The [comparison guide](validation/README.md) lists the narrower checks.
 
@@ -157,21 +158,28 @@ The desktop `package` and `verify` commands omit Rack.
 
 ## Sync with Airwindows
 
-1. Compare the new airwin2rack registry and callback with the
-   [pinned reference](PORTING.md). Keep the new commit reachable in Git.
-   Update `BASE` in [registry.py](validation/registry.py). The original
-   callback and Rack drivers import that same revision.
-2. Update the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows)
-   dependencies in [Cargo.toml](Cargo.toml) together. Use one reviewed
-   revision for processors, catalog, editors, GPUI, native adapters,
-   and build tools. Inspect the [lockfile](Cargo.lock) for unrelated
-   changes. The build needs no sibling checkout, submodules, or JUCE.
-3. Check the [offline manual](https://github.com/robhanlon22/rsAirwindows/tree/main/manual)
-   and [examples](site/README.md) for changes to controls, guide text,
-   screenshots, and presets. Update the [credits](THIRD_PARTY.md) and
-   [porting notes](PORTING.md) when the source changes.
-4. Add a regression test for each behavior change. Review the
-   [validation record](VALIDATION.md) and [changelog](CHANGELOG.md).
+Use the [Consolidated sync skill](.agents/skills/airwindows-consolidated-sync/SKILL.md)
+to review both sources. From a full clone, run the inventory with
+Python 3.11 or later.
+
+```sh
+python3 -B .agents/skills/airwindows-consolidated-sync/scripts/upstream_delta.py --fetch
+```
+
+The helper fetches both public tips, lists the changes since each pin,
+and compares the original menu with the [offline registry](https://github.com/robhanlon22/rsAirwindows/tree/main/manual).
+It leaves your branch, index, working files, and pins unchanged.
+
+- [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) supplies
+  Rust crates. Update their revision together in [Cargo.toml](Cargo.toml)
+  and inspect the [lockfile](Cargo.lock).
+- [airwin2rack](https://github.com/baconpaul/airwin2rack) supplies the
+  C++ reference. The registry, callback, and Rack checks read `BASE`
+  from [registry.py](validation/registry.py). Keep that commit reachable
+  in Git history. A PR that brings in new upstream ancestry needs a
+  regular merge commit.
+
+The build needs no sibling checkout, submodules, or JUCE.
 
 ## Documentation and shared crates
 
