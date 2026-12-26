@@ -53,7 +53,7 @@ impl Main<'_> {
         let s = &self.shared.session;
         let setup = s.entry().metadata.setup_parameter();
         let changed = self.setup.get() != setup;
-        let restart = self.active.get() && (s.latency() != self.latency.get() || changed);
+        let restart = self.active.get() && (s.latency_changed() || changed);
         let flags = if changed && !self.active.get() {
             self.setup.set(setup);
             ParamRescanFlags::ALL

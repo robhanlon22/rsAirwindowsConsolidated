@@ -81,14 +81,23 @@ It does not test Rack’s own window, scrolling or cable gestures.
 ## Independent validators
 
 [clap-validator 0.4.1](https://github.com/free-audio/clap-validator/tree/0.4.1)
-ran 44 checks on the macOS CLAP bundle. It passed 35, skipped eight and
-reported one failure with no warnings. The varying-rate check expects
-activation at 8 kHz. Consolidated rejects this unsupported clock, as
-do the [individual CLAP effects](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/clap/src/audio.rs).
-The supported range is 44.1–192 kHz, including fractional rates.
-Run the complete validator to see that boundary.
+ran all 44 checks on the macOS CLAP bundle. It passed 36 with no
+failures or warnings. The eight skips cover optional preset discovery,
+note ports, port activation and configurable audio ports. The varying-rate
+test passed on one instance across all 13 clocks, including 8 kHz,
+768 kHz and 1,234.5678 Hz.
+
+The [CLAP host](validation/src/clap.rs) also checks a tone against the
+reported delay, compares the dry samples exactly and returns to a native
+rate. The [clock tests](engine/tests/host_rates.rs) cover both precisions,
+one-frame callbacks, filter rejection, automation timing and reset.
+They compare a two-millisecond control ramp with and without a bypass
+interval at 8, 32, 384 and 768 kHz.
+They measure heap activity with a change on every frame and distinguish
+processor delays that round to the same project sample.
 
 ```sh
+cargo test --locked -p rs-consolidated --test host_rates
 clap-validator validate "$PWD/dist/rsAirwindowsConsolidated.clap"
 ```
 

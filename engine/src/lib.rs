@@ -22,6 +22,7 @@
 #![forbid(unsafe_code)]
 mod automation;
 mod controls;
+mod rate;
 mod render;
 mod sample;
 pub use sample::Sample;
@@ -32,6 +33,7 @@ use airwindows_panel::{Feed, Panel};
 use atomic_refcell::AtomicRefCell;
 pub use controls::{BYPASS, COUNT, INPUT, MONO, OUTPUT, Parameters, SLOTS, UNITY, gain};
 use crossbeam_utils::atomic::AtomicCell;
+use rate::Clock;
 pub use render::Block;
 use render::Prepared;
 use state::Snapshot;
@@ -52,7 +54,7 @@ use std::{
     },
 };
 
-/// Supported host rates, in Hz.
+/// Native processor rates in Hz. See also [Session::activate_with_conversion].
 pub const SAMPLE_RATES: std::ops::RangeInclusive<f64> = 44_100.0..=192_000.0;
 /// A defensible upper limit on frames per callback, including offline bounces.
 pub const MAX_FRAMES: usize = 1 << 20;
@@ -241,7 +243,7 @@ impl Session {
         let prepared = (rate != 0.).then(|| {
             Prepared::new(
                 s.entry,
-                rate,
+                Clock::new(rate),
                 self.layout(),
                 &self.0.feed,
                 self.0.active_latency.load(Relaxed),
@@ -267,6 +269,21 @@ impl Session {
         if !SAMPLE_RATES.contains(&rate) {
             return None;
         }
+        self.activate_with_conversion(rate, layout)
+    }
+
+    /// Prepare a host running at 1 kHz through 1 MHz. Native clocks use
+    /// [the same path as usual](Self::activate). Other clocks use a pair of
+    /// linear-phase filters and report the total delay in host frames.
+    /// Converted sessions hold that delay until the host reactivates them.
+    pub fn activate_with_conversion(&self, rate: f64, layout: Layout) -> Option<u32> {
+        if !(1_000.0..=1_000_000.0).contains(&rate) {
+            return None;
+        }
+        let clock = Clock::new(rate);
+        if !SAMPLE_RATES.contains(&clock.processor) {
+            return None;
+        }
         let mut writer = self
             .0
             .writer
@@ -278,10 +295,10 @@ impl Session {
         let latency = state
             .entry
             .metadata
-            .configured_latency(rate, |i| state.values[i]);
+            .configured_latency(clock.processor, |i| state.values[i]);
         self.0.active_latency.store(latency, Release);
         self.publish(&mut writer, state, Some(self.selection()));
-        Some(latency)
+        Some(clock.host_latency(latency))
     }
     /// Replace only the effect and its settings. Trim and bypass follow the instance.
     pub fn select(&self, entry: &'static Entry) {
@@ -317,7 +334,10 @@ impl Session {
     }
     /// Clock in Hz. Inactive instances display timings at 44.1 kHz.
     pub fn rate(&self) -> f64 {
-        f64::from_bits(self.0.rate.load(Acquire)).max(44_100.)
+        match self.0.rate.load(Acquire) {
+            0 => 44_100.,
+            bits => f64::from_bits(bits),
+        }
     }
     /// Negotiated bus layout.
     pub fn layout(&self) -> Layout {
@@ -327,12 +347,21 @@ impl Session {
             _ => Layout::Stereo,
         }
     }
-    /// Current delay in samples, including setup menus.
+    /// Current delay in host samples, including setup menus and conversion.
     pub fn latency(&self) -> u32 {
+        let clock = Clock::new(self.rate());
+        clock.host_latency(self.processor_latency(clock))
+    }
+    /// Whether a fixed-latency host needs to reactivate this session.
+    /// Even changes smaller than one host sample can shift the filter phase.
+    pub fn latency_changed(&self) -> bool {
+        self.processor_latency(Clock::new(self.rate())) != self.0.active_latency.load(Acquire)
+    }
+    fn processor_latency(&self, clock: Clock) -> u32 {
         let bank = self.0.slots.latest();
         bank.entry()
             .metadata
-            .configured_latency(self.rate(), |i| bank.value(i))
+            .configured_latency(clock.processor, |i| bank.value(i))
     }
     /// Current control value or zero for an invalid ID.
     pub fn value(&self, index: usize) -> f32 {

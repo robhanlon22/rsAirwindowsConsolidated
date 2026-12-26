@@ -262,10 +262,80 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             window.detached()?;
         }
     }
+    host_clocks(&mut instance)?;
     println!(
-        "CLAP passed all three layouts and automation at {} rates in both precisions. Window checks {gui}",
+        "CLAP passed all three layouts and automation at {} native rates in both precisions, plus converted clocks. Window checks {gui}",
         RATES.len()
     );
+    Ok(())
+}
+
+// Exercise the actual CLAP latency extension. A unity BitShiftGain should
+// reproduce an in-band tone at the reported delay. The bypassed samples
+// must be the original host samples, including content above the DSP band.
+fn host_clocks(instance: &mut PluginInstance<Host>) -> Result<()> {
+    let handle = instance.plugin_handle();
+    let state = handle.get_extension::<PluginState>().context("no state")?;
+    let effect = Session::new(airwindows_manual::find("BitShiftGain").context("missing effect")?);
+    state.load(&handle, &mut effect.state().as_slice())?;
+    let latency = handle
+        .get_extension::<PluginLatency>()
+        .context("no latency")?;
+    for rate in [8_000., 768_000., 12_345.678, 384_000., 22_050., 48_000.] {
+        let mut processor = instance
+            .activate(
+                |_, _| (),
+                PluginAudioConfiguration {
+                    sample_rate: rate,
+                    min_frames_count: 1,
+                    max_frames_count: N as u32,
+                },
+            )?
+            .start_processing()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let delay = latency.get(&instance.plugin_handle()) as usize;
+        ensure!(
+            delay < N / 3 && (delay == 0) == (rate == 48_000.),
+            "{rate} Hz latency {delay}"
+        );
+        let mut signal = [1., -0.5].map(|gain| {
+            (0..N)
+                .map(|i| gain * (0.05 * i as f64).sin())
+                .collect::<Vec<_>>()
+        });
+        let bypass = N - 129..N - 10;
+        signal[0][bypass.start - delay + 1] += 0.125;
+        let events = [(bypass.start, 1.), (bypass.end, 0.)].map(|(at, value)| {
+            ParamValueEvent::new(
+                at as u32,
+                ClapId::new(BYPASS as u32),
+                Pckn::match_all(),
+                value,
+            )
+        });
+        let actual = stereo_block(
+            &mut processor,
+            &mut signal,
+            &InputEvents::from_buffer(&events),
+        )?;
+        for (input, output) in signal.iter().zip(actual) {
+            ensure!(output.iter().all(|x| x.is_finite()));
+            for i in (2 * delay)..(bypass.start - delay) {
+                ensure!(
+                    (output[i] - input[i - delay]).abs() < 0.0001,
+                    "{rate} Hz alignment at {i}"
+                );
+            }
+            for i in bypass.clone() {
+                ensure!(output[i] == input[i - delay], "{rate} Hz bypass at {i}");
+            }
+        }
+        ensure!(
+            instance.access_shared_handler(|r| r.0.load(Relaxed)) == 0,
+            "spurious CLAP restart"
+        );
+        instance.deactivate(processor.stop_processing());
+    }
     Ok(())
 }
 
@@ -369,28 +439,8 @@ fn process(
         let other = Session::new(airwindows_manual::find("PurestGain").context("missing effect")?);
         state.load(&handle, &mut other.state().as_slice())?;
         ensure!(latency.get(&handle) == delay);
-        let mut inputs = AudioPorts::with_capacity(2, 1);
-        let mut outputs = AudioPorts::with_capacity(2, 1);
         let mut dry = samples(|x| x);
-        let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
-        let source = inputs.with_input_buffers([AudioPortBuffer {
-            latency: 0,
-            channels: AudioPortBufferType::f64_input_only(
-                dry.iter_mut().map(|c| InputChannel::variable(&mut c[..])),
-            ),
-        }]);
-        let mut destination = outputs.with_output_buffers([AudioPortBuffer {
-            latency: 0,
-            channels: AudioPortBufferType::f64_output_only(actual.iter_mut().map(|c| &mut c[..])),
-        }]);
-        processor.process(
-            &source,
-            &mut destination,
-            &InputEvents::empty(),
-            &mut OutputEvents::void(),
-            None,
-            None,
-        )?;
+        let actual = stereo_block(&mut processor, &mut dry, &InputEvents::empty())?;
         for (input, output) in dry.iter().zip(actual) {
             let skip = delay as usize;
             ensure!(
@@ -409,4 +459,35 @@ fn process(
         instance.deactivate(processor.stop_processing());
     }
     Ok(())
+}
+
+fn stereo_block(
+    processor: &mut StartedPluginAudioProcessor<Host>,
+    signal: &mut [Vec<f64>; 2],
+    events: &InputEvents<'_>,
+) -> Result<[Vec<f64>; 2]> {
+    let mut inputs = AudioPorts::with_capacity(2, 1);
+    let mut outputs = AudioPorts::with_capacity(2, 1);
+    let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
+    let source = inputs.with_input_buffers([AudioPortBuffer {
+        latency: 0,
+        channels: AudioPortBufferType::f64_input_only(
+            signal
+                .iter_mut()
+                .map(|c| InputChannel::variable(&mut c[..])),
+        ),
+    }]);
+    let mut destination = outputs.with_output_buffers([AudioPortBuffer {
+        latency: 0,
+        channels: AudioPortBufferType::f64_output_only(actual.iter_mut().map(|c| &mut c[..])),
+    }]);
+    processor.process(
+        &source,
+        &mut destination,
+        events,
+        &mut OutputEvents::void(),
+        None,
+        None,
+    )?;
+    Ok(actual)
 }

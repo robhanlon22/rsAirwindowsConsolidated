@@ -30,10 +30,31 @@ desks and the mono filter add other ways to narrow the list.
 
 Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/PROVENANCE.md)
 for the sample-rate calibration, numerical fixes and intentional changes
-to each effect. Consolidated activates the same processor at the negotiated
-clock and preserves the suite’s single and double paths. It adds no
-second layer of resampling or random noise. ClipOnly3Mod, Madoggy and
-Slew4Mod have distinct keys and their own comparison notes.
+to each effect. At 44.1–192 kHz Consolidated runs the processor directly
+at the negotiated clock. It preserves the suite’s single and double paths
+without adding noise. ClipOnly3Mod, Madoggy and Slew4Mod have distinct
+keys and their own comparison notes.
+
+## CLAP sample rates and delay
+
+CLAP also accepts slower and faster projects, from 1 kHz to 1 MHz.
+The [converter](engine/src/rate.rs) uses the smallest whole multiplier
+or divisor that puts the processor in its native range. An 8 kHz project
+runs six processor samples per frame at 48 kHz. A 768 kHz project runs
+one per four frames at 192 kHz. Fractional project rates keep the same
+integer relationship. A partial group carries over to the next callback.
+
+Each [linear-phase filter](engine/src/rate/filter.rs) adds 64 samples
+at the slower clock. The wet signal is band-limited to that clock. CLAP
+adds the processor delay and aligns the result to a whole project sample.
+For example, at 8 kHz BitShiftGain reports 128 samples and ClipOnly
+reports 129. The dry delay holds the original samples at full bandwidth.
+
+The host sees control edits immediately. The processor receives them
+with the corresponding audio, on the first available tick after the
+input filter delay. Bypass switches at the requested host sample and
+freezes the effect and both filters. Reactivation and reset clear the
+filter histories and pending edits.
 
 ## From one callback to the next
 
