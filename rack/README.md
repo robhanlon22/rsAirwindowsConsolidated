@@ -1,50 +1,64 @@
-# Consolidated for VCV Rack 2
+# rsAirwindows Consolidated for VCV Rack 2
 
-See the [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-for search, CV, polyphony, MixMaster routing and block latency.
+Patch one module and switch between 568 effects without repatching
+the inputs. Rack supplies its own controls. The first ten effect
+parameters have a knob, a depth control, and a control voltage (CV) input.
 
-## Install
+## Install the module
 
-[Build the module](#build) and locate the `.vcvplugin` file in `dist/`.
-Choose **Help → Open user folder** in Rack.
-Quit Rack and place the file in the folder for your platform. Rack
-extracts the module on launch.
+Use the complete `.vcvplugin` file from [your local build](#build).
+In Rack, choose **Help → Open user folder**, then quit Rack. Copy the
+file into the matching folder and relaunch Rack. Rack unpacks it for you.
 
-| Archive suffix | Folder under the Rack user folder |
-| --- | --- |
-| `-mac-arm64.vcvplugin` | `plugins-mac-arm64/` |
-| `-lin-x64.vcvplugin` | `plugins-lin-x64/` |
+| Platform | File ending | Folder inside the Rack user folder |
+| --- | --- | --- |
+| Apple silicon | `-mac-arm64.vcvplugin` | `plugins-mac-arm64/` |
+| x86-64 Linux | `-lin-x64.vcvplugin` | `plugins-lin-x64/` |
 
-## First patch
+## Patch a reverb
 
-1. Set the sample rate between 44.1 and 192 kHz. Turn down your monitors.
-   The module treats 5 V as digital full scale. Generators and high gain
-   settings can produce loud signals.
-2. Insert **rsAirwindows → Consolidated**. Patch the left input for mono
-   or both inputs for stereo. Connect both outputs to your mixer.
-3. Click **Galactic**, type an effect name and press Enter. Turn the
-   orange knobs to adjust the sound. Set the blue depth knobs to the
-   center to turn off modulation. Use **+ more** for additional controls.
-4. Open **Guide** for offline listening notes, the signal path and Chris’s
-   Airwindopedia article. Click outside the guide to return to the patch.
+1. Set Rack to 44.1–192 kHz. Turn down your monitors. The module
+   treats ±5 V as digital full scale. Generators and high gain settings
+   can produce loud signals.
+2. Add **rsAirwindows → Consolidated**. Patch a short sound into **IN L**
+   and both outputs to a mixer. For a stereo source, connect **IN R** too.
+3. Leave **Galactic** selected. Turn the orange **Dry/Wet** knob down
+   to hear the original attack alongside the reverb. Center the blue
+   depth knob to turn off modulation.
+4. Choose **Guide** to read the listening notes, signal path, and
+   Airwindopedia article offline. Click outside the guide to return.
+
+Click the effect name and type `PurestGain`. Press Enter to load the
+first match. Switching cuts off the old tail. For effects with more
+than ten controls, click the **+** count near the bottom for additional
+sliders. Right-click the panel for **Routing**, **Collection**, and
+**Lock effect**.
+
+The default four-frame block adds three samples of delay before any
+delay in the effect itself. The [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
+covers larger blocks, the six routing modes, polyphonic CV, and MixMaster.
 
 ## Build
 
-With a matching [Rack 2 SDK](https://vcvrack.com/manual/Building), a C++
-compiler, GNU Make, jq, rsync and zstd, run these from the workspace root.
+Start in the [source folder](https://github.com/robhanlon22/rsAirwindowsConsolidated#build).
+Use the matching [Rack 2 SDK](https://vcvrack.com/manual/Building), a
+C++17 compiler, GNU Make, jq, rsync, and zstd. For Ubuntu, see the
+[Rack host libraries](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/CONTRIBUTING.md#vcv-rack-2).
+Set `RACK_DIR` to the extracted SDK folder containing `plugin.mk`.
+With the SDK in `~/Rack-SDK`, run these commands from the workspace root.
 
 ```sh
-export RACK_DIR=/path/to/Rack-SDK
+export RACK_DIR="$HOME/Rack-SDK"
 cargo xtask package rack
 cargo xtask verify rack
 ```
 
-The build generates `plugin.json` and writes a `.vcvplugin` to `dist/`.
-The [Rack manifest](https://vcvrack.com/manual/Manifest) uses the SDK major
-version. Consolidated release `N` therefore uses `2.N.0` in the manifest and
-archive name. The SDK test host loads the staged binary directly. Both
-commands leave your Rack user folder alone.
+The build generates `rack/plugin.json` and writes the package to `dist/`.
+The [Rack manifest](https://vcvrack.com/manual/Manifest) uses the SDK
+major version. Build `N` uses `2.N.0` in the manifest and filename.
+Verification checks the archive and loads the staged module with the
+SDK. Both commands leave your Rack user folder alone.
 
-Chris Johnson created [Airwindows](https://www.airwindows.com/). Paul
-Walker designed [Airwin2Rack](https://github.com/baconpaul/airwin2rack).
+Chris Johnson created [Airwindows](https://www.airwindows.com/).
+Paul Walker designed [Airwin2Rack](https://github.com/baconpaul/airwin2rack).
 [Support Chris on Patreon](https://www.patreon.com/airwindows).

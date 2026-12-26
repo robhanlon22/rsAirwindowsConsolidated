@@ -1,136 +1,166 @@
 # Compare a change
 
-Use a full Git clone. The original source is read with `git show` at the
-[reference revision](../PORTING.md). Neither command checks out another
-branch or edits a plug-in folder.
+Start with the smallest test that exercises your change. If a problem
+appears only in a host, build and load that format next. See
+[validation results and limits](../VALIDATION.md) for the pass criteria.
+
+| What changed | Start here |
+| --- | --- |
+| Selection, state, or processing | `cargo test --locked -p rs-consolidated` |
+| Rates outside 44.1–192 kHz | `cargo test --locked -p rs-consolidated --test host_rates` |
+| Editor or preferences | `cargo test --locked -p rs-consolidated-editor` |
+| WAV playback or export | `cargo test --locked -p rs-consolidated-app` |
+| Rack routing | `cargo test --locked -p rs-consolidated-rack` |
+| Native plug-in | [Load the packaged binaries](#test-the-packaged-binaries) |
+
+Run commands at the [workspace root](../CONTRIBUTING.md). The Rust tests
+work in a source release. Only the comparisons with the original source
+need the full Git history.
+
+## Compare the original registry and callback
+
+Use a full clone on macOS or Linux with Python 3.11 or later and a
+C++17 compiler. Set `CXX` to select the compiler. Both checks read
+[the pinned original](../PORTING.md) with `git show` without switching
+branches.
 
 ```sh
 cargo test --locked -p rs-consolidated --test registry registry_matches_upstream -- --exact --ignored
 python3 -B validation/original.py
 ```
 
-The first command runs [the independent extractor](registry.py) against
-the C++ registration calls and compares every row with the registry
-embedded in the pinned `airwindows-manual` crate. It also checks the
-ordering, collections and mono flags.
+The first check [extracts the registry](registry.py) from C++ registration
+calls and compares every row with the one embedded in `airwindows-manual`.
+A mismatch points to the name, order, category, collection, or mono flag.
 
-The second command copies the original base class, six processor pairs,
-the full templated callback body and the cubic gain code into a temporary
-directory. [original.cpp](original.cpp) supplies the small buffer, bus
-and parameter interfaces the callback uses. It writes deterministic
-inputs, settings and expected samples at the host precision. The
-[Rust comparison](../engine/examples/original.rs) checks every output
-sample before the temporary directory is released. Set `CXX` to select
-another C++17 compiler.
-
-The direct Rust tests require neither Git history nor C++ fixtures.
-
-```sh
-cargo test --locked -p rs-consolidated
-cargo test --locked -p rs-consolidated-editor
-cargo test --locked -p rs-consolidated-rack
-```
+The [second driver](original.py) extracts the original base class, six
+processors, templated callback, and cubic gain code into a temporary
+directory. [The C++ harness](original.cpp) supplies small buffer, bus,
+and parameter interfaces. It writes deterministic inputs, settings, and
+expected output at the host precision. [The Rust comparison](../engine/examples/original.rs)
+checks each sample before the temporary files disappear. Expect
+**960 matching renders**.
 
 ## Test the packaged binaries
+
+Rebuild the full desktop set so each format comes from the same source.
+The [test host](src/main.rs) opens trusted local binaries by path and
+uses synthetic audio. It never opens an audio device.
 
 ```sh
 cargo xtask package
 cargo xtask verify --gui
 ```
 
-Add `--debug` to both commands to test the packages in `dist/debug/`.
-The [host](src/main.rs) loads local binaries by path. It uses
-synthetic inputs and opens no audio device. On macOS the Audio Unit is
-registered in that process. Omit `--gui` to skip native windows. The
-CLAP rejection check deliberately supplies a truncated state stream.
-The following save must still describe the original selection.
-On Windows, `--gui` runs four CLAP and VST3 passes on the same UI
-thread. Each pass opens each editor twice and checks that the DLL
-loads and unloads before the next format starts.
+Omit `--gui` for headless checks. Add `--debug` to both commands for
+`dist/debug/`. To check [32-bit x86 plug-ins](../CONTRIBUTING.md#32-bit-hosts)
+on Windows or Linux, add `--i686` to both commands. The test host must
+report **Testing 32-bit x86 plug-ins**.
 
-To check the host on a 1 MiB stack, run this after packaging. It runs
-the same CLAP and VST3 comparisons without opening windows.
+The CLAP check deliberately supplies a truncated state stream. The
+next save must still describe the original selection. On Windows, the
+GUI test repeats the CLAP and VST3 sequence four times on the same
+thread. Each format must release its DLL before the next one loads.
+
+For the separate 1 MiB stack check, package the optimized CLAP and VST3
+plug-ins first. This test runs without windows.
 
 ```sh
 cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
 ```
 
-For the experimental AUv3, run the [AudioToolbox host](../auv3/examples/auv3_host.rs)
-on macOS. It creates the principal class in the current process, loads
-the manual’s AUv3 presets, rejects the matching AUv2 files and compares
-all 568 factory renders with the engine. Add `-- --headless` to skip the AppKit window.
+### Check Audio Units
+
+On macOS, `cargo xtask verify --gui` registers AUv2 in the test process.
+Run the [AudioToolbox host](../auv3/examples/auv3_host.rs) separately
+for the experimental AUv3 extension.
 
 ```sh
 cargo run --locked -p rs-consolidated-auv3 --example auv3_host
 ```
 
-On Linux, install `lilv-utils` and add `--lv2-info`. The [metadata
-check](../xtask/src/lv2.rs) uses a temporary LV2 search path. It checks
-the release, ports, latency, state and X11 UI, then compares every preset
-name with the manual. For native builds it also checks the standalone
-app’s `--version` and `--list` output. The audio test also opens the
-plug-in without a URI mapper. It checks every sample against the engine,
-checks for `LV2_STATE_ERR_NO_FEATURE` on unmapped state calls, then
-supplies a mapper only during save and restore.
+Append `-- --headless` to skip the AppKit window. The host creates the
+principal class in process, compares 568 factory renders, and checks
+the [AUv3 presets](../site/README.md#audio-unit-presets). Loading an
+AUv2 preset into AUv3 must leave the current state unchanged.
 
-CI also checks the project, port and preset definitions with
-`lv2_validate dist/rsAirwindowsConsolidated.lv2/*.ttl`. On Debian and
-Ubuntu, install `lv2-dev` and `sordi` for this check. For the x86 build
-use `dist/i686/rsAirwindowsConsolidated.lv2/*.ttl`.
+### Check LV2 and editor gestures
 
-For [32-bit x86 plug-ins](../README.md#32-bit-windows-and-linux-hosts),
-run `cargo xtask package --i686` and `cargo xtask verify --i686 --gui`.
-The validation program runs as a 32-bit process. Use `cargo xtask archive
---i686` to package the verified plug-ins and notices from `dist/i686/`.
-
-Use X11 or Xvfb for Linux editor checks. Test the first drag, focus
-loss and closing a CLAP editor mid-drag on a **private Xvfb display**.
-The opt-in flag sends pointer events to the display. Add `--i686` to
-check the 32-bit build.
+Install the [Linux test tools](../CONTRIBUTING.md#linux-build-dependencies).
+After packaging, validate the generated Turtle files and ask Lilv to
+inspect only this build.
 
 ```sh
-RSAIRWINDOWS_XVFB_DRAG=1 xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo xtask verify --gui --lv2-info
+lv2_validate dist/rsAirwindowsConsolidated.lv2/*.ttl
+cargo xtask verify --lv2-info
 ```
 
-With a matching Rack SDK, run the [separate host](rack.cpp) using
-`cargo xtask package rack` followed by `cargo xtask verify rack`.
-See [the Rack guide](../rack/README.md#build) for prerequisites.
+The [discovery check](../xtask/src/lv2.rs) verifies release metadata,
+ports, latency, state, X11 support, and all 568 preset names. On a
+native build it also checks the app’s `--version` and `--list`. For
+x86, use `dist/i686/rsAirwindowsConsolidated.lv2/*.ttl` and add
+`--i686` to `verify`.
 
-To run the host with the original Rack callbacks as well, use a full
-clone and keep `RACK_DIR` set. This is the check used by the Rack jobs.
+Use a **private Xvfb display** for the following check. It moves the
+pointer and changes focus on the selected display. The `-noreset` flag
+keeps the server alive between editors.
+
+```sh
+RSAIRWINDOWS_XVFB_DRAG=1 xvfb-run -a -s "-noreset -screen 0 1280x800x24" \
+  cargo xtask verify --gui --lv2-info
+```
+
+The host checks the first drag, loss of focus, and closing CLAP during
+a drag. Add `--i686` to the final command for a 32-bit host.
+
+## Compare Rack routing
+
+Follow the [Rack build instructions](../rack/README.md#build). Keep
+`RACK_DIR` set to the matching SDK. The [SDK host](rack.cpp) can load
+the staged module without a full clone.
 
 ```sh
 cargo xtask package rack
+cargo xtask verify rack
+```
+
+With a full clone, also run the original callbacks.
+
+```sh
 python3 -B validation/rack_reference.py
 ```
 
-The [driver](rack_reference.py) extracts the original port and mode IDs,
-block buffers, routing switch and two process functions. The
-[comparison](rack_reference.cpp) feeds the original and the staged
-module identical voltages, trims and CV. A mismatch reports the rate,
-mode, block size, CV layout, sample, port and channel. The original
-sources live in a temporary directory and stay out of the archive.
+The [driver](rack_reference.py) extracts the original port and mode
+IDs, block buffers, routing switch, and two process functions.
+[The comparison](rack_reference.cpp) feeds identical voltages, trims,
+and CV to both implementations. Expect **720 matching cases**. A failure
+identifies the rate, mode, block size, CV layout, sample, port, and
+channel.
 
-For the optional [guide preview](rack_guide.cpp) run the same check with
-a local TrueType font in a graphical session. On Linux you can also use
-Xvfb with software OpenGL.
+For a [guide preview](rack_guide.cpp), set `RACK_GUIDE_FONT` to a local
+TrueType file and rerun the host in a graphical session. For example,
+on Ubuntu with the fonts above, run the following command.
 
 ```sh
-RACK_GUIDE_FONT=/path/to/font.ttf cargo xtask verify rack
+RACK_GUIDE_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+  xvfb-run -a cargo xtask verify rack
 ```
 
-It uses the SDK’s NanoVG renderer to check line lengths and vertical
-positions for every article. Inspect `rack/build/guide.png` for the
-Galactic example. The module uses Rack’s own font at runtime.
+The SDK’s NanoVG renderer checks line lengths and vertical positions
+for all 568 articles. Inspect `rack/build/guide.png` for Galactic.
+The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/provenance.csv)
-and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/PROVENANCE.md).
-The manual checks each referenced record when it builds. To investigate
-a sound difference, start with the same effect, parameters, sample rate,
-precision, block size and starting history. Compare a direct processor
-with the session before comparing two native wrappers.
+Reproduce a sound difference with the same effect, settings, layout,
+rate, precision, block size, and starting history.
 
-See [VALIDATION.md](../VALIDATION.md) for the coverage of each check and
-[PORTING.md](../PORTING.md) for intentional differences.
+1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/provenance.csv)
+   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/PROVENANCE.md)
+   for calibration or intentional changes.
+2. Compare the direct processor with the [Consolidated session](../engine/README.md).
+   If the first difference occurs here, inspect trims, mono folding,
+   bypass, and latency before changing the processor.
+3. Compare the session with the packaged format. If only one format
+   differs, inspect its precision, buffer mapping, and event offsets.
+   Include the first differing frame in your [report](../CONTRIBUTING.md#submit-a-pull-request).

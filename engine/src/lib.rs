@@ -1,24 +1,43 @@
-//! One selectable Airwindows effect, independent of plug-in SDKs and graphics.
+//! Process one Airwindows effect at a time, without a plug-in SDK or a window.
 //!
-//! Select effects, activate and restore sessions on a control thread. Use
-//! [Session::block] once per callback. The audio thread only swaps indices
-//! and borrows preallocated storage. The control thread retires old effects.
+//! A [`Session`] connects the controls, meters, and audio for one instance.
+//! Clone the handle for its editor. Create a second session to process another
+//! track with independent history.
 //!
-//! # Example
+//! - On a control thread, [choose an effect](Session::new), [parse values](Parameters::parse),
+//!   and [activate the session](Session::activate) for the host's rate and layout.
+//! - On the audio thread, [borrow one block](Session::block) per callback.
+//!   [Render in place](Block::render) or [apply timed changes](Block::automate).
+//! - On a control thread, [change effects](Session::select), [save](Session::state)
+//!   or [restore](Session::restore) the settings, and release the last handle.
+//!
+//! # Lower the level by 6 dB
+//!
+//! The first control of PurestGain uses decibels. Parse the displayed value
+//! once and store the normalized setting before processing 64 stereo frames.
 //!
 //! ```
 //! use airwindows_dsp::Precision;
-//! use rs_consolidated::{Layout, Session};
 //! use airwindows_manual::find;
+//! use rs_consolidated::{Layout, Parameters, Session};
 //!
-//! let session = Session::new(find("PurestGain").expect("catalog entry"));
-//! let latency = session.activate(48_000., Layout::Stereo).expect("supported rate");
-//! assert_eq!(latency, 0);
+//! let gain = find("PurestGain").expect("catalog entry");
+//! let session = Session::new(gain);
+//! let value = gain.parse(0, "-6 dB").expect("display value");
+//! assert_eq!(value, 0.425);
+//! assert!(session.set(0, value));
+//! assert_eq!(session.activate(48_000.0, Layout::Stereo), Some(0));
+//!
 //! let mut left = [0.25; 64];
 //! let mut right = [-0.25; 64];
-//! let mut block = session.block().expect("one audio thread");
+//! let mut block = session.block().expect("one active callback");
 //! block.render(Precision::Double, &mut left, &mut right, 0);
+//! assert!(left[63] > 0.0 && left[63] < 0.25);
+//! assert!(right[63] < 0.0 && right[63] > -0.25);
 //! ```
+//!
+//! [`Session::activate`] returns the delay in host frames. Here `Some(0)`
+//! means the configuration succeeded and needs no latency compensation.
 #![forbid(unsafe_code)]
 mod automation;
 mod controls;
@@ -56,7 +75,7 @@ use std::{
 
 /// Native processor rates in Hz. See also [Session::activate_with_conversion].
 pub const SAMPLE_RATES: std::ops::RangeInclusive<f64> = 44_100.0..=192_000.0;
-/// A defensible upper limit on frames per callback, including offline bounces.
+/// Largest block size in frames accepted at CLAP, VST3, and AUv3 setup.
 pub const MAX_FRAMES: usize = 1 << 20;
 
 /// Native channel arrangement. The effect always has distinct L and R histories.
@@ -178,7 +197,12 @@ struct Shared {
     peaks: [AtomicU32; 4],
 }
 
-/// Cloned handles share the selected effect, parameters, editor size and meters.
+/// A shared effect selection, set of controls, editor size, and meter feed.
+///
+/// A new session is inactive. Call [`Self::activate`] before the first callback.
+/// Each [`Block`] pins the active processor until that block is dropped. A new
+/// selection becomes visible to the controls immediately and to audio on a later
+/// block. The control thread prepares and retires processors.
 #[derive(Clone)]
 pub struct Session(Arc<Shared>);
 
@@ -305,7 +329,10 @@ impl Session {
         self.publish(&mut writer, state, Some(self.selection()));
         Some(clock.host_latency(latency))
     }
-    /// Replace only the effect and its settings. Trim and bypass follow the instance.
+    /// Prepare a fresh effect with its default controls on a control thread.
+    ///
+    /// Input and output trims, bypass, mono output, and editor size survive a
+    /// selection. The old processor's tail ends when audio adopts the new one.
     pub fn select(&self, entry: &'static Entry) {
         let mut writer = self
             .0
@@ -324,7 +351,8 @@ impl Session {
     pub fn entry(&self) -> &'static Entry {
         self.0.slots.latest().entry()
     }
-    /// New activation, effect or restored session. Ordinary knob edits leave this alone.
+    /// Processor generation. Activation, selection, and restore each advance it.
+    /// For a retained UI control, use [`Self::selection`] instead.
     pub fn generation(&self) -> u64 {
         self.0.slots.latest().generation.load(Acquire)
     }
@@ -333,7 +361,10 @@ impl Session {
     pub fn selection(&self) -> u64 {
         self.0.slots.latest().selection.load(Acquire)
     }
-    /// A retained host control can only edit the selection that created it.
+    /// Apply an edit from a retained host control.
+    ///
+    /// Uses the same validation as [`Self::set`] and also returns `false` when
+    /// the supplied [selection](Self::selection) no longer owns this slot.
     pub fn set_for_selection(&self, selection: u64, index: usize, value: f32) -> bool {
         self.0.slots.latest().edit(selection, index, value)
     }
@@ -372,8 +403,11 @@ impl Session {
     pub fn value(&self, index: usize) -> f32 {
         self.0.slots.latest().value(index)
     }
-    /// Update a control without waiting. An invalid slot or a concurrent change
-    /// to the same control can reject the edit.
+    /// Write a normalized value to a zero-based slot without waiting.
+    ///
+    /// Returns `false` for an unused slot, a nonfinite value, or a lost race
+    /// with another writer. Finite values clamp to the unit interval. A block
+    /// already in progress keeps its own copy. Use [`Block::set`] to change it.
     pub fn set(&self, index: usize, value: f32) -> bool {
         let bank = self.0.slots.latest();
         bank.edit(bank.selection.load(Acquire), index, value)

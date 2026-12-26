@@ -3,10 +3,16 @@ use super::{Block, COUNT, Parameters};
 use airwindows_dsp::Precision;
 
 impl Block<'_> {
-    /// Render sorted (sample offset, slot, normalized value) changes. Later
-    /// writes at the same offset win. Ignore invalid offsets and redundant
-    /// echoes so they cannot split a processor's block-relative ramp.
-    /// A zero-frame flush applies all values without advancing histories.
+    /// Apply sorted `(frame_offset, slot, normalized_value)` changes in place.
+    ///
+    /// Offsets and slots start at zero. For nonempty buffers, events before
+    /// the last accepted offset or past the final frame are skipped. The last
+    /// valid change to each slot at a given offset wins. Repeated values
+    /// leave the processor's block-relative ramps uninterrupted.
+    ///
+    /// Pass two empty slices to apply edits without advancing audio. In that
+    /// case the offsets do not limit which events apply. Unequal lengths
+    /// skip both audio and edits.
     pub fn automate(
         &mut self,
         precision: Precision,

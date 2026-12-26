@@ -79,7 +79,11 @@ impl fmt::Debug for Block<'_> {
 }
 
 impl Session {
-    /// Begin a callback. None means unprepared or already processing. Never waits.
+    /// Borrow one processor for a complete callback without waiting.
+    ///
+    /// Returns `None` if activation has not completed or another block is
+    /// live. Dropping the block returns the processor and its history to
+    /// the session. Keep the same block across automation segments.
     pub fn block(&self) -> Option<Block<'_>> {
         let mut cursor = self.0.cursor.try_borrow_mut().ok()?;
         let bank = self.0.slots.begin_block(&mut cursor);
@@ -137,9 +141,15 @@ impl Block<'_> {
             }
         }
     }
-    /// Process one segment of a host callback. Pass the number of frames still to
-    /// come for block-relative ramps. Both slices must have the same length, even
-    /// with a single physical channel. In mono the right slice is scratch space.
+    /// Process one segment in place. Pass `0` for a complete callback.
+    ///
+    /// For a split callback, `remaining` counts the frames after this segment
+    /// so ramps can reach the end of the original block. For two segments of
+    /// 16 and 48 frames, pass `48` and then `0`.
+    ///
+    /// Both paths use `f64` storage. The precision selects the processor's
+    /// arithmetic. In mono, provide a right scratch slice and take the output
+    /// from the left. Empty or unequal slices leave the buffers untouched.
     pub fn render(
         &mut self,
         precision: Precision,

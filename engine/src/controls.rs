@@ -35,7 +35,12 @@ pub(super) fn level_gain(value: f32, single: bool) -> f64 {
     x * x * x * MAX_GAIN
 }
 
-/// The host controls associated with an effect. All values use normalized travel.
+/// Convert between the selected effect's displayed units and normalized controls.
+///
+/// Slots start at zero. Effect controls occupy the first [`SLOTS`] positions.
+/// [`INPUT`], [`OUTPUT`], [`BYPASS`], and [`MONO`] have the same meaning in
+/// every session. Check [`Self::label`] before exposing a slot to the host.
+/// Parse and format text on the control thread.
 pub trait Parameters {
     /// Active name or None for an unused slot.
     fn label(&self, index: usize) -> Option<&'static str>;
@@ -45,7 +50,8 @@ pub trait Parameters {
     fn display(&self, index: usize, value: f32) -> String;
     /// Convert a displayed value or menu label to a normalized setting.
     fn parse(&self, index: usize, text: &str) -> Option<f32>;
-    /// Apply host range and switch rules, ignoring invalid writes.
+    /// Reject unused slots and nonfinite values. Clamp other values to 0–1
+    /// and switch bypass and mono output on at or above 0.5.
     fn normalized(&self, index: usize, value: f32) -> Option<f32>;
 }
 

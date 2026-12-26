@@ -1,160 +1,211 @@
 # Validation
 
-These checks measure separate parts of the port. The
-[comparison guide](validation/README.md) gives the commands.
-[Porting notes](PORTING.md) identify the source revisions and the
-deliberate changes to the original.
+Use the [comparison guide](validation/README.md) to reproduce a check.
+Choose the reference according to the question you want to answer.
+
+| Question | Reference |
+| --- | --- |
+| Does the browser preserve the original collections? | The registration calls in airwin2rack at `3117e4a` |
+| Does Consolidated route and scale the signal as before? | The original C++ callback with deterministic inputs |
+| Does each selection run the right processor? | A separately activated Rust processor from the pinned suite |
+| Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
+
+The [porting notes](PORTING.md) describe intentional differences. The
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/VALIDATION.md)
+covers comparisons of the individual processors with Chris Johnson’s
+originals.
 
 ## Reference renders
 
-| Check | Signals and settings | Passing condition |
-| --- | --- | --- |
-| Original registry | All 537 registrations at `3117e4a` | Names, categories, order, mono flags and collections match the extracted table |
-| Original callback | 23-frame channel-specific patterns at 44.1, 48, 96 and 192 kHz | All 960 cases match the C++ output at host precision |
-| Original Rack callbacks | DCVoltage and BitShiftPan, six modes, five block sizes, three CV layouts and four rates | Every output voltage and channel count matches for all 720 cases |
-| Shared processors | 568 effects × four clocks × two precisions, 63 frames at factory settings | Identical output to a separately activated rsAirwindows kernel, correct latency, finite samples and no heap activity in the measured callbacks |
-| Session changes | Valid, truncated and malformed state, selections during rendering and editing, grouped automation, bypass and latency changes | A failed load preserves the session. The current callback keeps its processor. A suspended edit cannot overwrite a recycled bank. A new latency takes effect at the agreed boundary. |
-| WAV rendering | Mono and stereo inputs, dry delay, tails and 24-bit PCM at 96 kHz | Display and normalized settings write identical floats. Existing files stay intact. Failed reads leave no partial WAV. |
-| WAV playback | A short stereo loop at 44.1 kHz, played at its original clock, 48 and 96 kHz | Both channels retain their levels. Pause consumes no samples. The worker exits when the output disconnects. |
+### Browser and engine
 
-The original comparison uses BitShiftGain, BitShiftPan, LeftoMono,
-RightoMono, DCVoltage and PurestGain. Each runs in single and double
-precision with stereo, mono input to stereo, mono left and mono average.
-Five level and bypass settings include unity, the unity deadband, nonzero
-trims, output silence and bypass. Clang on macOS and GCC on Linux both
-matched. This exercises the original callback with stand-ins for the
-JUCE buffer and bus interfaces.
+[Registry tests](engine/tests/registry.rs) compare all 537 original
+registrations by name, category, order, mono flag, and collection.
+The full catalog has 568 entries, including 13 Console desks. The search
+tests include a category, a control name, a prefixed name, and an empty
+favorites list.
 
-The full catalog comparison uses the Rust suite as its reference. It
-checks selection and rendering through Consolidated. For per-effect
-comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/VALIDATION.md).
-Repeated tests of a short factory block cannot cover every parameter,
-long feedback history or interaction between effects and host automation.
+The [C++ comparison](validation/original.cpp) covers 960 renders of
+23 frames each. It uses different left and right patterns so a swapped
+channel cannot pass by coincidence. Every sample must match at the host
+precision. Both Clang on macOS and GCC on Linux have matched.
+
+| Dimension | Cases |
+| --- | --- |
+| 6 effects | BitShiftGain, BitShiftPan, LeftoMono, RightoMono, DCVoltage, PurestGain |
+| 4 rates | 44.1, 48, 96, and 192 kHz |
+| 2 precisions | Single and double |
+| 4 channel choices | Stereo, mono to stereo, mono left, and mono average |
+| 5 settings | Unity, inside the unity region, nonzero trims, output silence, and bypass |
+
+The harness substitutes small buffer and bus interfaces for JUCE.
+It exercises the original callback. To check every selection, the
+[Rust engine test](engine/tests/engine.rs) runs a 63-frame factory
+block through each of 568 processors at the four rates in both
+precisions. It checks identical output against the direct Rust kernel,
+finite samples, reported latency, and zero measured heap activity.
+
+[Session tests](engine/src/lib.rs) cover a change during rendering and
+a paused write to a recycled bank. The current callback keeps its effect.
+An obsolete edit must fail even if the replacement control has the same
+value. Malformed or truncated state must preserve the current selection.
+Other cases cover grouped automation, bypass, and latency changes.
+
+### WAV playback and export
+
+The [export tests](app/tests/offline.rs) and [WAV reader tests](app/src/wave.rs)
+use mono and stereo files, including 24-bit PCM at 96 kHz. They compare
+displayed and normalized controls, account for the reported delay and
+tail, and verify that failed reads leave no partial file. Reusing an
+output name must leave the existing file intact.
+
+The [playback tests](app/src/audio.rs) use a 317-frame stereo loop with
+different channel levels. They cover 44.1 kHz playback without conversion,
+44.1 → 48 and 96 kHz, 96 → 44.1 and 48 kHz, and 32 → 192 kHz. After
+the converter settles, the last 4,096 frames of a 16,384-frame capture
+must retain both levels within 0.001. A paused callback consumes no
+frames. Disconnecting the consumer must let the worker exit.
 
 ## Native plug-ins
 
-`cargo xtask verify --gui` loads the packaged binaries. It compares
-rendered samples with a separate Rust session at 44.1, 47.952048, 48,
-88.2, 96, 132.3, 176.4 and 192 kHz. The host allocates its 2,051-frame
-test buffers on the heap before processing. It uses synthetic inputs
-and a temporary parent window. CI also runs the CLAP and VST3 checks
-without windows on a thread with a 1 MiB stack.
+The [desktop test host](validation/src/main.rs) loads local binaries by
+path. It uses [asymmetric synthetic input](validation/src/input.rs) and
+a [separate reference](validation/src/reference.rs). The 2,051-frame
+test buffers live on the heap before processing begins. The eight native
+rates are 44.1, 47.952048, 48, 88.2, 96, 132.3, 176.4, and 192 kHz.
+The small-stack check runs CLAP and VST3 without windows on a thread
+with a 1 MiB stack.
 
-On Windows and Linux, `cargo xtask verify --i686` runs a 32-bit x86
-host against the modules in `dist/i686/`. Packaging checks each PE or
-ELF image and selects the VST3 directory for that processor. The host
-looks up the paths independently, loads the binaries and repeats the
-audio and state comparisons. CI runs the same 568-effect engine test
-in the x86 process, including the allocation checks.
-
-Linux CI checks every generated Turtle file with `lv2_validate` and
-uses a private Xvfb display for both architectures. The host
-opens the editor, checks that it paints, resizes it and opens it again.
-It holds the first press during keyboard focus transfer, then drags
-Galactic’s Replace dial in CLAP and VST3 or the ConsoleX3 fader in LV2.
-The first drag must send a complete automation gesture on release.
-On reopen, moving focus away must end the gesture before release.
-The CLAP host then destroys the editor during another drag. It checks
-that the plug-in unregisters its timer and ends the gesture without
-another timer tick.
-
-On macOS the host reads the five packaged property lists with `plutil`.
-It compares bundle identifiers and version fields with the expected
-release, checks the Audio Unit subtypes and factories, and verifies the
-AUv3 principal class. The host gets these expectations independently of
-the packager.
-
-| Format | Additional coverage |
+| Format | What must work |
 | --- | --- |
-| CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio. Separate tests exercise gesture retries across selection and document changes. |
-| VST3 | Component and controller interfaces, all 568 state round trips and parameter displays, short state reads, stepped bypass, interpolated trim with repeated endpoints, invalid queue entries, window attachment and sizing |
-| AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
-| AUv3 | All 568 factory parameter trees and stereo renders at 48 kHz. Retained controls, document recall, host latency notifications, scheduled steps and ramps, eight AUv3 presets and rejection of the eight AUv2 counterparts. |
-| LV2 | Lilv discovery of 46 ports, state, X11 and all 568 presets with `--lv2-info`. The native host tests audio without a URI mapper, mapping at creation or during state calls, all 568 factory state round trips, invalid state, crossed channels and a resize before the first idle callback. |
-| Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
+| [CLAP](validation/src/clap.rs) | Catalog state and parameters, three bus layouts, both precisions, timed edits, truncated streams, restart, and delayed dry audio |
+| [VST3](validation/src/vst.rs) | Component and controller, 568 state round trips and parameter displays, short reads, stepped bypass, interpolated trims, repeated endpoints, invalid queue entries, and editor sizing |
+| [AUv2](validation/src/au.rs) | Process-local registration, parameter and property queries, single and double precision, preset loads, and the Cocoa view |
+| [LV2](validation/src/lv2.rs) | State round trips for all 568 entries, invalid state, crossed channels, and a resize before the first idle callback |
 
-The [AUv3 host](auv3/examples/auv3_host.rs) runs separately using the
-registered view controller class. It tests Galactic in all three planar
-f32 layouts at eight rates. It checks borrowed and supplied audio buffers,
-crossed inputs, bypass and zero Rust heap activity during rendering.
-It checks the output trim during a ramp that spans two callbacks. The
-parameter tree reports the destination and the saved session recalls
-the last rendered value. Ramps on menus and switches must do nothing.
-The AppKit check opens, resizes, detaches and reopens the editor.
-This in-process test leaves system extension discovery and out-of-process
-hosting unverified.
+Gestures have separate checks for retries across selection and document
+changes. The [LV2 metadata check](xtask/src/lv2.rs) uses Lilv to discover
+46 ports, state, the X11 UI, and 568 named presets. The audio host also
+runs without a URI mapper. Unmapped state calls must return
+`LV2_STATE_ERR_NO_FEATURE`. Providing the mapper at creation or only
+during save and restore must work.
 
-The [Rack comparison](validation/rack_reference.cpp) runs the original
-mono and polyphonic callbacks alongside the packaged module. Each render
-covers four blocks with changing audio and trims. Modulation returns to
-the same value at each block boundary. This isolates the timing of CV
-sampling from the suite’s smoothing of changing targets. MixMaster inputs
-use both full cables when comparing the two polyphonic implementations.
+### Windows and Linux
 
-[Rust tests](rack/src/tests.rs) compare all 568 selections with the named
-processor at 48 kHz, including the 15 samples of delay for a 16-sample
-block. They check changing CV targets, all 16 pair counts, short and
-odd cables, mono CV fan-out, per-channel CV, gain and allocation counts
-across voice replacement. The Rack host test uses the SDK’s real module
-interface without opening the full Rack application. The optional
-NanoVG preview checks all 568 guide layouts with a supplied font.
-It does not test Rack’s own window, scrolling or cable gestures.
+A 32-bit test host loads the x86 binaries in `dist/i686/` and repeats
+the audio and state comparisons. The packager checks the PE or ELF
+architecture and VST3 path. The host derives paths independently.
+CI also runs the catalog-wide engine and allocation tests inside a
+32-bit process.
+
+On Windows, the GUI check loads CLAP and VST3 in turn, opens each
+editor twice, and verifies that the DLL leaves the process before the next
+format loads. Four passes exercise this sequence on one UI thread.
+
+Linux jobs check each Turtle file with `lv2_validate` and run both
+architectures on private Xvfb displays. They inspect pixels, resize,
+and reopen each editor. The [pointer check](validation/src/gesture.rs)
+holds the first press across keyboard focus transfer. It drags Galactic’s
+**Replace** dial in CLAP and VST3 and a ConsoleX3 fader in LV2.
+
+Releasing the mouse must end the gesture. On reopen, losing focus must
+end it before release. Destroying the CLAP editor mid-drag must end the
+gesture and unregister the timer without another tick.
+
+### macOS and AUv3
+
+The host reads five bundle property lists with `plutil`. It independently
+checks identifiers, version fields, Audio Unit subtypes and factories,
+and the AUv3 principal class.
+
+The [AUv3 host](auv3/examples/auv3_host.rs) creates that class in process.
+It compares all 568 factory parameter trees and stereo renders at 48 kHz.
+It checks retained controls, document recall, latency notifications, eight
+AUv3 presets, and rejection of the eight AUv2 counterparts.
+
+Galactic runs in three planar `f32` layouts at eight rates. The host checks
+borrowed and supplied buffers, crossed inputs, bypass, and zero measured
+Rust heap activity. A scheduled trim ramp crosses two callbacks. The
+provider must report the destination while the saved session contains
+the last rendered value. The test allows AudioToolbox’s cached getter
+to refresh without rendering another sample. Ramps on menus and switches
+must leave their values unchanged.
+
+The AppKit check attaches, resizes, detaches, and reopens the editor.
+System extension discovery and out-of-process hosting require separate
+checks in an actual host.
+
+### VCV Rack 2
+
+The [original Rack comparison](validation/rack_reference.cpp) runs
+DCVoltage and BitShiftPan through six modes, five block sizes, three CV
+layouts, and four rates. All 720 cases must match the original output
+voltages and channel counts. Each spans four blocks with changing audio
+and trims. CV returns to the same value at each block boundary to isolate
+when the module samples it from how the processor smooths a change.
+MixMaster cases use two full input cables.
+
+[Rust tests](rack/src/tests.rs) compare all 568 selections at 48 kHz,
+including the 15 samples of buffering for a 16-frame block. They check
+changing CV targets, all 16 pair counts, short and odd cables, mono CV
+fan-out, per-channel CV, gain, and allocations during voice replacement.
+
+The [SDK host](validation/rack.cpp) checks registration, patch recall,
+16 channels, four rates, malformed routing and block sizes, and the last
+faders of ConsoleX3 and ConsoleXPre. The optional
+[NanoVG preview](validation/rack_guide.cpp) checks 568 guide layouts with
+a supplied font. Testing Rack’s window, scrolling, and cable gestures
+requires Rack itself.
 
 ## Independent validators
 
 [clap-validator 0.4.1](https://github.com/free-audio/clap-validator/tree/0.4.1)
-ran all 44 checks on the macOS CLAP bundle. It passed 36 with no
-failures or warnings. The eight skips cover optional preset discovery,
-note ports, port activation and configurable audio ports. The varying-rate
-test passed on one instance across all 13 clocks, including 8 kHz,
-768 kHz and 1,234.5678 Hz.
+ran 44 checks on the macOS CLAP bundle. **36 passed** with no warnings
+or failures. The other eight skipped optional preset discovery, note
+ports, port activation, and configurable audio ports. The varying-rate
+test used one instance across 13 clocks, including 8 kHz, 768 kHz, and
+1,234.5678 Hz.
 
-The [CLAP host](validation/src/clap.rs) also checks a tone against the
-reported delay, compares the dry samples exactly and returns to a native
-rate. The [clock tests](engine/tests/host_rates.rs) cover both precisions,
-one-frame callbacks, filter rejection, automation timing and reset.
-They compare a two-millisecond control ramp with and without a bypass
-interval at 8, 32, 384 and 768 kHz.
-They measure heap activity with a change on every frame and distinguish
-processor delays that round to the same project sample.
+The CLAP host independently checks tone timing, exact dry samples, and
+a return to the native rate. The [clock tests](engine/tests/host_rates.rs)
+cover both precisions, one-frame callbacks, filter rejection, reset,
+and edits on every frame without heap activity. They check a two-millisecond
+ramp with and without bypass at 8, 32, 384, and 768 kHz. A latency test
+distinguishes processor delays that round to the same project sample.
+
+[pluginval](https://github.com/Tracktion/pluginval) at strictness 10
+exercises the macOS VST3 editor lifecycle, layouts, resizing, one-sample
+buffers, automation, and parameter fuzzing. To repeat these checks
+with both validators on your path, use a fresh `cargo xtask package`.
 
 ```sh
 cargo test --locked -p rs-consolidated --test host_rates
 clap-validator validate "$PWD/dist/rsAirwindowsConsolidated.clap"
-```
-
-On macOS use [pluginval](https://github.com/Tracktion/pluginval) as an
-independent VST3 check. The local strictness 10 run includes GUI
-lifecycle, layout negotiation, resizes, one-sample buffers, automation
-and parameter fuzzing. Run it on a freshly packaged bundle.
-
-```sh
 pluginval --strictness-level 10 --validate "$PWD/dist/rsAirwindowsConsolidated.vst3"
 ```
 
 ## Editor and manual
 
-The [editor tests](editor/src/tests.rs) check search, menu navigation,
-drag cancellation, text conversion, merging favorites across windows
-and preservation of locked or malformed preferences. Each of the 13
-desks gets a complete keyboard pass and fader drags at two aspect
-ratios, including releases outside the desk and focus loss. The
-optional Metal test draws actual scenes at the default size. Inspect
-the standard editor, menus, guide and each desk before copying images
-to the [manual](site/README.md).
+[Editor tests](editor/src/tests.rs) cover search, menu navigation, text
+conversion, drag cancellation, favorites across windows, and locked or
+malformed preferences. Each of the 13 desks gets a keyboard pass and
+fader drags at two aspect ratios, including release outside the desk and
+loss of focus. The [Metal preview](site/README.md#update-examples)
+renders real scenes for visual inspection.
 
-The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/) build checks all 568 pages, source revisions, comparison
-records, signal paths, presets, Open in the app commands, desk images
-and internal links. The browser checks cover 320, 390, 768, 1024 and
-1440 pixel widths, light and dark themes, search, collections, saved
-effects, clipboard and preset download.
+The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
+has its own checks for 568 pages, provenance, comparisons, signal paths,
+presets, app commands, desk images, and links. Browser checks cover 320,
+390, 768, 1,024, and 1,440 pixel widths, both themes, search, collections,
+saved effects, clipboard, and preset downloads.
 
 ## Limits
 
-The host tests use local binaries. They leave the host’s installed
-plug-ins, scratch projects and user files alone. They do not establish
-compatibility with every DAW, hardware input, audio device, screen reader
-or plug-in scanner. A cross-compile alone cannot establish Windows
-rendering or window behavior. Keep these checks distinct from a signed
-and notarized release or a listening test in a real session.
+The short factory renders cover the whole catalog at default settings.
+Long feedback histories, extreme settings, and interactions with host
+automation need targeted tests. The local hosts use synthetic audio
+and temporary windows. They leave installed plug-ins and user projects
+alone. Cross-compilation alone cannot check a window or a DLL unload.
+These results do not establish compatibility with every DAW, scanner,
+audio device, or screen reader. Listen in a real session before relying
+on a particular setup.
