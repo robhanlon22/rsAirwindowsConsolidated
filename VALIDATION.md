@@ -28,7 +28,7 @@ JUCE buffer and bus interfaces.
 The full catalog comparison uses the Rust suite as its reference. It
 checks selection and rendering through Consolidated. For per-effect
 comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/VALIDATION.md).
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/VALIDATION.md).
 Repeated tests of a short factory block cannot cover every parameter,
 long feedback history or interaction between effects and host automation.
 
@@ -55,6 +55,9 @@ It holds the first press during keyboard focus transfer, then drags
 Galactic’s Replace dial in CLAP and VST3 or the ConsoleX3 fader in LV2.
 The first drag must send a complete automation gesture on release.
 On reopen, moving focus away must end the gesture before release.
+The CLAP host then destroys the editor during another drag. It checks
+that the plug-in unregisters its timer and ends the gesture without
+another timer tick.
 
 On macOS the host reads the five packaged property lists with `plutil`.
 It compares bundle identifiers and version fields with the expected

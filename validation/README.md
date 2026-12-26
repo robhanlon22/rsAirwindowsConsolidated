@@ -83,9 +83,10 @@ run `cargo xtask package --i686` and `cargo xtask verify --i686 --gui`.
 The validation program runs as a 32-bit process. Use `cargo xtask archive
 --i686` to package the verified plug-ins and notices from `dist/i686/`.
 
-Use X11 or Xvfb for Linux editor checks. To test a real first drag and
-focus loss, use a **private Xvfb display**. The opt-in flag sends pointer
-events to the display. Add `--i686` to check the 32-bit build.
+Use X11 or Xvfb for Linux editor checks. Test the first drag, focus
+loss and closing a CLAP editor mid-drag on a **private Xvfb display**.
+The opt-in flag sends pointer events to the display. Add `--i686` to
+check the 32-bit build.
 
 ```sh
 RSAIRWINDOWS_XVFB_DRAG=1 xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo xtask verify --gui --lv2-info
@@ -124,8 +125,8 @@ Galactic example. The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/validation/provenance.csv)
-and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/validation/PROVENANCE.md).
+See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/provenance.csv)
+and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/PROVENANCE.md).
 The manual checks each referenced record when it builds. To investigate
 a sound difference, start with the same effect, parameters, sample rate,
 precision, block size and starting history. Compare a direct processor

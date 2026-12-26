@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Manual runs make downloadable desktop and Rack packages.
+  # Only manual runs retain the desktop and Rack archives.
   workflow_dispatch:
 
 concurrency:

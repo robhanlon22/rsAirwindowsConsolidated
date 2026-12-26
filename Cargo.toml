@@ -16,19 +16,19 @@ rs-consolidated = { path = "engine" }
 rs-consolidated-editor = { path = "editor" }
 rs-consolidated-product = { path = "product" }
 # Pin all shared types, DSP and the renderer to the same suite revision.
-airwindows-build = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-host-kit = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-clap-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-au-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-vst3-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-lv2-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-packaging = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-editor = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-manual = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-processors = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-panel = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
-airwindows-gpui = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4" }
+airwindows-build = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-host-kit = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-clap-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-au-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-vst3-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-lv2-core = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-packaging = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-editor = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-dsp = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-manual = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-processors = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-panel = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
+airwindows-gpui = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "c6ceb01912ccee03035b30f70271dfe65961e577" }
 anyhow = "1"
 raw-window-handle = { version = "0.6", features = ["std"] }
 allocation-counter = "0.8.1"

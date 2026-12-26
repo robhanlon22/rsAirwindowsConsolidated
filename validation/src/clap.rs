@@ -219,7 +219,15 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             window.verify_update(crate::REDRAW, &before)?;
             #[cfg(target_os = "linux")]
             if crate::gesture::enabled() {
-                drag(&mut instance, &window, &timers, _pass)?;
+                if _pass == 0 {
+                    drag(&mut instance, &window, &timers, Finish::Release)?;
+                } else {
+                    drag(&mut instance, &window, &timers, Finish::Blur)?;
+                    drag(&mut instance, &window, &timers, Finish::Destroy)?;
+                    timers.verify(false)?;
+                    window.detached()?;
+                    continue;
+                }
             }
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
@@ -238,11 +246,18 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
 }
 
 #[cfg(target_os = "linux")]
+enum Finish {
+    Release,
+    Blur,
+    Destroy,
+}
+
+#[cfg(target_os = "linux")]
 fn drag(
     instance: &mut PluginInstance<Host>,
     window: &crate::Window,
     timers: &ClapTimers,
-    pass: usize,
+    finish: Finish,
 ) -> Result<()> {
     use crate::gesture::{RAISED, REPLACE};
     use clack_host::events::{
@@ -267,10 +282,21 @@ fn drag(
     let control = ClapId::new(0);
     let before = params.get_value(&handle, control);
     let mut events = EventBuffer::new();
+    let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+    let mut closed = false;
+    let pass = usize::from(matches!(finish, Finish::Blur));
     window.drag(REPLACE, RAISED, pass, || {
-        timer.on_timer(&handle, id);
+        if !closed {
+            timer.on_timer(&handle, id);
+        }
         params.flush(&mut handle, &InputEvents::empty(), &mut events.as_output());
         let count = events.len() as usize;
+        // Close while XTest still holds the mouse. The editor must finish
+        // the gesture before returning, with no further timer callbacks.
+        if count == 2 && matches!(finish, Finish::Destroy) && !closed {
+            editor.destroy(&handle);
+            closed = true;
+        }
         (
             count,
             count > 0
