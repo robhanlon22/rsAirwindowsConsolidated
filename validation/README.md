@@ -158,8 +158,8 @@ The module uses Rack’s own font at runtime.
 Reproduce a sound difference with the same effect, settings, layout,
 rate, precision, block size, and starting history.
 
-1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/provenance.csv)
-   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/PROVENANCE.md)
+1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/validation/provenance.csv)
+   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/validation/PROVENANCE.md)
    for calibration or intentional changes.
 2. Compare the direct processor with the [Consolidated session](../engine/README.md).
    If the first difference occurs here, inspect trims, mono folding,

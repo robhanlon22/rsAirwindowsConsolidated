@@ -75,7 +75,7 @@ link below opens a full-size view of that desk.
 | Delete or Home | Restore the focused standard dial’s factory value. |
 
 Some hosts reserve function keys. On a Console desk, the
-[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
+[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/editor/README.md)
 handle keyboard and pointer input within the desk.
 
 ## Favorites and listening notes
@@ -123,7 +123,7 @@ check the folder’s write permissions and the size of `browser.txt`.
 ## Editor integration
 
 The [GPUI scene](src/paint.rs) uses the suite’s
-[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/gpui).
+[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/gpui).
 Each desk reads controls and meters from its own [session](../engine/README.md).
 The [input handler](src/input.rs) queues edits until the view releases
 its borrow, then forwards them to the host. Drags keep receiving

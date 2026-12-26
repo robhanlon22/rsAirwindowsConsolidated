@@ -5,6 +5,14 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## Unreleased
+
+- Synchronize the shared rsAirwindows crates through
+  [`ae64d1b4`](https://github.com/robhanlon22/rsAirwindows/tree/ae64d1b445b6cfdbfb3b369db180bd3d69662daa).
+  Consolidated continues to use its own presets and product guides;
+  the suite now builds its offline manual from crate-local data files.
+  Effect kernels, registry, plug-in IDs and control mappings are unchanged.
+
 ## [v422](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v422) — 2026-12-26
 
 - Fixed a crash when looping a stereo WAV through a device at a lower
