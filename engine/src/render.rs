@@ -1,6 +1,8 @@
 //! An audio callback borrows exactly one prepared processor and control bank.
 use super::{
-    BYPASS, Bank, COUNT, INPUT, Layout, MONO, OUTPUT, Parameters, Session, controls::level_gain,
+    BYPASS, Bank, COUNT, INPUT, Layout, MONO, OUTPUT, Parameters, Session,
+    controls::level_gain,
+    rate::{Clock, Converter},
 };
 use airwindows_dsp::{Effect, Precision, bypass::DryDelay, presets::ActivePreset};
 use airwindows_manual::Entry;
@@ -17,18 +19,20 @@ use std::{
 pub(super) struct Prepared {
     effect: Box<dyn Effect>,
     dry: DryDelay,
-    rate: f64,
+    converter: Option<Box<Converter>>,
+    clock: Clock,
     layout: Layout,
 }
 
 impl Prepared {
     pub(super) fn new(
         entry: &Entry,
-        rate: f64,
+        clock: Clock,
         layout: Layout,
         feed: &Arc<Feed>,
         active_latency: u32,
     ) -> Self {
+        let rate = clock.processor;
         let descriptor = airwindows_processors::entries()
             .nth(entry.index())
             .expect("catalog and processors are pinned together")
@@ -36,8 +40,11 @@ impl Prepared {
         debug_assert_eq!(entry.metadata.key, descriptor.key);
         Self {
             effect: Feed::observe(entry.console.then_some(feed), (descriptor.activate)(rate)),
-            dry: DryDelay::new(descriptor.max_latency_at(rate).max(active_latency)),
-            rate,
+            converter: clock.converter(active_latency),
+            dry: DryDelay::new(
+                clock.host_latency(descriptor.max_latency_at(rate).max(active_latency)),
+            ),
+            clock,
             layout,
         }
     }
@@ -76,14 +83,16 @@ impl Session {
     pub fn block(&self) -> Option<Block<'_>> {
         let mut cursor = self.0.cursor.try_borrow_mut().ok()?;
         let bank = self.0.slots.begin_block(&mut cursor);
-        let state = Some(bank.prepared.take()?);
+        let state = bank.prepared.take()?;
+        let active_latency = self.0.active_latency.load(Relaxed);
+        let fixed_latency = state.converter.is_some().then_some(active_latency);
         Some(Block {
             bank,
-            state,
+            state: Some(state),
             values: std::array::from_fn(|i| bank.value(i)),
             peaks: &self.0.peaks,
-            fixed_latency: None,
-            active_latency: self.0.active_latency.load(Relaxed),
+            fixed_latency,
+            active_latency,
             _cursor: cursor,
         })
     }
@@ -123,6 +132,9 @@ impl Block<'_> {
         if let Some(state) = self.state.as_mut() {
             state.effect.reset();
             state.dry.reset();
+            if let Some(converter) = &mut state.converter {
+                converter.reset();
+            }
         }
     }
     /// Process one segment of a host callback. Pass the number of frames still to
@@ -143,9 +155,11 @@ impl Block<'_> {
             return;
         };
         let values = &self.values;
-        let latency = meta.configured_latency(state.rate, |i| values[i]);
+        let latency = meta.configured_latency(state.clock.processor, |i| values[i]);
         let pending = self.fixed_latency.is_some_and(|delay| delay != latency);
-        let latency = self.fixed_latency.unwrap_or(latency);
+        let latency = state
+            .clock
+            .host_latency(self.fixed_latency.unwrap_or(latency));
         state.dry.set_latency(latency);
         if state.layout != Layout::Stereo {
             right.copy_from_slice(left);
@@ -155,7 +169,8 @@ impl Block<'_> {
             peaks[i] = peak(channel);
         }
         if pending || values[BYPASS] != 0. {
-            // Preserve the Consolidated bypass freeze and keep the host's delay.
+            // Freeze the entire wet path, including both filters. The dry
+            // path stays at the host rate and skips both trims.
             if latency != 0 {
                 for (l, r) in left.iter_mut().zip(right.iter_mut()) {
                     let mut sample = [0.; 2];
@@ -165,24 +180,36 @@ impl Block<'_> {
             }
         } else {
             state.dry.advance(left, right);
-            level(precision, left, right, values[INPUT]);
-            let controls = &values[..meta.params.len()];
-            state.effect.set_block_tail(remaining);
-            if precision.is_single() {
-                state.effect.process_f32(state.rate, controls, left, right);
-            } else {
-                state.effect.process(state.rate, controls, left, right);
-            }
-            if state.layout == Layout::Mono && values[MONO] != 0. {
-                for (l, r) in left.iter_mut().zip(right.iter()) {
-                    *l = if precision.is_single() {
-                        f64::from((*l as f32 + *r as f32) * 0.5)
+            let mut process =
+                |values: &[f32; COUNT], left: &mut [f64], right: &mut [f64], remaining| {
+                    level(precision, left, right, values[INPUT]);
+                    let controls = &values[..meta.params.len()];
+                    state.effect.set_block_tail(remaining);
+                    if precision.is_single() {
+                        state
+                            .effect
+                            .process_f32(state.clock.processor, controls, left, right);
                     } else {
-                        (*l + *r) * 0.5
-                    };
-                }
+                        state
+                            .effect
+                            .process(state.clock.processor, controls, left, right);
+                    }
+                    if state.layout == Layout::Mono && values[MONO] != 0. {
+                        for (l, r) in left.iter_mut().zip(right.iter()) {
+                            *l = if precision.is_single() {
+                                f64::from((*l as f32 + *r as f32) * 0.5)
+                            } else {
+                                (*l + *r) * 0.5
+                            };
+                        }
+                    }
+                    level(precision, left, right, values[OUTPUT]);
+                };
+            if let Some(converter) = &mut state.converter {
+                converter.render(values, left, right, remaining, process);
+            } else {
+                process(values, left, right, remaining);
             }
-            level(precision, left, right, values[OUTPUT]);
         }
         peaks[2] = peak(left);
         peaks[3] = if state.layout == Layout::Mono {

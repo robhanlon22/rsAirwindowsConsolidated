@@ -1,5 +1,6 @@
 //! The host may request the view before or after it creates the audio unit.
-use crate::{fail, unit};
+use crate::unit;
+use airwindows_auv3_core::fail;
 use objc2::{
     DefinedClass, MainThreadOnly, define_class, msg_send,
     rc::{Allocated, Retained, Weak},
@@ -14,6 +15,7 @@ use objc2_foundation::{
 use raw_window_handle::{AppKitWindowHandle, WindowHandle};
 use rs_consolidated::{EditorSize, Session};
 use rs_consolidated_editor::Editor;
+use rs_consolidated_product::{AU_MANUFACTURER, AUV3_SUBTYPE};
 use std::{cell::RefCell, ptr::NonNull};
 use std::{rc::Rc, sync::OnceLock};
 
@@ -156,6 +158,15 @@ impl Controller {
         desc: AudioComponentDescription,
         error: *mut *mut NSError,
     ) -> Option<Retained<AUAudioUnit>> {
+        // The component description also identifies every saved document.
+        if desc.componentType != u32::from_be_bytes(*b"aufx")
+            || desc.componentSubType.to_be_bytes() != AUV3_SUBTYPE.as_bytes()
+            || desc.componentManufacturer.to_be_bytes() != AU_MANUFACTURER.as_bytes()
+        {
+            // SAFETY: Factory caller supplies a nullable autoreleased NSError slot.
+            unsafe { fail(error, au::kAudioComponentErr_UnsupportedType) };
+            return None;
+        }
         let state = self.ivars();
         if state.unit.get().is_some() {
             // SAFETY: Factory caller supplies a nullable autoreleased NSError slot.

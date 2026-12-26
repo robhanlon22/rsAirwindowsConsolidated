@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Manual runs make downloadable desktop and Rack packages.
+  # Only manual runs retain the desktop and Rack archives.
   workflow_dispatch:
 
 concurrency:
@@ -47,7 +47,7 @@ jobs:
             libxcb-render0-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xinput-dev
             libxkbfile-dev libwayland-dev libvulkan-dev libegl1-mesa-dev libgl1-mesa-dev
             libudev-dev libssl-dev pkg-config fonts-dejavu-core xvfb xauth
-            mesa-vulkan-drivers libgl1-mesa-dri lilv-utils
+            mesa-vulkan-drivers libgl1-mesa-dri lilv-utils lv2-dev sordi
           )
           if ! dpkg -s "${packages[@]}" >/dev/null 2>&1; then
             sudo apt-get update -qq
@@ -124,19 +124,24 @@ jobs:
       - run: cargo xtask package
       - name: Check CLAP and VST3 on a 1 MiB stack
         run: cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
-      - name: Check packaged native plug-ins
-        if: runner.os != 'Linux'
+      - name: Check packaged macOS plug-ins
+        if: runner.os == 'macOS'
         run: cargo xtask verify
+      - name: Check packaged CLAP and VST3 with Win32 parents
+        if: runner.os == 'Windows'
+        run: cargo xtask verify --gui
       - name: Check AUv3 layouts, factory presets, recall and scheduled automation
         if: runner.os == 'macOS'
         run: cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
       - name: Check packaged native plug-ins, X11 pixels and redraws
         if: runner.os == 'Linux'
+        env:
+          RSAIRWINDOWS_XVFB_DRAG: "1"
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
-          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
-          python3 -B validation/lv2.py
-          xvfb-run -a -s "-screen 0 1280x800x24" cargo xtask verify --gui
+          install -d -m 700 "$XDG_RUNTIME_DIR"
+          lv2_validate dist/rsAirwindowsConsolidated.lv2/*.ttl
+          xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo xtask verify --gui --lv2-info
       - name: Archive the tested app and plug-ins with permissions and notices
         if: github.event_name == 'workflow_dispatch'
         run: cargo xtask archive
@@ -158,22 +163,81 @@ jobs:
     timeout-minutes: 60
     steps: *native-steps
 
-  # The standalone app and DAW plug-ins are independent of Rack's SDK.
-  rack:
+  # The native build tool stages only plug-ins here. The test host itself
+  # runs as x86 and loads the files from the separate i686 distribution.
+  build-i686:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps: &i686-steps
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prepare Linux multilib and a 32-bit software renderer
+        if: runner.os == 'Linux'
+        run: |
+          rustup target add i686-unknown-linux-gnu
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-multilib lilv-utils lv2-dev sordi xvfb xauth fonts-dejavu-core \
+            libx11-xcb1:i386 libxkbcommon-x11-0:i386 libxcb-cursor0:i386 libxcb-shape0:i386 \
+            libxcb-xfixes0:i386 libxcb-randr0:i386 libxcb-xinput0:i386 libxkbfile1:i386 \
+            libfontconfig1:i386 libegl1:i386 libegl-mesa0:i386 libgl1:i386 libgl1-mesa-dri:i386 libgles2:i386
+      - name: Prepare the 32-bit Windows toolchain
+        if: runner.os == 'Windows'
+        run: rustup target add i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: i686
+          cache-workspace-crates: "true"
+      - name: Stamp and build the x86 plug-ins
+        run: |
+          cargo xtask release --stamp
+          cargo xtask package --i686
+      - name: Compare all 568 effects and exercise the 1 MiB host stack in x86 processes
+        shell: bash
+        env:
+          TARGET: ${{ runner.os == 'Linux' && 'i686-unknown-linux-gnu' || 'i686-pc-windows-msvc' }}
+        run: |
+          cargo test --locked --release --target "$TARGET" -p rs-consolidated --test engine --test registry --test host_rates
+          cargo test --locked --target "$TARGET" -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
+      - name: Load x86 CLAP, VST3 and LV2, verify X11 editors and all LV2 presets
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "true"
+          RSAIRWINDOWS_XVFB_DRAG: "1"
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg-runtime"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
+          lv2_validate dist/i686/rsAirwindowsConsolidated.lv2/*.ttl
+          xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo xtask verify --i686 --gui --lv2-info
+      - name: Load 32-bit CLAP and VST3 with Win32 parents
+        if: runner.os == 'Windows'
+        run: cargo xtask verify --i686 --gui
+      - name: Archive verified x86 plug-ins
+        if: github.event_name == 'workflow_dispatch'
+        run: cargo xtask archive --i686
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          path: dist/i686/rsAirwindowsConsolidated-*.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+  build-i686-windows:
     continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            sdk: lin-x64
-            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
-          - os: macos-15
-            sdk: mac-arm64
-            sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps: *i686-steps
+
+  rack-linux:
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    steps:
+    env:
+      SDK: lin-x64
+      CHECKSUM: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
+    steps: &rack-steps
       - uses: actions/checkout@v7.0.1
         with:
           # Compare the packaged module with the callbacks from the original tree.
@@ -192,9 +256,6 @@ jobs:
             libjack-jackd2-0 libpulse0 libx11-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev
       - name: Fetch and verify Rack SDK 2.6.6
         working-directory: ${{ runner.temp }}
-        env:
-          SDK: ${{ matrix.sdk }}
-          CHECKSUM: ${{ matrix.sha256 }}
         run: |
           curl --fail --location --proto '=https' --retry 2 \
             "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$SDK.zip" -o rack.zip
@@ -213,18 +274,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  rack-mac:
+    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SDK: mac-arm64
+      CHECKSUM: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+    steps: *rack-steps
+
   verify-linux:
     if: always()
-    needs: [checks, docs, tests, build]
+    needs: [checks, docs, tests, build, build-i686, rack-linux]
     runs-on: ubuntu-latest
     steps:
       - name: Require every Linux job scheduled for this event
         env:
-          BUILD: ${{ needs.build.result }}
+          BUILDS: ${{ needs.build.result }} ${{ needs.build-i686.result }} ${{ needs.rack-linux.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            RESULTS="$BUILD"
+            RESULTS="$BUILDS"
           fi
           [[ -n "$RESULTS" ]] || exit 1
           for result in $RESULTS; do

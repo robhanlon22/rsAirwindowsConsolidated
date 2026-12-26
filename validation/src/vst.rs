@@ -1,11 +1,13 @@
 //! Dynamically load the VST3 binary and instantiate the component as a DAW does.
 mod automation;
-mod frame;
+#[cfg(target_os = "linux")]
+mod gesture;
 mod stream;
 use rs_consolidated::{COUNT, Session};
 use rs_consolidated_product::KEY;
 
 use crate::{N, RATES, samples};
+use airwindows_host_kit::Vst3Frame;
 use anyhow::{Context, Result, ensure};
 use std::{ffi::CStr, mem::MaybeUninit, path::Path, ptr::null_mut};
 use vst3::Steinberg::int32;
@@ -29,6 +31,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Only the suite's packaged VST3 is tested here. It accepts a
     // null module handle. Every derived COM interface drops before close.
     let module = unsafe { airwindows_host_kit::Module::load(path) }?;
+    #[cfg(windows)]
+    airwindows_host_kit::verify_mapping(path, true)?;
     let factory = module.factory();
     let mut info = MaybeUninit::<PClassInfo>::uninit();
     // SAFETY: The trusted module is loaded and the factory and its outputs
@@ -61,24 +65,33 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             .context("missing edit controller")?;
         ensure!(controller.getParameterCount() == COUNT as i32);
         let session = Session::default();
-        for name in ["ClipOnly", "ConsoleXChannel", "PurestGain", "Galactic"] {
-            let entry = airwindows_manual::find(name).context("test effect missing")?;
+        for entry in airwindows_manual::entries() {
+            let name = entry.metadata.name;
             session.select(entry);
-            stream::round_trip(&component, &session.state())?;
+            stream::round_trip(&component, &session.state())
+                .with_context(|| format!("VST3 state {name}"))?;
             for i in 0..COUNT {
                 let mut info = MaybeUninit::uninit();
                 ensure!(controller.getParameterInfo(i as i32, info.as_mut_ptr()) == kResultOk);
                 let info = info.assume_init();
                 ensure!(info.id == i as u32);
                 let v = controller.getParamNormalized(info.id);
-                ensure!((0.0..=1.0).contains(&v) && v == info.defaultNormalizedValue);
+                ensure!(
+                    (0.0..=1.0).contains(&v) && v == info.defaultNormalizedValue,
+                    "{name} control {i} has value {v}, default {}",
+                    info.defaultNormalizedValue
+                );
                 let mut text = [0; 128];
                 ensure!(
                     controller.getParamStringByValue(info.id, v, &mut text) == kResultOk
-                        && text[0] != 0
+                        && text[0] != 0,
+                    "{name} control {i} display"
                 );
             }
         }
+        // The audio comparison and first mouse gesture use Galactic.
+        session.select(airwindows_manual::GALACTIC);
+        stream::round_trip(&component, &session.state())?;
         let processor = component
             .cast::<IAudioProcessor>()
             .context("missing processor")?;
@@ -103,18 +116,29 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(view.onSize(&mut rect) == kResultOk);
         ensure!(view.getSize(&mut rect) == kResultOk && rect.right == 960 && rect.bottom == 600);
         if gui {
-            let parent = crate::parent_window()?;
-            let (frame, ptr) = frame::Frame::create()?;
+            eprintln!("VST3 attaching the editor twice");
+            let mut parent = crate::parent_window()?;
+            let (frame, ptr) = Vst3Frame::create()?;
             ensure!(view.setFrame(ptr.as_ptr()) == kResultOk);
-            for rate in [44100., 192000.] {
+            for (_pass, rate) in [(0, 44100.), (1, 192000.)] {
                 ensure!(view.attached(parent.ptr(), crate::Window::PLATFORM) == kResultOk);
                 parent.verify_child()?;
                 frame.check(true)?;
+                for (width, height) in [(880, 550), (960, 600)] {
+                    rect.right = i32::from(width);
+                    rect.bottom = i32::from(height);
+                    ensure!(view.onSize(&mut rect) == kResultOk);
+                    parent.resize_and_verify(width, height)?;
+                }
                 #[cfg(target_os = "linux")]
                 let before = parent.plot(crate::REDRAW)?;
                 process(&component, &processor, rate, false)?;
                 #[cfg(target_os = "linux")]
                 parent.verify_update(crate::REDRAW, &before)?;
+                #[cfg(target_os = "linux")]
+                if crate::gesture::enabled() {
+                    gesture::check(&controller, &frame, &parent, _pass)?;
+                }
                 ensure!(view.removed() == kResultOk);
                 parent.detached()?;
                 frame.check(false)?;
