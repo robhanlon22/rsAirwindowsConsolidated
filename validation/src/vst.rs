@@ -32,7 +32,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // null module handle. Every derived COM interface drops before close.
     let module = unsafe { airwindows_host_kit::Module::load(path) }?;
     #[cfg(windows)]
-    ensure!(crate::mapped(path), "missing loaded VST3 library");
+    airwindows_host_kit::verify_mapping(path, true)?;
     let factory = module.factory();
     let mut info = MaybeUninit::<PClassInfo>::uninit();
     // SAFETY: The trusted module is loaded and the factory and its outputs

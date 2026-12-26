@@ -74,14 +74,6 @@ fn native(root: &Path, ext: &str) -> PathBuf {
     }
 }
 
-#[cfg(windows)]
-fn mapped(path: &Path) -> bool {
-    // Probe the existing image without loading a new copy. The host uses
-    // distinct filenames for CLAP and VST3, and opens just one at a time.
-    let name = path.file_name().expect("packaged plug-in filename");
-    libloading::os::windows::Library::open_already_loaded(name).is_ok()
-}
-
 fn desktop(root: &Path, gui: bool) -> Result<()> {
     let clap = native(root, "clap");
     let vst3 = native(root, "vst3");
@@ -92,11 +84,11 @@ fn desktop(root: &Path, gui: bool) -> Result<()> {
         eprintln!("Desktop pass {pass}/{passes}, loading CLAP");
         clap::check(&clap, gui)?;
         #[cfg(windows)]
-        ensure!(!mapped(&clap), "CLAP library still loaded");
+        airwindows_host_kit::verify_mapping(&clap, false)?;
         eprintln!("Released CLAP, loading VST3");
         vst::check(&vst3, gui)?;
         #[cfg(windows)]
-        ensure!(!mapped(&vst3), "VST3 library still loaded");
+        airwindows_host_kit::verify_mapping(&vst3, false)?;
         eprintln!("Released VST3");
     }
     Ok(())

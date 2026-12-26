@@ -33,6 +33,7 @@ Windows
   rsAirwindowsConsolidated.clap       %LOCALAPPDATA%\Programs\Common\CLAP\
   rsAirwindowsConsolidated.vst3       %LOCALAPPDATA%\Programs\Common\VST3\
 
+The Windows editor tries Vulkan first and falls back to Direct3D 12.
 If Windows reports a missing VCRUNTIME140.dll, install the Microsoft
 Visual C++ Redistributable for the plug-in. Choose x86 for i686 even
 on 64-bit Windows, or x64 for x86_64.

@@ -3,6 +3,7 @@
 ## Numbered releases
 
 - Run all 568 effects in 32-bit x86 hosts with CLAP and VST3 on Windows and Linux, and LV2 on Linux. Build them with `cargo xtask package --i686`.
+- Use Vulkan or Direct3D 12 for Windows editors so hosts can unload a plug-in and open the next format in the same process.
 - Keep the first drag active when an X11 editor takes keyboard focus. Releasing the mouse or switching to another window ends the automation gesture.
 - Process audio in LV2 hosts such as `lv2apply` that supply no URI mapper. Presets and session recall use the mapper when the host provides it.
 - Run CLAP in projects from 1 kHz to 1 MHz, including 8 kHz voice recordings. The plug-in reports the delay in project samples and keeps bypass at the original bandwidth.

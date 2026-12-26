@@ -28,7 +28,7 @@ JUCE buffer and bus interfaces.
 The full catalog comparison uses the Rust suite as its reference. It
 checks selection and rendering through Consolidated. For per-effect
 comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/VALIDATION.md).
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/VALIDATION.md).
 Repeated tests of a short factory block cannot cover every parameter,
 long feedback history or interaction between effects and host automation.
 

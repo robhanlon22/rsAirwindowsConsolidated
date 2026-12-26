@@ -124,8 +124,8 @@ Galactic example. The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/validation/provenance.csv)
-and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/validation/PROVENANCE.md).
+See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/validation/provenance.csv)
+and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/validation/PROVENANCE.md).
 The manual checks each referenced record when it builds. To investigate
 a sound difference, start with the same effect, parameters, sample rate,
 precision, block size and starting history. Compare a direct processor

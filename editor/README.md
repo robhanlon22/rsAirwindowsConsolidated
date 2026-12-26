@@ -1,7 +1,7 @@
 # The Consolidated editor
 
 The app and the DAW plug-ins use the same [GPUI scene](src/paint.rs).
-The host supplies the parent window. [airwindows-gpui](https://github.com/robhanlon22/rsAirwindows/tree/7541418b07915a561e956e594d2a47df3f6a1c5a/gpui)
+The host supplies the parent window. [airwindows-gpui](https://github.com/robhanlon22/rsAirwindows/tree/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/gpui)
 provides the native surface and event handling. The standalone app
 adds a transport for WAV playback and live input.
 
@@ -12,7 +12,7 @@ adds a transport for WAV playback and live input.
 Choose **Console desks** and hide the browser with the three-line button
 to give the controls more room. Choose **Guide** to read the effect notes.
 The 13 desks use the
-[shared rsAirwindows editor](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/editor/README.md).
+[shared rsAirwindows editor](https://github.com/robhanlon22/rsAirwindows/blob/f9edf3e6c881fb1912b9222ef7fb153c72dd1cb4/editor/README.md).
 
 | Family | Desks |
 | --- | --- |
