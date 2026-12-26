@@ -1,33 +1,27 @@
 //! AUAudioUnit subclass. The host changes formats while resources are released.
-use crate::{
-    fail, parameters,
-    render::{Internal, Render},
-    state,
-};
+use crate::{parameters, render::Render};
 use airwindows_au_core::PlanarFloat;
+use airwindows_auv3_core::{
+    Busses, Internal, fail,
+    state::{self, Dictionary},
+};
 use airwindows_manual::entries;
 use block2::DynBlock;
-use objc2::{
-    AnyThread, DefinedClass, define_class, msg_send,
-    rc::Retained,
-    runtime::{AnyObject, Bool},
-};
+use objc2::{AnyThread, DefinedClass, define_class, msg_send, rc::Retained, runtime::Bool};
 use objc2_audio_toolbox::{
-    self as au, AUAudioUnit, AUAudioUnitBus, AUAudioUnitBusArray, AUAudioUnitBusType as Kind,
-    AUAudioUnitPreset, AudioComponentDescription, AudioComponentInstantiationOptions,
+    self as au, AUAudioUnit, AUAudioUnitBus, AUAudioUnitBusArray, AUAudioUnitPreset,
+    AudioComponentDescription, AudioComponentInstantiationOptions,
 };
 use objc2_avf_audio::AVAudioFormat;
 use objc2_core_audio_types::AudioStreamBasicDescription;
-use objc2_foundation::NSDictionary;
 use objc2_foundation::{NSArray, NSError, NSNumber, NSObjectProtocol, NSString};
-use rs_consolidated::{Layout, Session};
+use rs_consolidated::{Layout, STATE_SIZE, Session};
 use rs_consolidated_editor::Change;
-use std::cell::OnceCell;
 
 pub(super) struct UnitState {
     session: Session,
-    inputs: OnceCell<Retained<AUAudioUnitBusArray>>,
-    outputs: OnceCell<Retained<AUAudioUnitBusArray>>,
+    id: AudioComponentDescription,
+    busses: Busses,
     render: Render,
 }
 
@@ -46,12 +40,12 @@ define_class!(
         // SAFETY: Both selectors expose the AU-owned immutable bus arrays.
         #[unsafe(method_id(inputBusses))]
         fn inputs(&self) -> Option<Retained<AUAudioUnitBusArray>> {
-            self.ivars().inputs.get().cloned()
+            self.ivars().busses.inputs()
         }
 
         #[unsafe(method_id(outputBusses))]
         fn outputs(&self) -> Option<Retained<AUAudioUnitBusArray>> {
-            self.ivars().outputs.get().cloned()
+            self.ivars().busses.outputs()
         }
 
         #[unsafe(method_id(channelCapabilities))]
@@ -79,27 +73,23 @@ define_class!(
         }
 
         #[unsafe(method_id(fullState))]
-        fn save(&self) -> Retained<NSDictionary<NSString,AnyObject>> {
-            state::save(&self.ivars().session)
+        fn save(&self) -> Retained<Dictionary> {
+            self.dictionary()
         }
 
         #[unsafe(method(setFullState:))]
-        fn load(&self, dict: Option<&NSDictionary<NSString,AnyObject>>) {
-            if dict.is_some_and(|d| state::load(&self.ivars().session,d)) {
-                self.changed();
-            }
+        fn load(&self, dict: Option<&Dictionary>) {
+            self.restore(dict);
         }
 
         #[unsafe(method_id(fullStateForDocument))]
-        fn document(&self) -> Retained<NSDictionary<NSString,AnyObject>> {
-            state::save(&self.ivars().session)
+        fn document(&self) -> Retained<Dictionary> {
+            self.dictionary()
         }
 
         #[unsafe(method(setFullStateForDocument:))]
-        fn load_document(&self, dict: Option<&NSDictionary<NSString,AnyObject>>) {
-            if dict.is_some_and(|d| state::load(&self.ivars().session,d)) {
-                self.changed();
-            }
+        fn load_document(&self, dict: Option<&Dictionary>) {
+            self.restore(dict);
         }
 
         #[unsafe(method(latency))]
@@ -190,8 +180,8 @@ pub(super) unsafe fn make(
     error: *mut *mut NSError,
 ) -> Option<Retained<Unit>> {
     let object = Unit::alloc().set_ivars(UnitState {
-        inputs: OnceCell::new(),
-        outputs: OnceCell::new(),
+        id: desc,
+        busses: Busses::default(),
         render: Render::new(session.clone()),
         session,
     });
@@ -204,47 +194,11 @@ pub(super) unsafe fn make(
         ]
     };
     let unit = unit?;
-    // SAFETY: The standard stereo format is a non-interleaved 32-bit float pair.
-    let format = unsafe {
-        AVAudioFormat::initStandardFormatWithSampleRate_channels(AVAudioFormat::alloc(), 44100., 2)
-    }?;
-    let state = unit.ivars();
-    for (kind, slot) in [(Kind::Input, &state.inputs), (Kind::Output, &state.outputs)] {
-        // SAFETY: The Objective-C bus initializer takes an AVAudioFormat and
-        // NSError**. The framework bindings omit this cross-framework method.
-        let bus: Option<Retained<AUAudioUnitBus>> =
-            unsafe { msg_send![AUAudioUnitBus::alloc(), initWithFormat: &*format, error: error] };
-        let bus = bus?;
-        // SAFETY: Both one-bus arrays belong to this unit. The initializer
-        // copies the supplied array and the channel-count property is retained.
-        let array = unsafe {
-            bus.setMaximumChannelCount(2);
-            bus.setSupportedChannelCounts(Some(&NSArray::from_retained_slice(&[
-                NSNumber::new_u32(1),
-                NSNumber::new_u32(2),
-            ])));
-            AUAudioUnitBusArray::initWithAudioUnit_busType_busses(
-                AUAudioUnitBusArray::alloc(),
-                &unit,
-                kind,
-                &NSArray::from_retained_slice(&[bus]),
-            )
-        };
-        slot.set(array).ok()?;
-    }
+    // SAFETY: The new unit owns both bus arrays. The host lends its
+    // optional error slot until initialization returns.
+    unsafe { unit.ivars().busses.install(&unit, true, error) }?;
     unit.changed();
     Some(unit)
-}
-
-#[expect(unsafe_code, reason = "Read a borrowed AVAudioFormat description")]
-fn description(busses: &AUAudioUnitBusArray) -> AudioStreamBasicDescription {
-    // SAFETY: We always construct a one-bus array. The stream description is
-    // valid until the retained AVAudioFormat goes out of scope.
-    unsafe {
-        let bus = busses.objectAtIndexedSubscript(0);
-        let format: Retained<AVAudioFormat> = msg_send![&*bus, format];
-        *format.streamDescription().as_ref()
-    }
 }
 
 fn supported(fmt: &AudioStreamBasicDescription) -> bool {
@@ -266,13 +220,30 @@ fn extension_accepts_only_planar_float32_at_supported_rates_and_widths() {
 }
 
 impl Unit {
+    fn dictionary(&self) -> Retained<Dictionary> {
+        let unit = self.ivars();
+        state::save(
+            &unit.id,
+            unit.session.entry().metadata.name,
+            &unit.session.state(),
+        )
+    }
+
+    fn restore(&self, dict: Option<&Dictionary>) {
+        let unit = self.ivars();
+        if let Some(bytes) = dict.and_then(|d| state::load(&unit.id, d, STATE_SIZE))
+            && unit.session.restore(&bytes).is_some()
+        {
+            self.changed();
+        }
+    }
+
     #[expect(unsafe_code, reason = "Read the host frame limit at allocation")]
     fn configure(&self) -> bool {
         let state = self.ivars();
-        let (Some(input), Some(output)) = (state.inputs.get(), state.outputs.get()) else {
+        let Some([input, output]) = state.busses.descriptions() else {
             return false;
         };
-        let (input, output) = (description(input), description(output));
         if !supported(&input) || !supported(&output) || input.mSampleRate != output.mSampleRate {
             return false;
         }
@@ -292,7 +263,7 @@ impl Unit {
         reason = "Publish a replacement parameter tree and timing changes"
     )]
     fn changed(&self) {
-        let tree = parameters::tree(&self.ivars().session, self);
+        let tree = parameters::tree(&self.ivars().render.controls, self);
         // SAFETY: The AU superclass retains the tree. This runs only on control paths.
         unsafe {
             self.setParameterTree(Some(&tree));

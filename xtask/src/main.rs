@@ -5,7 +5,7 @@ mod lv2;
 #[cfg(target_os = "macos")]
 mod macos;
 
-use airwindows_packaging::{Target, archive, desktop, rack::Rack};
+use airwindows_packaging::{archive, desktop, rack::Rack};
 use anyhow::{Context, Result, bail, ensure};
 use rs_consolidated_product::{NAME, RELEASE};
 use std::{env, path::Path, process::Command};
@@ -37,14 +37,7 @@ fn main() -> Result<()> {
     let mut args = env::args().skip(1);
     let task = args.next();
     let mut args: Vec<_> = args.collect();
-    let target = if matches!(task.as_deref(), Some("package" | "verify" | "archive"))
-        && let Some(index) = args.iter().position(|arg| arg == "--i686")
-    {
-        args.remove(index);
-        Target::I686
-    } else {
-        Target::Native
-    };
+    let target = desktop::target(task.as_deref(), &mut args);
     match task.as_deref() {
         None | Some("--help" | "-h") => {
             println!("{USAGE}");
@@ -89,7 +82,15 @@ fn main() -> Result<()> {
             #[cfg(target_os = "macos")]
             macos::DESKTOP,
         )?),
-        Some("verify") => verify(root, target, args),
+        Some("verify") => {
+            let mut check =
+                desktop::verification(root, target, "rs-consolidated-validation", &args)?;
+            #[cfg(target_os = "linux")]
+            if let Some(dist) = check.lv2 {
+                lv2::verify(&dist, target)?;
+            }
+            run(&mut check.host)
+        }
         Some("archive") if args.is_empty() => {
             let zip = archive::desktop(
                 &desktop::distribution(root, target, false),
@@ -132,35 +133,6 @@ fn test() -> Result<()> {
         "--check",
     ]))?;
     run(cargo().args(["test", "--locked", "--workspace", "--all-features"]))
-}
-
-fn verify(root: &Path, target: Target, mut args: Vec<String>) -> Result<()> {
-    if let Some(index) = args.iter().position(|arg| arg == "--lv2-info") {
-        args.remove(index);
-        let dist = desktop::distribution(root, target, args.iter().any(|arg| arg == "--debug"));
-        #[cfg(target_os = "linux")]
-        lv2::verify(&dist, target)?;
-        #[cfg(not(target_os = "linux"))]
-        bail!(
-            "LV2 discovery requires Linux (bundle directory {})",
-            dist.display()
-        );
-    }
-    ensure!(
-        args.iter()
-            .all(|s| matches!(s.as_str(), "--gui" | "--debug")),
-        "{USAGE}"
-    );
-    let mut host = cargo();
-    host.args(["run", "--locked", "-p", "rs-consolidated-validation"]);
-    if let Some(triple) = target.triple()? {
-        host.args(["--target", triple]);
-    }
-    host.arg("--").args(args);
-    if target.is_i686() {
-        host.arg("--i686");
-    }
-    run(&mut host)
 }
 
 // Rack 2 reserves the major component for SDK compatibility.

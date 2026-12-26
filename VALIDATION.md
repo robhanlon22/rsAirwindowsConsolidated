@@ -28,7 +28,7 @@ JUCE buffer and bus interfaces.
 The full catalog comparison uses the Rust suite as its reference. It
 checks selection and rendering through Consolidated. For per-effect
 comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/VALIDATION.md).
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/VALIDATION.md).
 Repeated tests of a short factory block cannot cover every parameter,
 long feedback history or interaction between effects and host automation.
 
@@ -70,14 +70,18 @@ the packager.
 | CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio. Separate tests exercise gesture retries across selection and document changes. |
 | VST3 | Component and controller interfaces, all 568 state round trips and parameter displays, short state reads, stepped bypass, interpolated trim with repeated endpoints, invalid queue entries, window attachment and sizing |
 | AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
-| AUv3 | All 568 factory parameter trees, retained controls, document recall, host latency notifications, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
+| AUv3 | All 568 factory parameter trees and stereo renders at 48 kHz. Retained controls, document recall, host latency notifications, scheduled steps and ramps, eight AUv3 presets and rejection of the eight AUv2 counterparts. |
 | LV2 | Lilv discovery of 46 ports, state, X11 and all 568 presets with `--lv2-info`. The native host tests audio without a URI mapper, mapping at creation or during state calls, all 568 factory state round trips, invalid state, crossed channels and a resize before the first idle callback. |
 | Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
 
 The [AUv3 host](auv3/examples/auv3_host.rs) runs separately using the
-registered view controller class. It checks borrowed and supplied audio
-buffers, crossed inputs, bypass and zero Rust heap activity during
-rendering. Its window check attaches and resizes the GPUI surface.
+registered view controller class. It tests Galactic in all three planar
+f32 layouts at eight rates. It checks borrowed and supplied audio buffers,
+crossed inputs, bypass and zero Rust heap activity during rendering.
+It checks the output trim during a ramp that spans two callbacks. The
+parameter tree reports the destination and the saved session recalls
+the last rendered value. Ramps on menus and switches must do nothing.
+The AppKit check opens, resizes, detaches and reopens the editor.
 This in-process test leaves system extension discovery and out-of-process
 hosting unverified.
 
@@ -88,8 +92,9 @@ the same value at each block boundary. This isolates the timing of CV
 sampling from the suite’s smoothing of changing targets. MixMaster inputs
 use both full cables when comparing the two polyphonic implementations.
 
-Separate Rust tests compare changing CV targets with a direct
-rsAirwindows processor. They also check all 16 pair counts, short and
+[Rust tests](rack/src/tests.rs) compare all 568 selections with the named
+processor at 48 kHz, including the 15 samples of delay for a 16-sample
+block. They check changing CV targets, all 16 pair counts, short and
 odd cables, mono CV fan-out, per-channel CV, gain and allocation counts
 across voice replacement. The Rack host test uses the SDK’s real module
 interface without opening the full Rack application. The optional

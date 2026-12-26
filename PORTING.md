@@ -3,7 +3,7 @@
 The host reference is Paul Walker’s
 [airwin2rack at `3117e4a`](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
 The processor and editor reference is
-[the pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/c6ceb01912ccee03035b30f70271dfe65961e577).
+[the pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8).
 The production targets build from the Rust workspace and its locked
 dependencies. The [original comparison](validation/README.md) reads the
 C++ processors from Git only when running that test.
@@ -12,12 +12,12 @@ C++ processors from Git only when running that test.
 
 | Reference | Implementation | Responsibility |
 | --- | --- | --- |
-| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/build.rs) | Collections, mono flags, original order, names and guides |
-| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
+| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/manual/build.rs) | Collections, mono flags, original order, names and guides |
+| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
 | [AWConsolidatedProcessor.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.h) | [Controls](engine/src/controls.rs) | Names, menus, text entry, bipolar controls and cubic trims |
 | [AWConsolidatedProcessor.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.cpp) | [Session](engine/src/lib.rs), [rendering](engine/src/render.rs), [automation](engine/src/automation.rs) | Selection, gain staging, channel layout, bypass and sample offsets |
 | [DAW interface](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/doc/manualdaw.md) | [Editor](editor/README.md), [app](app/src/standalone.rs) | GPUI scene, controls, help, user notes and transport |
-| [Module.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-rack/Module.cpp) | [Rack processor](rack/src/lib.rs), [routing](rack/src/routing.rs), [SDK bridge](rack/src/bridge.cpp) | CV, voltage scaling, block buffering and polyphony |
+| [Module.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-rack/Module.cpp) | [Rack selection](rack/src/lib.rs), [voice banks](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/rack/core/src/lib.rs), [routing](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/rack/core/src/routing.rs), [SDK bridge](rack/src/bridge.cpp) | CV, voltage scaling, block buffering and polyphony |
 
 ## Catalog and sound
 
@@ -28,7 +28,7 @@ a category use their family or a category from the suite manual.
 The airwin2rack menu order stays within its category. Favorites, Console
 desks and the mono filter add other ways to narrow the list.
 
-Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/PROVENANCE.md)
+Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/PROVENANCE.md)
 for the sample-rate calibration, numerical fixes and intentional changes
 to each effect. At 44.1–192 kHz Consolidated runs the processor directly
 at the negotiated clock. It preserves the suite’s single and double paths
@@ -106,7 +106,12 @@ seeds the tree with the restored values and ignores edits from retired
 trees. The addresses stay fixed. A rate or layout change reuses the
 current tree. Scheduled ramps can span multiple buffers and stop on
 an effect change. The two Audio Units have separate subtypes, so the
-manual provides a preset for each one.
+manual provides a preset for each one. The suite’s [AUv3 adapter](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/auv3/core/src/lib.rs)
+reads the SDK’s four-byte-aligned event lists. [Consolidated](auv3/src/parameters.rs)
+keeps setup controls off the render thread. Menus and switches accept
+steps and ignore ramps. AudioToolbox caches one provider result per
+scheduled event, so the host sees a ramp’s destination. The audio and
+saved session follow its progress sample by sample.
 
 LV2 keeps fixed port titles, adds four audio ports before these slots
 and reports latency at port 45. Consolidated owns the effect selection,

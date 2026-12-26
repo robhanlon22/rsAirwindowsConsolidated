@@ -16,10 +16,8 @@ workspace = true
 [dependencies]
 rs-consolidated.workspace = true
 airwindows-manual.workspace = true
-airwindows-dsp.workspace = true
+airwindows-rack-core.workspace = true
 airwindows-processors.workspace = true
-atomic_refcell.workspace = true
-crossbeam-utils = "0.8"
 
 [dev-dependencies]
 allocation-counter.workspace = true
