@@ -1,5 +1,5 @@
 //! Process-local Core Audio registration. Does not install or rescan units.
-use crate::{N, RATES, samples};
+use crate::{N, RATES, au_presets, samples};
 use objc2_core_foundation::{CFData, CFDictionary, CFNumber, CFPropertyListCreateWithData};
 use rs_consolidated::Session;
 
@@ -252,10 +252,11 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Each dictionary has the SDK property list shape, with retained
     // keys and values. ClassInfo returns one retained pointer to the caller.
     unsafe {
-        let starts = airwindows_manual::CONSOLIDATED_PRESETS;
-        ensure!(starts.len() == 8);
-        for &(name, bytes, _) in starts {
-            let data = CFData::from_bytes(bytes);
+        let directory = au_presets::directory();
+        for (name, _) in au_presets::STARTS {
+            let [path, _] = au_presets::paths(&directory, name);
+            let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
+            let data = CFData::from_bytes(&bytes);
             let dict = CFPropertyListCreateWithData(None, Some(&data), 0, null_mut(), null_mut())
                 .context("invalid AU preset")?;
             let ptr = NonNull::from(&*dict);

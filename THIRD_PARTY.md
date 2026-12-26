@@ -15,8 +15,10 @@ text, effect selection, level controls, and Rack routing. See the
 provides the processors, control metadata, meters, native GPUI bridge,
 and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
 for the 13 desks and standard dials. It also supplies the offline catalog,
-articles, Audio Unit examples, plug-in adapters, validation hosts,
-packaging, and release tools. The editor, contributor checks, and
+articles, plug-in adapters, validation hosts, packaging, and release tools.
+The [Consolidated guides](docs/manual/), screenshots, and Audio Unit
+presets come from the [suite manual at 2b1f086e](https://github.com/robhanlon22/rsAirwindows/tree/2b1f086e08590dacb9fe4c840e0261e5e5f67597/site).
+The editor, contributor checks, and
 documentation draw on [rsMeter 0.3.1](https://github.com/robhanlon22/rsMeter/tree/6e75c3f60995ced1e0d41da97c8ed0f538dbf10e).
 Their MIT notices follow.
 

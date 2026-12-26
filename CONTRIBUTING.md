@@ -183,10 +183,13 @@ The build needs no sibling checkout, submodules, or JUCE.
 
 ## Documentation and shared crates
 
-The [site guide](site/README.md) covers the Rust API, screenshots,
-and preset checks. User guides and the effect catalog live in the
-suite. Keep changes to the host, the [engine](engine/README.md), and
-the [editor](editor/README.md) documented here.
+Edit the Consolidated [setup](docs/manual/start.md),
+[developer](docs/manual/developers.md), and [Rack](docs/manual/rack.md)
+guides alongside the code. The [site guide](site/README.md) covers
+screenshots, preset checks, and the Rust API. The shared manual in
+[rsAirwindowsDocs](https://github.com/robhanlon22/rsAirwindowsDocs)
+uses these files from a numbered source release. You can build, test,
+and release Consolidated without building the site.
 
 For a dependency change, regenerate notices with `cargo-about` (checked
 with 0.9.3). Run this from the root after a build has created `target/`.

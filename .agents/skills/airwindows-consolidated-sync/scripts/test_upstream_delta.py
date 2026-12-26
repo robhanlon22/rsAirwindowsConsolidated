@@ -84,7 +84,14 @@ class Inventory(TestCase):
 
     def test_fetch_both_and_replay_offline_without_touching_the_checkout(self):
         (self.suite / "old file.md").unlink()
-        rust = self.commit(self.suite, {"plugins/echo/src/lib.rs": "new", "lv2/core/src/ui.rs": ""})
+        rust = self.commit(
+            self.suite,
+            {
+                "plugins/echo/src/lib.rs": "new",
+                "lv2/core/src/ui.rs": "",
+                "docs/manual/au-starts.json": "{}",
+            },
+        )
         cpp = self.commit(
             self.original, {"src-rack/Module.cpp": "", "src-juce/AWConsolidatedProcessor.h": ""}
         )
@@ -102,6 +109,7 @@ class Inventory(TestCase):
         self.assertIn("D\t'old file.md'", result)
         self.assertIn("A\t'plugins/echo/src/lib.rs'\tengine", result)
         self.assertIn("A\t'lv2/core/src/ui.rs'\tlv2", result)
+        self.assertIn("A\t'docs/manual/au-starts.json'\toffline catalog", result)
         self.assertIn("A\t'src-rack/Module.cpp'\track", result)
         self.assertIn("validation/original.py", result)
         self.assertIn("Registries agree on 1", result)

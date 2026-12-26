@@ -71,9 +71,10 @@ cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_t
 
 ### Check Audio Units
 
-On macOS, `cargo xtask verify --gui` registers AUv2 in the test process.
-Run the [AudioToolbox host](../auv3/examples/auv3_host.rs) separately
-for the experimental AUv3 extension.
+On macOS, `cargo xtask verify --gui` registers AUv2 in the test process
+and loads the eight [AUv2 downloads](../docs/manual/presets/). Run
+the [AudioToolbox host](../auv3/examples/auv3_host.rs) separately for
+the experimental AUv3 extension.
 
 ```sh
 cargo run --locked -p rs-consolidated-auv3 --example auv3_host
@@ -81,8 +82,10 @@ cargo run --locked -p rs-consolidated-auv3 --example auv3_host
 
 Append `-- --headless` to skip the AppKit window. The host creates the
 principal class in process, compares 568 factory renders, and checks
-the [AUv3 presets](../site/README.md#audio-unit-presets). Loading an
-AUv2 preset into AUv3 must leave the current state unchanged.
+the [AUv3 downloads](../docs/manual/presets/auv3/). Loading an AUv2
+preset into AUv3 must leave the current state unchanged. Check both
+sets against the [session generator](../site/README.md#audio-unit-presets)
+on any platform.
 
 ### Check LV2 and editor gestures
 

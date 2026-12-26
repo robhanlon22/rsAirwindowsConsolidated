@@ -26,7 +26,6 @@ vst3.workspace = true
 libloading = "0.9"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-airwindows-manual = { workspace = true, features = ["consolidated-presets"] }
 objc2.workspace = true
 objc2-app-kit.workspace = true
 objc2-foundation.workspace = true

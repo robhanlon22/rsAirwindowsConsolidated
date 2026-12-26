@@ -1,37 +1,56 @@
 //! Repackage the eight Airwindows AU starts as full Consolidated sessions.
-//! Generate fixtures from normalized controls independently of the suite downloads.
+//! Build sessions from normalized controls independently of the manual's property lists.
 #![forbid(unsafe_code)]
-use airwindows_manual::{CONSOLIDATED_PRESETS, find};
+#[path = "../../validation/src/au_presets.rs"]
+mod au_presets;
+
+use airwindows_manual::find;
+use au_presets::STARTS;
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use rs_consolidated::Session;
 use rs_consolidated_product::{AU_MANUFACTURER, AU_SUBTYPE, AUV3_SUBTYPE};
 use std::{fs, io, path::Path};
 
-const DUB: &[f32] = &[0.9, 0.665, 0.74, 1., 0.95, 0.745, 0.2, 0.2, 0.5, 1.];
-const TAP: f32 = 0.189_655_17;
-const STARTS: &[(&str, &[f32])] = &[
-    ("Biquad", &[0., 0.793_674_05, 0.285_390_53, 1.]),
-    ("DubCenter", DUB),
-    ("DubSub", DUB),
-    ("HighImpact", &[0., 1., 1.]),
-    ("ResEQ", &[0., 0., 0., 0., 0., 0., 0., 0., 1.]),
-    ("SingleEndedTriode", &[0., 0., 0., 1.]),
-    ("TapeDelay", &[1., 0., 0.5, 0., 1., TAP]),
-    ("TapeFat", &[1., TAP]),
-];
 fn fourcc(s: &str) -> u32 {
     u32::from_be_bytes(s.as_bytes().try_into().expect("four character code"))
 }
+
+// An extra download would otherwise bypass both native hosts.
+fn check_files(directory: &Path) -> io::Result<()> {
+    let mut expected: Vec<_> = STARTS
+        .iter()
+        .flat_map(|(name, _)| au_presets::paths(directory, name))
+        .collect();
+    let mut found = Vec::new();
+    for folder in [directory, &directory.join("auv3")] {
+        for entry in fs::read_dir(folder)? {
+            let path = entry?.path();
+            if path.extension().is_some_and(|ext| ext == "aupreset") {
+                found.push(path);
+            }
+        }
+    }
+    expected.sort();
+    found.sort();
+    assert_eq!(
+        found, expected,
+        "Audio Unit downloads differ from the tested starts"
+    );
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     let check = std::env::args_os().any(|s| s == "--check");
-    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/presets");
-    if check {
-        assert_eq!(CONSOLIDATED_PRESETS.len(), STARTS.len());
-    }
-    if !check {
+    let directory = if check {
+        let directory = au_presets::directory();
+        check_files(&directory)?;
+        directory
+    } else {
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/presets");
         fs::create_dir_all(directory.join("auv3"))?;
-    }
-    for &(name, values) in STARTS {
+        directory
+    };
+    for (name, values) in STARTS {
         let entry = find(name).expect("known AU start");
         assert_eq!(entry.metadata.params.len(), values.len());
         let s = Session::new(entry);
@@ -39,13 +58,8 @@ fn main() -> io::Result<()> {
             assert!(s.set(i, v));
         }
         let payload = BASE64_STANDARD.encode(s.state());
-        for (subtype, path) in [
-            (AU_SUBTYPE, directory.join(format!("rs{name}.aupreset"))),
-            (
-                AUV3_SUBTYPE,
-                directory.join(format!("auv3/rs{name}-AUv3.aupreset")),
-            ),
-        ] {
+        let [v2, v3] = au_presets::paths(&directory, name);
+        for (subtype, path) in [(AU_SUBTYPE, v2), (AUV3_SUBTYPE, v3)] {
             let xml = format!(
                 r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -71,12 +85,7 @@ fn main() -> io::Result<()> {
                 fourcc("aufx")
             );
             if check {
-                let &(_, v2, v3) = CONSOLIDATED_PRESETS
-                    .iter()
-                    .find(|(key, _, _)| *key == name)
-                    .expect("missing Consolidated download");
-                let published = if subtype == AU_SUBTYPE { v2 } else { v3 };
-                let text = std::str::from_utf8(published).expect("UTF-8 plist");
+                let text = fs::read_to_string(&path)?;
                 assert_eq!(text.replace("\r\n", "\n"), xml, "{name} {subtype}");
             } else {
                 fs::write(path, xml)?;

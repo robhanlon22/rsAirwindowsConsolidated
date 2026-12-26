@@ -1,5 +1,8 @@
 //! Exercise the registered AUv3 controller and AudioToolbox's actual public render block.
 #[cfg(target_os = "macos")]
+#[path = "../../validation/src/au_presets.rs"]
+mod au_presets;
+#[cfg(target_os = "macos")]
 #[path = "../../validation/src/input.rs"]
 mod input;
 #[cfg(target_os = "macos")]
@@ -501,11 +504,11 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
     use objc2_foundation::{
         NSData, NSDictionary, NSPropertyListReadOptions, NSPropertyListSerialization, NSString,
     };
-    let presets = airwindows_manual::CONSOLIDATED_PRESETS;
-    ensure!(presets.len() == 8);
+    let directory = au_presets::directory();
     let data_key = NSString::from_str("data");
-    let parse = |bytes: &[u8]| -> anyhow::Result<_> {
-        let data = NSData::with_bytes(bytes);
+    let parse = |path: &std::path::Path| -> anyhow::Result<_> {
+        let bytes = std::fs::read(path).with_context(|| path.display().to_string())?;
+        let data = NSData::with_bytes(&bytes);
         // SAFETY: Foundation borrows data for this parse. We do not ask for a format result.
         let plist = unsafe {
             NSPropertyListSerialization::propertyListWithData_options_format_error(
@@ -520,9 +523,10 @@ fn check_downloads(unit: &objc2_audio_toolbox::AUAudioUnit) -> anyhow::Result<()
             .ok()
             .context("preset dictionary")
     };
-    for &(name, v2, v3) in presets {
-        let foreign = parse(v2)?;
-        let dict = parse(v3)?;
+    for (name, _) in au_presets::STARTS {
+        let [v2, v3] = au_presets::paths(&directory, name);
+        let foreign = parse(&v2)?;
+        let dict = parse(&v3)?;
         // SAFETY: The checked-in plist has string keys and NSObject values. The AU
         // setter validates the fourcc fields and the full payload before committing.
         unsafe {

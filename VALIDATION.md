@@ -118,7 +118,13 @@ The host reads five bundle property lists with `plutil`. It independently
 checks identifiers, version fields, Audio Unit subtypes and factories,
 and the AUv3 principal class.
 
-The [AUv3 host](auv3/examples/auv3_host.rs) creates that class in process.
+The [session generator](engine/examples/au_starts.rs) checks the
+[16 manual presets](docs/manual/presets/) against sessions built from
+normalized controls. The AUv2 host loads all eight AUv2 files through
+`ClassInfo`, reads the saved state, and checks the selected effect.
+
+The [AUv3 host](auv3/examples/auv3_host.rs) creates the principal class
+in process.
 It compares all 568 factory parameter trees and stereo renders at 48 kHz.
 It checks retained controls, document recall, latency notifications, eight
 AUv3 presets, and rejection of the eight AUv2 counterparts.
