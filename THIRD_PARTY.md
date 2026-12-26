@@ -11,8 +11,8 @@ level controls and other parts of this port come from that project. Its
 
 The audio processors, control metadata, console meters, native GPUI
 bridge, effect directory, offline articles and AU examples come from
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/c6ceb01912ccee03035b30f70271dfe65961e577).
-The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/editor/README.md)
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8).
+The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
 draws the 13 desks and the standard dials. Consolidated also uses the suite’s
 shared plug-in adapters, validation hosts, packaging and release tools.
 The editor, contributor checks and documentation draw on work in

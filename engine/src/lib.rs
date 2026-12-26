@@ -107,15 +107,20 @@ impl Control {
     // A publisher and the active block each have exclusive use of their bank
     // with respect to recycling. They do not need to retry a concurrent edit.
     fn store(&self, generation: u64, value: f32) {
-        self.0
-            .store((generation << 32) | u64::from(value.to_bits()), Release);
+        self.0.store(Self::word(generation, value), Release);
+    }
+    fn word(generation: u64, value: f32) -> u64 {
+        (generation << 32) | u64::from(value.to_bits())
     }
     fn edit(&self, normalize: impl FnOnce() -> Option<f32>) -> bool {
         let before = self.0.load(Acquire);
         let Some(value) = normalize() else {
             return false;
         };
-        let after = (before & !u64::from(u32::MAX)) | u64::from(value.to_bits());
+        self.replace(before, value)
+    }
+    fn replace(&self, before: u64, value: f32) -> bool {
+        let after = Self::word(before >> 32, value);
         self.0
             .compare_exchange(before, after, Relaxed, Relaxed)
             .is_ok()
@@ -373,6 +378,19 @@ impl Session {
         let bank = self.0.slots.latest();
         bank.edit(bank.selection.load(Acquire), index, value)
     }
+    /// Finish a host ramp only if its last rendered sample still belongs to
+    /// the active processor. A preset change or an intervening manual edit
+    /// must win over a late reset. Never waits for a concurrent writer.
+    pub fn finish_ramp(&self, generation: u64, index: usize, rendered: f32, target: f32) -> bool {
+        let bank = self.0.slots.latest();
+        if bank.generation.load(Acquire) != generation {
+            return false;
+        }
+        let Some(value) = bank.entry().normalized(index, target) else {
+            return false;
+        };
+        bank.values[index].replace(Control::word(generation, rendered), value)
+    }
     /// Last accepted host window size.
     pub fn size(&self) -> EditorSize {
         EditorSize::unpack(self.0.size.load(Relaxed))
@@ -402,6 +420,21 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn settling_a_ramp_checks_the_processor_and_last_rendered_value() {
+        let session = Session::default();
+        let generation = session.generation();
+        assert!(session.set(OUTPUT, 0.25));
+        assert!(!session.finish_ramp(generation, OUTPUT, 0.5, 1.));
+        assert!(!session.finish_ramp(generation, OUTPUT, 0.25, f32::NAN));
+        assert!(!session.finish_ramp(generation, COUNT, 0., 1.));
+        assert!(session.finish_ramp(generation, OUTPUT, 0.25, 0.75));
+        let state = session.state();
+        assert!(session.restore(&state).is_some());
+        assert!(!session.finish_ramp(generation, OUTPUT, 0.75, 1.));
+        assert_eq!(session.value(OUTPUT), 0.75);
+    }
 
     #[test]
     fn a_delayed_edit_cannot_overwrite_an_identical_value_in_a_recycled_bank() {

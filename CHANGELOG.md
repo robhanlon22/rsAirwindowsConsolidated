@@ -2,6 +2,8 @@
 
 ## Numbered releases
 
+- Show the destination of a scheduled AUv3 ramp in the host and save the value reached by the audio. Ignore ramps on switches and menus.
+- Use the suite’s Rack engine for polyphonic routing, control voltage and processor changes.
 - Run all 568 effects in 32-bit x86 hosts with CLAP and VST3 on Windows and Linux, and LV2 on Linux. Build them with `cargo xtask package --i686`.
 - Use Vulkan or Direct3D 12 for Windows editors so hosts can unload a plug-in and open the next format in the same process.
 - Keep the first drag active when an X11 editor takes keyboard focus. Releasing the mouse or switching to another window ends the automation gesture.

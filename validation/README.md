@@ -57,8 +57,8 @@ cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_t
 
 For the experimental AUv3, run the [AudioToolbox host](../auv3/examples/auv3_host.rs)
 on macOS. It creates the principal class in the current process, loads
-the manual’s AUv3 downloads and compares the public render block with
-the engine. Add `-- --headless` to skip the AppKit window.
+the manual’s AUv3 presets, rejects the matching AUv2 files and compares
+all 568 factory renders with the engine. Add `-- --headless` to skip the AppKit window.
 
 ```sh
 cargo run --locked -p rs-consolidated-auv3 --example auv3_host
@@ -125,8 +125,8 @@ Galactic example. The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/provenance.csv)
-and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/PROVENANCE.md).
+See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/provenance.csv)
+and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/validation/PROVENANCE.md).
 The manual checks each referenced record when it builds. To investigate
 a sound difference, start with the same effect, parameters, sample rate,
 precision, block size and starting history. Compare a direct processor

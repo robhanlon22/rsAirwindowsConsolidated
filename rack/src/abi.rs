@@ -1,6 +1,7 @@
 //! The complete ABI is internal to the Rack binary. See bridge.cpp for callers.
-use super::{Frame, Module, Routing};
+use super::prepare;
 use airwindows_manual::{Browser, Collection, GALACTIC, Order, at, entries, find};
+use airwindows_rack_core::{Engine, Frame, Routing};
 use rs_consolidated::{Parameters, SLOTS};
 use std::{
     ffi::{CStr, c_char},
@@ -12,11 +13,11 @@ fn checked<T: Default>(call: impl FnOnce() -> T) -> T {
 }
 
 #[unsafe(no_mangle)]
-extern "C" fn awc_new() -> *mut Module {
-    checked(|| Box::into_raw(Box::new(Module::new())))
+extern "C" fn awc_new() -> *mut Engine {
+    checked(|| Box::into_raw(Box::<Engine>::default()))
 }
 #[unsafe(no_mangle)]
-unsafe extern "C" fn awc_free(module: *mut Module) {
+unsafe extern "C" fn awc_free(module: *mut Engine) {
     if !module.is_null() {
         // SAFETY: Only Rack's destructor calls this once after the last callback.
         checked(|| drop(unsafe { Box::from_raw(module) }));
@@ -24,7 +25,7 @@ unsafe extern "C" fn awc_free(module: *mut Module) {
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn awc_prepare(
-    module: *const Module,
+    module: *const Engine,
     index: u32,
     mode: u32,
     size: u32,
@@ -38,12 +39,12 @@ unsafe extern "C" fn awc_prepare(
         let (Some(entry), Some(routing)) = (at(index as usize), Routing::from_id(mode)) else {
             return false;
         };
-        module.prepare(entry, routing, size as usize, f64::from(rate))
+        prepare(module, entry, routing, size as usize, f64::from(rate))
     })
 }
 
 #[unsafe(no_mangle)]
-unsafe extern "C" fn awc_process(module: *const Module, frame: *mut Frame) {
+unsafe extern "C" fn awc_process(module: *const Engine, frame: *mut Frame) {
     // SAFETY: Rack lends this live module's initialized frame exclusively to this callback.
     let Some(frame) = (unsafe { frame.as_mut() }) else {
         return;
@@ -53,7 +54,7 @@ unsafe extern "C" fn awc_process(module: *const Module, frame: *mut Frame) {
         let Some(module) = (unsafe { module.as_ref() }) else {
             return false;
         };
-        module.process(frame);
+        module.step(frame);
         true
     });
     if !ok {
