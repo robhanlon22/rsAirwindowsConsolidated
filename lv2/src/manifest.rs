@@ -13,6 +13,7 @@ use std::{
 const PREFIXES: &str = r#"@prefix doap: <http://usefulinc.com/ns/doap#> .
 @prefix lv2: <http://lv2plug.in/ns/lv2core#> .
 @prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix state: <http://lv2plug.in/ns/ext/state#> .
 @prefix ui: <http://lv2plug.in/ns/extensions/ui#> .
@@ -34,6 +35,7 @@ fn control(i: usize) -> (String, String) {
 fn main() -> Result<()> {
     let root = PathBuf::from(env::args_os().nth(1).expect("LV2 bundle path"));
     let release = env!("CARGO_PKG_VERSION_MAJOR");
+    let project = env!("CARGO_PKG_REPOSITORY");
     let uri = URI.to_string_lossy();
     let ui = UI.to_string_lossy();
     let effect = EFFECT.to_string_lossy();
@@ -49,6 +51,13 @@ fn main() -> Result<()> {
     writeln!(
         plugin,
         r#"{PREFIXES}
+<{project}> a doap:Project ;
+    doap:name "{NAME}" ;
+    doap:release [ a doap:Version ; doap:revision "{release}" ] .
+
+<{effect}> a rdf:Property ;
+    rdfs:label "Effect name" .
+
 <{ui}> a ui:X11UI ;
     lv2:requiredFeature ui:parent, ui:idleInterface, <http://lv2plug.in/ns/ext/instance-access> ;
     lv2:optionalFeature ui:resize, ui:touch ;
@@ -56,9 +65,9 @@ fn main() -> Result<()> {
 
 <{uri}> a lv2:Plugin ;
     doap:name "{NAME}" ;
-    doap:release [ doap:revision "{release}" ] ;
+    lv2:project <{project}> ;
     doap:license <https://opensource.org/license/mit/> ;
-    lv2:requiredFeature urid:map ;
+    lv2:optionalFeature urid:map ;
     lv2:extensionData state:interface ;
     ui:ui <{ui}> ;
     lv2:port"#

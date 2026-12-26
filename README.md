@@ -83,6 +83,28 @@ For one format use `cargo xtask package app`, `clap`, `vst3`, `au` on macOS
 or `lv2` on Linux. Add `--debug` for a development build in `dist/debug/`.
 The optional [Rack 2 build](rack/README.md#build) uses a matching SDK.
 
+### 32-bit Windows and Linux hosts
+
+For a 32-bit x86 host, choose the archive ending in `-windows-i686.zip`
+or `-linux-i686.zip`. Each contains CLAP and VST3 with all 568 effects.
+Linux also includes LV2. The standalone app and Rack module stay in
+their own builds.
+
+To build locally, add `i686-pc-windows-msvc` on Windows or
+`i686-unknown-linux-gnu` on Linux with `rustup target add`. Install
+the corresponding x86 MSVC tools or Linux multilib and 32-bit graphics
+libraries. The [build workflow](.github/workflows/rust.yml) lists the
+Ubuntu packages. Then run these commands on the target system.
+
+```sh
+cargo xtask package --i686
+cargo xtask verify --i686 --gui
+```
+
+The plug-ins go in `dist/i686/`, or `dist/debug/i686/` with `--debug`.
+Choose the build that matches the host process. Both builds can process
+32-bit floating-point audio.
+
 ## Run the app
 
 Open `dist/rsAirwindowsConsolidated.app` on macOS,
@@ -110,7 +132,8 @@ appears after the render finishes. An existing file stays untouched.
 ## Install a plug-in
 
 Quit the host and copy the complete file or bundle to its folder.
-Create the folder if needed.
+Create the folder if needed. If you use both 32-bit and 64-bit hosts,
+keep their builds in separate scan folders. The file names are the same.
 
 | Platform | CLAP | VST3 |
 | --- | --- | --- |
@@ -125,8 +148,9 @@ the app once for discovery. The Mac bundles target macOS 14 or later
 and use ad-hoc signatures without notarization.
 
 On Linux, copy `dist/rsAirwindowsConsolidated.lv2` to `~/.lv2/`.
-Use X11 or XWayland for the editor. LV2 hosts can also select any effect
-from the factory presets.
+Use X11 or XWayland for the editor. LV2 hosts with state support and a
+URI mapper can load any of the 568 factory presets. Audio also works in
+hosts without a mapper, including `lv2apply`.
 
 Reopen the host and look for **rsAirwindowsConsolidated** under
 **rsAirwindows**. Rescan if needed. Separate plug-in IDs let this build

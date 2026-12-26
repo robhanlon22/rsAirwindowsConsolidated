@@ -61,13 +61,31 @@ the engine. Add `-- --headless` to skip the AppKit window.
 cargo run --locked -p rs-consolidated-auv3 --example auv3_host
 ```
 
-On Linux, install `lilv-utils` and run `python3 -B validation/lv2.py`.
-It creates a temporary LV2 search path and matches the presets reported
-by Lilv with the current app’s `--list` output. Use X11 or Xvfb for
-the editor checks.
+On Linux, install `lilv-utils` and add `--lv2-info`. The [metadata
+check](../xtask/src/lv2.rs) uses a temporary LV2 search path. It checks
+the release, ports, latency, state and X11 UI, then compares every preset
+name with the manual. For native builds it also checks the standalone
+app’s `--version` and `--list` output. The audio test also opens the
+plug-in without a URI mapper. It checks every sample against the engine,
+checks for `LV2_STATE_ERR_NO_FEATURE` on unmapped state calls, then
+supplies a mapper only during save and restore.
+
+CI also checks the project, port and preset definitions with
+`lv2_validate dist/rsAirwindowsConsolidated.lv2/*.ttl`. On Debian and
+Ubuntu, install `lv2-dev` and `sordi` for this check. For the x86 build
+use `dist/i686/rsAirwindowsConsolidated.lv2/*.ttl`.
+
+For [32-bit x86 plug-ins](../README.md#32-bit-windows-and-linux-hosts),
+run `cargo xtask package --i686` and `cargo xtask verify --i686 --gui`.
+The validation program runs as a 32-bit process. Use `cargo xtask archive
+--i686` to package the verified plug-ins and notices from `dist/i686/`.
+
+Use X11 or Xvfb for Linux editor checks. To test a real first drag and
+focus loss, use a **private Xvfb display**. The opt-in flag sends pointer
+events to the display. Add `--i686` to check the 32-bit build.
 
 ```sh
-xvfb-run -a -s "-screen 0 1280x800x24" cargo xtask verify --gui
+RSAIRWINDOWS_XVFB_DRAG=1 xvfb-run -a -s "-noreset -screen 0 1280x800x24" cargo xtask verify --gui --lv2-info
 ```
 
 With a matching Rack SDK, run the [separate host](rack.cpp) using
@@ -103,8 +121,8 @@ Galactic example. The module uses Rack’s own font at runtime.
 
 ## Trace an effect
 
-See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/provenance.csv)
-and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/PROVENANCE.md).
+See the [shared processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/validation/provenance.csv)
+and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/7541418b07915a561e956e594d2a47df3f6a1c5a/validation/PROVENANCE.md).
 The manual checks each referenced record when it builds. To investigate
 a sound difference, start with the same effect, parameters, sample rate,
 precision, block size and starting history. Compare a direct processor

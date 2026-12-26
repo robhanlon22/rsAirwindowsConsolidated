@@ -1,15 +1,14 @@
 //! Project chunks use the same little-endian representation as CLAP, VST3 and AU.
 //! Factory presets identify an effect by name and carry normalized port values.
-use super::{
-    EFFECT, SESSION,
-    plugin::{Plugin, feature},
-};
+use super::{EFFECT, SESSION, plugin::Plugin};
+use airwindows_lv2_core::map;
 use lv2_sys::{
     LV2_ATOM__Chunk, LV2_ATOM__String, LV2_Feature, LV2_Handle, LV2_STATE__interface,
     LV2_State_Flags, LV2_State_Handle, LV2_State_Interface, LV2_State_Retrieve_Function,
     LV2_State_Status as Status, LV2_State_Status_LV2_STATE_ERR_BAD_TYPE as BAD_TYPE,
+    LV2_State_Status_LV2_STATE_ERR_NO_FEATURE as NO_FEATURE,
     LV2_State_Status_LV2_STATE_ERR_UNKNOWN as ERROR, LV2_State_Status_LV2_STATE_SUCCESS as OK,
-    LV2_State_Store_Function, LV2_URID__map, LV2_URID_Map,
+    LV2_State_Store_Function,
 };
 use rs_consolidated::{STATE_SIZE, Session};
 use std::{
@@ -19,6 +18,7 @@ use std::{
     slice,
 };
 
+#[derive(Clone, Copy)]
 pub(super) struct Ids {
     session: u32,
     effect: u32,
@@ -27,19 +27,13 @@ pub(super) struct Ids {
 }
 impl Ids {
     pub(super) unsafe fn map(features: *const *const LV2_Feature) -> Option<Self> {
-        // SAFETY: An LV2 urid:map feature contains the host's LV2_URID_Map.
-        let mapper = unsafe { &*feature(features, LV2_URID__map)?.cast::<LV2_URID_Map>() };
-        let f = mapper.map?;
-        let id = |name: &[u8]| {
-            // SAFETY: All callers pass NUL-terminated static URI constants.
-            let value = unsafe { f(mapper.handle, name.as_ptr().cast()) };
-            (value != 0).then_some(value)
-        };
+        // SAFETY: The host lends the URID mapper for this call.
+        let id = |uri: &CStr| unsafe { map(features, uri) };
         Some(Self {
-            session: id(SESSION.to_bytes_with_nul())?,
-            effect: id(EFFECT.to_bytes_with_nul())?,
-            chunk: id(LV2_ATOM__Chunk)?,
-            string: id(LV2_ATOM__String)?,
+            session: id(SESSION)?,
+            effect: id(EFFECT)?,
+            chunk: id(CStr::from_bytes_with_nul(LV2_ATOM__Chunk).ok()?)?,
+            string: id(CStr::from_bytes_with_nul(LV2_ATOM__String).ok()?)?,
         })
     }
 }
@@ -49,23 +43,27 @@ unsafe extern "C" fn save(
     store: LV2_State_Store_Function,
     data: LV2_State_Handle,
     _: u32,
-    _: *const *const LV2_Feature,
+    features: *const *const LV2_Feature,
 ) -> Status {
     // SAFETY: The host keeps the instance live through save, which may race run.
     let (Some(p), Some(store)) = (unsafe { handle.cast::<Plugin>().as_ref() }, store) else {
         return ERROR;
     };
     catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: A host can supply the mapper just for this state callback.
+        let Some(ids) = p.ids.or_else(|| unsafe { Ids::map(features) }) else {
+            return NO_FEATURE;
+        };
         let bytes = p.session.state();
         let flags = LV2_State_Flags::LV2_STATE_IS_POD | LV2_State_Flags::LV2_STATE_IS_PORTABLE;
         // SAFETY: The host copies the portable byte array during this call.
         unsafe {
             store(
                 data,
-                p.ids.session,
+                ids.session,
                 bytes.as_ptr().cast(),
                 bytes.len(),
-                p.ids.chunk,
+                ids.chunk,
                 flags.into(),
             )
         }
@@ -78,21 +76,25 @@ unsafe extern "C" fn restore(
     get: LV2_State_Retrieve_Function,
     data: LV2_State_Handle,
     _: u32,
-    _: *const *const LV2_Feature,
+    features: *const *const LV2_Feature,
 ) -> Status {
     // SAFETY: The host keeps the instance and retrieval callback live for restore.
     let (Some(p), Some(get)) = (unsafe { handle.cast::<Plugin>().as_ref() }, get) else {
         return ERROR;
     };
     catch_unwind(AssertUnwindSafe(|| {
+        // SAFETY: A host can supply the mapper just for this state callback.
+        let Some(ids) = p.ids.or_else(|| unsafe { Ids::map(features) }) else {
+            return NO_FEATURE;
+        };
         let property = |key| {
             let (mut size, mut ty, mut flags) = (0, 0, 0);
             // SAFETY: The host fills the out parameters and lends the result until restore returns.
             let raw = unsafe { get(data, key, &mut size, &mut ty, &mut flags) };
             (!raw.is_null()).then_some((raw, size, ty))
         };
-        if let Some((raw, len, ty)) = property(p.ids.session) {
-            if ty != p.ids.chunk || len != STATE_SIZE {
+        if let Some((raw, len, ty)) = property(ids.session) {
+            if ty != ids.chunk || len != STATE_SIZE {
                 return BAD_TYPE;
             }
             // SAFETY: The host supplied exactly STATE_SIZE bytes under the session key.
@@ -103,8 +105,8 @@ unsafe extern "C" fn restore(
                 BAD_TYPE
             };
         }
-        let entry = if let Some((raw, len, ty)) = property(p.ids.effect) {
-            if ty != p.ids.string || !(2..=128).contains(&len) {
+        let entry = if let Some((raw, len, ty)) = property(ids.effect) {
+            if ty != ids.string || !(2..=128).contains(&len) {
                 return BAD_TYPE;
             }
             // SAFETY: LV2 specifies len initialized bytes, including the final NUL.
