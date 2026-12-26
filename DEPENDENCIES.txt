@@ -5445,7 +5445,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 MIT License
-  resampler 0.4.1   https://github.com/hasenbanck/resampler
+  resampler 0.5.2   https://github.com/hasenbanck/resampler
 
 Copyright (c) 2025 The resampler authors
 
@@ -7108,7 +7108,7 @@ MIT License
   quote 1.0.47   https://github.com/dtolnay/quote
   ref-cast-impl 1.0.27   https://github.com/dtolnay/ref-cast
   ref-cast 1.0.27   https://github.com/dtolnay/ref-cast
-  rtrb 0.3.6   https://github.com/mgeier/rtrb
+  rtrb 0.4.1   https://github.com/mgeier/rtrb
   rustc-hash 1.1.0   https://github.com/rust-lang-nursery/rustc-hash
   rustix 1.1.7   https://github.com/bytecodealliance/rustix
   semver 1.0.28   https://github.com/dtolnay/semver

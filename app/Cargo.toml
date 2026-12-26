@@ -20,7 +20,7 @@ rs-consolidated-product.workspace = true
 airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 rs-consolidated-editor.workspace = true
-rtrb = "0.3"
+rtrb = "0.4"
 cpal = "0.18"
 anyhow.workspace = true
 tempfile.workspace = true
@@ -28,7 +28,7 @@ hound = "3.5"
 gpui = { version = "0.3", default-features = false }
 gpui_platform = { version = "0.3", default-features = false, features = ["font-kit", "runtime_shaders", "x11"] }
 raw-window-handle.workspace = true
-resampler = "0.4.1"
+resampler = "0.5.2"
 
 [dev-dependencies]
 allocation-counter.workspace = true

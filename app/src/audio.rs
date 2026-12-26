@@ -278,13 +278,19 @@ impl Output {
     }
 }
 
+struct Channel {
+    src: ResamplerFft,
+    input: Vec<f32>,
+    output: Vec<f32>,
+}
+
 fn source(
     mut wave: Wave,
     rate: u32,
     mut tx: Producer<Frame>,
     error: Arc<AtomicBool>,
 ) -> Result<thread::JoinHandle<()>> {
-    let mut convert = if rate == wave.rate {
+    let convert = if rate == wave.rate {
         None
     } else {
         let parse = |hz| {
@@ -292,35 +298,47 @@ fn source(
                 .ok()
                 .context("Unsupported rate for playback conversion")
         };
-        Some(ResamplerFft::new(2, parse(wave.rate)?, parse(rate)?))
+        Some((parse(wave.rate)?, parse(rate)?))
     };
     let worker = thread::Builder::new()
         .name("WAV loop".into())
         .spawn(move || {
-            let mut input = vec![0.; convert.as_ref().map_or(0, ResamplerFft::chunk_size_input)];
-            let mut output = vec![
-                0.;
-                convert
-                    .as_ref()
-                    .map_or(1024, ResamplerFft::chunk_size_output)
-            ];
+            // resampler 0.5.2 strides stereo output scratch by the input
+            // length. Use separate mono FFTs to avoid overlap or a panic.
+            let mut channels: Option<[Channel; 2]> = convert.map(|(from, to)| {
+                std::array::from_fn(|_| {
+                    let src = ResamplerFft::new(1, from, to);
+                    Channel {
+                        input: vec![0.; src.chunk_size_input()],
+                        output: vec![0.; src.chunk_size_output()],
+                        src,
+                    }
+                })
+            });
+            let frames = channels.as_ref().map_or(512, |pair| pair[0].output.len());
             let mut feed = || -> Result<()> {
                 while !tx.is_abandoned() {
-                    if tx.slots() < output.len() / 2 {
+                    if tx.slots() < frames {
                         thread::sleep(Duration::from_millis(3));
                         continue;
                     }
-                    if let Some(src) = convert.as_mut() {
-                        for pair in input.as_chunks_mut::<2>().0 {
-                            pair.copy_from_slice(&wave.next(true)?.map(|x| x as f32));
+                    if let Some([left, right]) = &mut channels {
+                        for (l, r) in left.input.iter_mut().zip(&mut right.input) {
+                            [*l, *r] = wave.next(true)?.map(|x| x as f32);
                         }
-                        src.resample(&input, &mut output)
-                            .map_err(|_| anyhow::anyhow!("WAV sample rate conversion failed"))?;
-                        for pair in output.as_chunks::<2>().0 {
-                            let _ = tx.push([pair[0].into(), pair[1].into()]);
+                        for channel in [&mut *left, &mut *right] {
+                            channel
+                                .src
+                                .resample(&channel.input, &mut channel.output)
+                                .map_err(|_| {
+                                    anyhow::anyhow!("WAV sample rate conversion failed")
+                                })?;
+                        }
+                        for (&l, &r) in left.output.iter().zip(&right.output) {
+                            let _ = tx.push([l.into(), r.into()]);
                         }
                     } else {
-                        for _ in 0..512 {
+                        for _ in 0..frames {
                             let _ = tx.push(wave.next(true)?);
                         }
                     }
@@ -364,6 +382,12 @@ mod tests {
 
     #[test]
     fn wave_loop_and_clock_conversion_preserve_both_channels_until_stop() -> Result<()> {
+        check_loop(44_100, &[44_100, 48_000, 96_000])?;
+        check_loop(96_000, &[48_000, 44_100])?;
+        check_loop(32_000, &[192_000])
+    }
+
+    fn check_loop(sample_rate: u32, rates: &[u32]) -> Result<()> {
         use std::time::Instant;
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("stereo.wav");
@@ -371,7 +395,7 @@ mod tests {
             &path,
             hound::WavSpec {
                 channels: 2,
-                sample_rate: 44_100,
+                sample_rate,
                 bits_per_sample: 16,
                 sample_format: hound::SampleFormat::Int,
             },
@@ -381,7 +405,7 @@ mod tests {
             wav.write_sample(-2048_i16)?;
         }
         wav.finalize()?;
-        for rate in [44_100, 48_000, 96_000] {
+        for &rate in rates {
             let error = Arc::new(AtomicBool::new(false));
             let (tx, mut rx) = RingBuffer::new(65_536);
             let worker = source(Wave::open(&path)?, rate, tx, Arc::clone(&error))?;
@@ -399,8 +423,14 @@ mod tests {
             assert_eq!(frames.len(), 16_384);
             // Measure well past the converter's initial filter delay.
             for &[left, right] in &frames[12_288..] {
-                assert!((left - 0.25).abs() < 0.001, "{rate}: {left}");
-                assert!((right + 0.0625).abs() < 0.001, "{rate}: {right}");
+                assert!(
+                    (left - 0.25).abs() < 0.001,
+                    "{sample_rate} -> {rate}: {left}"
+                );
+                assert!(
+                    (right + 0.0625).abs() < 0.001,
+                    "{sample_rate} -> {rate}: {right}"
+                );
             }
         }
         Ok(())
