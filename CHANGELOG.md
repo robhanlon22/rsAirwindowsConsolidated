@@ -1,40 +1,95 @@
 # Changelog
 
-## Numbered releases
+For a numbered build, use the `rsAirwindowsConsolidated-N.tar.gz` source
+file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases)
+and [build locally](README.md#build). The earlier 0.1.0 entry uses the
+version number from that checkout.
 
-- Show the destination of a scheduled AUv3 ramp in the host and save the value reached by the audio. Ignore ramps on switches and menus.
-- Use the suite’s Rack engine for polyphonic routing, control voltage and processor changes.
-- Run all 568 effects in 32-bit x86 hosts with CLAP and VST3 on Windows and Linux, and LV2 on Linux. Build them with `cargo xtask package --i686`.
-- Use Vulkan or Direct3D 12 for Windows editors so hosts can unload a plug-in and open the next format in the same process.
-- Keep the first drag active when an X11 editor takes keyboard focus. Releasing the mouse or switching to another window ends the automation gesture.
-- Process audio in LV2 hosts such as `lv2apply` that supply no URI mapper. Presets and session recall use the mapper when the host provides it.
-- Run CLAP in projects from 1 kHz to 1 MHz, including 8 kHz voice recordings. The plug-in reports the delay in project samples and keeps bypass at the original bandwidth.
-- Browse Consolidated, the individual effects and rsMeter in the [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/). The editor and Rack read the same effect descriptions, listening notes and Airwindopedia articles offline.
-- Use the suite’s VST3 factory, CLAP editor and gesture handling, and AUv2 buffer and callback code. Consolidated keeps its own sessions, automation slots and audio tests.
-- Build each [release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases) from `rsAirwindowsConsolidated-N.tar.gz`. The app and plug-ins display the release number.
+## [v422](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v422) — 2026-12-26
+
+- Fixed a crash when looping a stereo WAV through a device at a lower
+  sample rate, for example a 96 kHz file on a 48 kHz output. The
+  [playback worker](PORTING.md#wav-playback-and-export) now resamples
+  each channel separately. Offline exports still use the file’s rate.
+
+## [v421](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v421) — 2026-12-26
+
+- During a scheduled AUv3 ramp, the host sees the destination and the
+  saved session captures the value the audio has reached. Menus and
+  switches ignore ramp events.
+- The AUv3 adapter now handles the SDK’s four-byte-aligned event lists.
+  The Rack module uses the shared engine for polyphonic routing, CV,
+  and processor changes. Both paths have [factory checks](VALIDATION.md)
+  covering all 568 effects.
+
+## [v420](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v420) — 2026-12-26
+
+- All 568 effects run in [32-bit x86 hosts](CONTRIBUTING.md#32-bit-hosts)
+  through CLAP and VST3 on Windows and Linux, plus LV2 on Linux.
+- Windows editors use Vulkan or Direct3D 12. Hosts can unload a plug-in
+  and open the next format on the same thread.
+- The first drag stays active when an X11 editor gains keyboard focus.
+  Releasing the mouse or switching windows ends the automation gesture.
+  Closing the editor waits for its X11 thread to finish.
+- LV2 processes audio without a URI mapper in hosts such as `lv2apply`.
+  Presets and session recall use a mapper supplied by the host.
+
+## [v419](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v419) — 2026-12-26
+
+- CLAP accepts project rates from 1 kHz to 1 MHz, including 8 kHz voice
+  recordings. Outside 44.1–192 kHz it converts the signal, reports the
+  [delay in project samples](PORTING.md#clap-sample-rates-and-delay),
+  and keeps the original bandwidth during bypass.
+
+## [v418](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v418) — 2026-12-25
+
+- The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
+  brings Consolidated, the individual effects, and rsMeter together.
+  The app, plug-ins, and Rack module read the same effect descriptions,
+  listening notes, and Airwindopedia articles offline.
+- Consolidated shares the suite’s VST3 factory, CLAP editor and gesture
+  handling, and AUv2 buffer and callback code. It retains its own
+  sessions, automation slots, and audio comparisons.
+- Each source release carries a build number. The app and desktop
+  plug-ins display it. See [numbered builds](CONTRIBUTING.md#numbered-builds)
+  for the version fields.
 
 ## 0.1.0
 
-First Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f), using the 568 processors in [rsAirwindows 0.10.1](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).
+First Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f),
+using the 568 processors in [rsAirwindows 0.10.1](https://github.com/robhanlon22/rsAirwindows/tree/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663).
 
 ### The browser
 
-- Start with Galactic, choose a different startup effect or restore the one saved in a DAW session.
-- Search by effect or control, step through a category in alphabetical order or Chris’s order, and star favorites. Recommended, Basic and Latest follow the original registry.
-- Open the 13 custom Console desks, including the signal displays on ConsoleH, X, X2 and X3.
-- Read listening notes, signal paths and the bundled Airwindopedia. Add personal notes for any effect.
+- New instances start on Galactic or a chosen startup effect. Projects
+  restore the saved effect.
+- Search by effect or control, step through a category alphabetically
+  or in Chris’s order, and star favorites. **Recommended**, **Basic**,
+  and **Latest** follow the original registry.
+- The 13 custom Console desks include signal displays on ConsoleH, X,
+  X2, and X3. The guide includes listening notes, signal paths, the
+  Airwindopedia, and a place for personal notes.
 
 ### Processing and automation
 
-- Switch processors at a buffer boundary. The effect controls reset on selection. Input, output, mono mode and bypass stay with the instance.
-- Reuse 37 effect slots across the catalog. Record separate instances when two effects need different automation.
-- Support mono, mono to stereo and stereo from 44.1 to 192 kHz. The dry path follows the reported latency.
-- Keep the [rsAirwindows audio corrections](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/validation/PROVENANCE.md) and its three fork variants. See the [porting notes](PORTING.md) for differences from the original.
+- Switching at a buffer boundary resets the effect controls and retains
+  input and output trims, mono mode, and bypass. The 37 effect slots
+  serve the whole catalog.
+- Mono, mono-to-stereo, and stereo processing run from 44.1 to 192 kHz.
+  The dry path follows the reported latency.
+- The port includes the [rsAirwindows audio corrections](https://github.com/robhanlon22/rsAirwindows/blob/1d22e6ed4c83d2e1be429f2c5ff2c39a8cb1d663/validation/PROVENANCE.md)
+  and three fork variants. The [porting notes](PORTING.md) explain
+  differences from the original.
 
 ### Host behavior
 
-- Add CLAP and VST3 for macOS, Windows and Linux, AUv2 and an experimental AUv3 app extension for macOS and LV2 for Linux. Separate identities allow the original Consolidated and individual effects to remain installed.
-- Share a resizable GPUI editor with the standalone app. Loop a WAV, monitor the default input or render a new stereo WAV from the command line.
-- Provide all 568 effects as LV2 factory presets and an X11 editor for hosts with instance access.
-- Add an optional VCV Rack 2 module with ten CV inputs, six routing modes and up to 16 stereo voices.
-- Offer eight original Airwindows starting settings in the manual, with separate AUv2 and AUv3 downloads.
+- CLAP and VST3 run on macOS, Windows, and Linux. macOS also has AUv2
+  and an experimental AUv3 extension. Linux adds LV2 with an X11 editor
+  for hosts with instance access and 568 factory presets. Separate
+  identities let the originals and individual effects coexist.
+- The standalone app shares the resizable GPUI editor. It loops WAVs,
+  monitors the default input, and renders stereo WAVs offline.
+- The VCV Rack 2 module has ten CV inputs, six routing modes, and up to
+  16 stereo voices.
+- The manual provides eight original Airwindows starting settings with
+  separate AUv2 and AUv3 downloads.

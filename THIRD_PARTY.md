@@ -1,35 +1,39 @@
 # Code and credits
 
 Chris Johnson wrote the [Airwindows effects](https://github.com/airwindows/airwindows)
-and [Airwindopedia](https://www.airwindows.com/airwindopedia/).
+and the [Airwindopedia](https://www.airwindows.com/wp-content/uploads/Airwindopedia.txt).
 [Support Chris on Patreon](https://www.patreon.com/airwindows).
 
-Paul Walker wrote [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
-The registry, collections, bundled Airwindopedia text, effect selection,
-level controls and other parts of this port come from that project. Its
-[MIT license](LICENSE) applies.
+Paul Walker created [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
+This port draws on its registry, collections, bundled Airwindopedia
+text, effect selection, level controls, and Rack routing. See the
+[project license](LICENSE) and [source map](PORTING.md#where-the-behavior-lives).
 
-The audio processors, control metadata, console meters, native GPUI
-bridge, effect directory, offline articles and AU examples come from
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8).
-The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
-draws the 13 desks and the standard dials. Consolidated also uses the suite’s
-shared plug-in adapters, validation hosts, packaging and release tools.
-The editor, contributor checks and documentation draw on work in
-[rsMeter 0.3.1](https://github.com/robhanlon22/rsMeter/tree/6e75c3f60995ced1e0d41da97c8ed0f538dbf10e).
-Their MIT notices follow. See [DEPENDENCIES.txt](DEPENDENCIES.txt)
-for the other Rust dependency notices.
+## Shared code
 
-The Baseview 0.4.2 notice in [DEPENDENCIES.txt](DEPENDENCIES.txt) also
-covers the suite’s copy for X11 and 32-bit Windows. It handles 32-bit
-window IDs and keeps the first drag active while the X11 editor takes focus.
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8)
+provides the processors, control metadata, meters, native GPUI bridge,
+and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
+for the 13 desks and standard dials. It also supplies the offline catalog,
+articles, Audio Unit examples, plug-in adapters, validation hosts,
+packaging, and release tools. The editor, contributor checks, and
+documentation draw on [rsMeter 0.3.1](https://github.com/robhanlon22/rsMeter/tree/6e75c3f60995ced1e0d41da97c8ed0f538dbf10e).
+Their MIT notices follow.
 
-The optional Rack module uses the API of the
-[VCV Rack 2 SDK](https://vcvrack.com/manual/Building), copyright VCV.
-See the SDK’s LICENSE.html for its terms and plug-in exception. The SDK
-and Rack host library are separate downloads. Linux plug-ins use the
-[LV2 state interface](https://lv2plug.in/ns/ext/state) and
-[UI extension](https://lv2plug.in/ns/extensions/ui).
+[DEPENDENCIES.txt](DEPENDENCIES.txt) lists the Rust dependency notices.
+The Baseview 0.4.2 notice also covers the suite’s copy for X11 and
+32-bit Windows. That copy handles 32-bit window IDs and keeps the first
+drag active while the X11 editor takes focus.
+
+## Host interfaces
+
+The optional module uses the [VCV Rack 2 SDK](https://vcvrack.com/manual/Building),
+copyright VCV. The SDK and Rack host library are separate downloads.
+See the SDK’s `LICENSE.html` for its terms and plug-in exception.
+Linux plug-ins use the [LV2 state interface](https://lv2plug.in/ns/ext/state)
+and [UI extension](https://lv2plug.in/ns/extensions/ui).
+
+## License notices
 
 MIT License
 

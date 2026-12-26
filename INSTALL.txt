@@ -1,64 +1,91 @@
 rsAirwindowsConsolidated 0
 ==========================
 
-Chris Johnson created Airwindows. Support his work at
-https://www.patreon.com/airwindows
-Paul Walker created Airwindows Consolidated.
+Use the standalone app to hear a WAV or live input through an effect.
+Install a plug-in to use the same browser on a track. Each instance
+runs one of the 568 effects.
 
-Use the files in dist/ after running cargo xtask package. For 32-bit
-x86 hosts on Windows and Linux, run cargo xtask package --i686 and
-use dist/i686/. Keep 32-bit and 64-bit builds in separate scan folders.
-The file names are the same.
+Choose a build
+--------------
 
-If you built the app, run rsAirwindowsConsolidated directly
-to open a WAV or monitor an input. Start with the output low. Use
-headphones before switching on input monitoring to avoid a feedback loop.
+From the source folder, run cargo xtask package for the app and desktop
+plug-ins. Use the files in dist/. For the build tools and requirements,
+see https://github.com/robhanlon22/rsAirwindowsConsolidated#build
 
-To install a plug-in, close the host and copy one complete file or bundle
-to the appropriate folder below.
+For a 32-bit x86 host on Windows or Linux, use the multilib or x86 tools
+and run cargo xtask package --i686. Use the plug-ins in dist/i686/.
+
+Match the plug-in to the host process. A 64-bit host using 32-bit float
+audio still needs the 64-bit plug-in. Both builds use the same filenames.
+Keep them in separate folders and point each host at the matching folder.
+
+Install for your account
+------------------------
+
+1. Quit your audio host.
+2. Copy the whole file or bundle to its folder below. Create the folder
+   if needed. Keep any files inside a bundle together.
+3. Reopen the host and rescan. Look for rsAirwindowsConsolidated under
+   rsAirwindows. Insert it on a track and choose an effect inside it.
+   Choose All effects to browse the full catalog.
 
 macOS 14 or later
+
   rsAirwindowsConsolidated.app        /Applications/ or ~/Applications/
   rsAirwindowsConsolidated.component  ~/Library/Audio/Plug-Ins/Components/
   rsAirwindowsConsolidated.clap       ~/Library/Audio/Plug-Ins/CLAP/
   rsAirwindowsConsolidated.vst3       ~/Library/Audio/Plug-Ins/VST3/
 
-The component is the AUv2 plug-in. The app contains an experimental
-AUv3 extension. Leave it inside the app and open the app once for
-discovery. Local and CI builds use ad-hoc signatures without
-notarization.
+The component is AUv2. For experimental AUv3, keep the extension inside
+rsAirwindowsConsolidated.app and launch the app once so macOS can discover
+it. The two Audio Units have separate IDs. Local builds use ad hoc
+signatures and are not notarized.
 
 Windows
-  rsAirwindowsConsolidated.exe        Run from dist/
+
+  rsAirwindowsConsolidated.exe        Run directly
   rsAirwindowsConsolidated.clap       %LOCALAPPDATA%\Programs\Common\CLAP\
   rsAirwindowsConsolidated.vst3       %LOCALAPPDATA%\Programs\Common\VST3\
 
-The Windows editor tries Vulkan first and falls back to Direct3D 12.
-If Windows reports a missing VCRUNTIME140.dll, install the Microsoft
-Visual C++ Redistributable for the plug-in. Choose x86 for i686 even
-on 64-bit Windows, or x64 for x86_64.
+The plug-in editor tries Vulkan first, then Direct3D 12. If Windows
+reports a missing VCRUNTIME140.dll, install Microsoft's Visual C++
+Redistributable for the binary you built. Choose x86 for i686 plug-ins
+even on a 64-bit PC, or x64 for x86-64 builds.
 https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170
 
 Linux
-  rsAirwindowsConsolidated            Run from dist/
+
+  rsAirwindowsConsolidated            Run directly
   rsAirwindowsConsolidated.clap       ~/.clap/
   rsAirwindowsConsolidated.vst3       ~/.vst3/
   rsAirwindowsConsolidated.lv2        ~/.lv2/
 
-Use an X11 session or XWayland for the Linux editor. LV2 hosts with
-state support and a URI mapper can select effects from the factory
-preset list. Audio also works without a mapper.
+Plug-in editors need X11 or XWayland. For LV2, copy the entire .lv2
+directory. The editor needs a host that can embed an X11 view and
+provide access to the plug-in instance. The 568 factory presets need
+state support and URI mapping. Audio works without a mapper.
 
-VCV Rack 2 uses a separate .vcvplugin archive. The Rack guide covers
-installation, patching, CV and polyphony.
-https://robhanlon22.github.io/rsAirwindows/consolidated/rack/
+Check the installation
+----------------------
 
-Reopen the host and look for rsAirwindowsConsolidated under rsAirwindows.
-Rescan if needed. Select an effect inside the plug-in. Choose All effects
-to browse the entire library. The plug-in has its own identifiers and
-can live alongside the original Consolidated and the individual effects.
-To remove a build, remove only the matching file or bundle.
-Keep LICENSE, THIRD_PARTY.md and DEPENDENCIES.txt with distributions.
+Turn down your monitors. In the app, drop a WAV onto the window and
+choose Loop WAV. In a host, start playback on the track. Select
+PurestGain, set Gain to -6 dB and toggle Bypass. The level should
+return to the original when bypassed. Choose Stop in the app when done.
+
+Use headphones before choosing Monitor input to avoid feedback. Set
+the default input and output devices to the same sample rate.
+
+VCV Rack 2 uses a separate .vcvplugin file. For installation and a
+first patch, see https://robhanlon22.github.io/rsAirwindows/consolidated/rack/
+
+The original Consolidated and the individual effects have separate IDs.
+To remove a build, close the host and remove only the file or bundle
+you copied. Keep LICENSE, THIRD_PARTY.md, and DEPENDENCIES.txt with
+distributions.
+
+Chris Johnson created Airwindows. Paul Walker created Airwindows
+Consolidated. Support Chris at https://www.patreon.com/airwindows
 
 Manual   https://robhanlon22.github.io/rsAirwindows/consolidated/
 Source   https://github.com/robhanlon22/rsAirwindowsConsolidated

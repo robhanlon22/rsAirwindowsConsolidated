@@ -1,95 +1,236 @@
 # Contributing to rsAirwindowsConsolidated
 
-Use a full clone so the [original airwin2rack revision](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f)
-is available from Git. Start with the [platform requirements](README.md#build).
-The comparison tools use Python 3.11 or later. On
-macOS and Linux the reference test also needs a C++17 compiler.
+Start with the [build tools](README.md#build) and a full clone. The
+[reference comparisons](validation/README.md) read the original
+airwin2rack code from Git history. For the Rust tests alone, a numbered
+source release or shallow checkout is enough.
+
+```sh
+git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
+cd rsAirwindowsConsolidated
+cargo test --locked -p rs-consolidated
+```
+
+Run commands from the workspace root. The first test exercises the
+engine, including all 568 processors, without building an editor or
+loading a plug-in. The [source map](PORTING.md#where-the-behavior-lives)
+connects the Rust implementation to the original code.
 
 ## Check a change
 
 ```sh
 cargo xtask check
 cargo xtask test
+```
+
+- `check` runs rustfmt and Clippy. Use `cargo xtask check --format` to
+  apply formatting before linting.
+- `test` checks the 16 Audio Unit preset files and runs the workspace
+  tests, including Rustdoc examples. On macOS and Linux it also
+  compares the original registry and C++ callback. Use Python 3.11 or
+  later and a C++17 compiler. Set `CXX` to select the compiler.
+- Without the original history, use `cargo test --locked --workspace --all-features`.
+  The [comparison guide](validation/README.md) lists the narrower checks.
+
+Keep allocation, file access, locks, and processor destruction off the
+audio thread. Confine unsafe Rust to the [native boundaries](PORTING.md#unsafe-boundaries).
+The workspace denies it by default. Scope each exception with
+`#[expect(unsafe_code, reason = "…")]`. Explain ownership, lifetime,
+and threading assumptions in a `// SAFETY:` comment next to each unsafe
+block or implementation.
+
+For local hooks, install [pre-commit](https://pre-commit.com/) and run
+`pre-commit install --install-hooks --allow-missing-config`. Use
+`pre-commit run --all-files` to check the whole tree.
+
+## Linux build dependencies
+
+On Ubuntu 24.04, install the compiler tools and libraries for audio,
+fonts, graphics, and window management. Building needs no display.
+
+```sh
+sudo apt-get update
+sudo apt-get install --no-install-recommends build-essential pkg-config \
+  libasound2-dev libfontconfig1-dev libx11-xcb-dev libxcb-xkb-dev \
+  libxkbcommon-x11-dev libxcb-cursor-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+  libxcb-render0-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xinput-dev \
+  libxkbfile-dev libwayland-dev libvulkan-dev libegl1-mesa-dev libgl1-mesa-dev \
+  libudev-dev libssl-dev fonts-dejavu-core
+```
+
+Add these packages for a virtual X11 display, software rendering, and
+LV2 discovery and validation.
+
+```sh
+sudo apt-get install --no-install-recommends xvfb xauth mesa-vulkan-drivers \
+  libgl1-mesa-dri lilv-utils lv2-dev sordi
+```
+
+## Build a format
+
+Use `cargo xtask package` for the complete desktop build. For a smaller
+build, give one or more format names. Each command writes to `dist/`
+and includes [installation instructions](INSTALL.txt) and notices.
+
+| Command | Output in `dist/` |
+| --- | --- |
+| `cargo xtask package app` | Standalone app. On macOS the app contains the experimental AUv3 extension. |
+| `cargo xtask package clap vst3` | `rsAirwindowsConsolidated.clap` and `rsAirwindowsConsolidated.vst3` |
+| `cargo xtask package au` | `rsAirwindowsConsolidated.component` for AUv2 on macOS |
+| `cargo xtask package lv2` | `rsAirwindowsConsolidated.lv2/` with presets and the X11 editor on Linux |
+
+Add `--debug` for a development build in `dist/debug/`. Check the
+[app guide](app/README.md) for command-line examples.
+
+## Test the packaged plug-ins
+
+Build the complete desktop set before running the test host. A partial
+build can leave other formats missing or out of date. The host loads
+local files directly and uses synthetic audio. It leaves installed
+plug-ins and audio devices alone.
+
+```sh
 cargo xtask package
 cargo xtask verify --gui
 ```
 
-The first command checks formatting and Clippy. Add `--format` to apply
-formatting. The tests compare the registry, native AU presets and original
-callback with the Rust implementation. A shallow checkout can run
-`cargo test --locked --workspace --all-features` for the Rust tests.
+Use `cargo xtask verify` for headless audio and state checks. Add
+`--debug` to both commands for `dist/debug/`. On Linux, add `--lv2-info`
+for discovery and all 568 preset names. The
+[host checks](validation/README.md#test-the-packaged-binaries) cover
+AUv3, Linux pointer tests on a private X11 display, and the small-stack
+host. See [validation](VALIDATION.md) for the signals and pass criteria.
 
-The host loads release builds directly from `dist/`. Use `--debug` with
-both `package` and `verify` for a development build in `dist/debug/`.
-Omit `--gui` for a headless run. On Linux install `lilv-utils` and add
-`--lv2-info` to check discovery and all 568 presets. For
-[32-bit x86 hosts](README.md#32-bit-windows-and-linux-hosts), add
-`--i686` to `package`, `verify` and `archive`. The validation host runs
-with the same architecture as the plug-ins.
-See [the comparison guide](validation/README.md) and [Rack checks](rack/README.md#build)
-for the other targets. Run `cargo xtask archive` to archive the
-verified app, plug-ins, installation guide and notices.
+## 32-bit hosts
 
-Keep allocation, file access, locks and destruction of processors off
-the audio thread. The workspace denies unsafe code by default. Scope
-exceptions to the smallest native boundary with
-`#[expect(unsafe_code, reason = "…")]`. Describe ownership, lifetime and
-thread guarantees at every unsafe block and implementation.
+Use `--i686` for x86 CLAP and VST3 on Windows or Linux, plus LV2 on
+Linux. Each plug-in contains all 568 effects. The build tool still runs
+natively. A 32-bit test host loads the plug-ins. The i686 build omits
+the standalone app and Rack module.
 
-For local hooks, install [pre-commit](https://pre-commit.com/) and run
-`pre-commit install --install-hooks --allow-missing-config`. Use
-`pre-commit run --all-files` to check the tree.
+On **Windows**, install the x86 MSVC tools and add the Rust target.
+
+```sh
+rustup target add i686-pc-windows-msvc
+```
+
+On **x86-64 Ubuntu 24.04**, enable i386 packages and install the multilib
+linker and 32-bit desktop libraries alongside the native tools above.
+
+```sh
+rustup target add i686-unknown-linux-gnu
+sudo dpkg --add-architecture i386
+sudo apt-get update
+sudo apt-get install --no-install-recommends gcc-multilib \
+  libx11-xcb1:i386 libxkbcommon-x11-0:i386 libxcb-cursor0:i386 \
+  libxcb-shape0:i386 libxcb-xfixes0:i386 libxcb-randr0:i386 \
+  libxcb-xinput0:i386 libxkbfile1:i386 libfontconfig1:i386 libegl1:i386 \
+  libegl-mesa0:i386 libgl1:i386 libgl1-mesa-dri:i386 libgles2:i386
+```
+
+Then build and test on that system.
+
+```sh
+cargo xtask package --i686
+cargo xtask verify --i686 --gui
+```
+
+The outputs go to `dist/i686/` or, with `--debug`, `dist/debug/i686/`.
+The filenames and plug-in IDs are the same at both widths. Use separate
+scan folders so copying one build cannot replace the other.
+
+## VCV Rack 2
+
+On Apple silicon or x86-64 Linux, [build and test the module](rack/README.md#build)
+against the matching Rack SDK. CI uses 2.6.6. On Ubuntu 24.04, add
+the Rack tools and host libraries to the [Linux build dependencies](#linux-build-dependencies).
+
+```sh
+sudo apt-get install --no-install-recommends jq rsync zstd libgl-dev \
+  libasound2-dev libjack-jackd2-0 libpulse0 libx11-dev libxrandr-dev \
+  libxcursor-dev libxi-dev libxinerama-dev
+```
+
+Keep `RACK_DIR` set when running the
+[original Rack comparison](validation/README.md#compare-rack-routing).
+The desktop `package` and `verify` commands omit Rack.
 
 ## Sync with Airwindows
 
-1. Compare the new airwin2rack registry and callback with the versions in
-   [PORTING.md](PORTING.md). Keep the reference commit reachable in Git.
-   Update `BASE` in [registry.py](validation/registry.py) when adopting
-   a new reference. The registry test extracts the menu from that commit
-   and checks it against the offline directory in rsAirwindows.
-2. Update all rsAirwindows revisions in [Cargo.toml](Cargo.toml) together.
-   Use one reviewed commit for the processors, catalog, editor, GPUI,
-   native adapters and build tools. Review [Cargo.lock](Cargo.lock),
-   [credits](THIRD_PARTY.md) and [porting notes](PORTING.md).
-3. Check the [manual and examples](site/README.md) for each changed
-   effect, control or comparison. Generate AU examples with
-   `cargo run --locked -p rs-consolidated --example au_starts`.
+1. Compare the new airwin2rack registry and callback with the
+   [pinned reference](PORTING.md). Keep the new commit reachable in Git.
+   Update `BASE` in [registry.py](validation/registry.py). The original
+   callback and Rack drivers import that same revision.
+2. Update the [rsAirwindows](https://github.com/robhanlon22/rsAirwindows)
+   dependencies in [Cargo.toml](Cargo.toml) together. Use one reviewed
+   revision for processors, catalog, editors, GPUI, native adapters,
+   and build tools. Inspect the [lockfile](Cargo.lock) for unrelated
+   changes. The build needs no sibling checkout, submodules, or JUCE.
+3. Check the [offline manual](https://github.com/robhanlon22/rsAirwindows/tree/main/manual)
+   and [examples](site/README.md) for changes to controls, guide text,
+   screenshots, and presets. Update the [credits](THIRD_PARTY.md) and
+   [porting notes](PORTING.md) when the source changes.
 4. Add a regression test for each behavior change. Review the
-   [validation record](VALIDATION.md) and update the [changelog](CHANGELOG.md).
+   [validation record](VALIDATION.md) and [changelog](CHANGELOG.md).
 
-Shared processors, consoles and the [offline manual](https://github.com/robhanlon22/rsAirwindows/tree/main/manual)
-live in [rsAirwindows](https://github.com/robhanlon22/rsAirwindows).
-Builds use Cargo’s pinned sources and require no sibling checkout.
+## Documentation and shared crates
 
-## Check a numbered release
+The [site guide](site/README.md) covers the Rust API, screenshots,
+and preset checks. User guides and the effect catalog live in the
+suite. Keep changes to the host, the [engine](engine/README.md), and
+the [editor](editor/README.md) documented here.
 
-Consolidated uses the first-parent commit count on its own `main` branch.
-A clone reports version 0. From a full clone, run `cargo xtask release`
-to rehearse the source archive and read its release notes. It packages
-the committed tree in a temporary directory. Uncommitted files stay out
-of the archive. Reserve `cargo xtask release --stamp` for a disposable
-native build because it changes the working tree.
+For a dependency change, regenerate notices with `cargo-about` (checked
+with 0.9.3). Run this from the root after a build has created `target/`.
 
-The release workflow publishes tag `vN` and the immutable source archive
-`rsAirwindowsConsolidated-N.tar.gz`. Cargo and macOS short versions use
-`N.0.0`. The app, DAW plug-ins and desktop archives use `N`. Audio Units
-encode the number in the upper 16 bits of the component version.
-The Rack SDK [uses its own major version](rack/README.md#build).
+```sh
+cargo about generate --locked --workspace -c xtask/notices/about.toml -o target/DEPENDENCIES.txt xtask/notices/licenses.hbs
+```
+
+Review [the target list](xtask/notices/about.toml) and the difference
+from [DEPENDENCIES.txt](DEPENDENCIES.txt). Strip trailing spaces and
+leave one final newline when updating the tracked file. Keep the
+[adapted code notices](THIRD_PARTY.md) with the generated list.
+
+## Numbered builds
+
+Each release counts the first-parent commits on this repository’s
+`main` branch. Run `cargo xtask release` in a full clone to rehearse
+the source archive and read the notes. It uses the committed tree.
+Uncommitted changes stay out. Reserve `cargo xtask release --stamp`
+for a disposable checkout. It edits `Cargo.toml`, `Cargo.lock`, and
+the heading of `INSTALL.txt` in place.
+
+| Where to look | Build number `N` |
+| --- | --- |
+| [Source release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases) | Tag `vN` with `rsAirwindowsConsolidated-N.tar.gz` |
+| App, desktop plug-ins, and local archive names | `N` |
+| Workspace packages and macOS short version | `N.0.0` |
+| Audio Component version | `N` in the upper 16 bits |
+| Rack 2 manifest and archive | `2.N.0` |
+
+For a local ZIP, run `cargo xtask archive` after packaging and verifying
+the complete optimized desktop set. Use `cargo xtask archive --i686`
+for the x86 build. Each command prints the local archive path.
 
 ## Submit a pull request
 
-Target `main`. Include the affected formats, test commands and any
-unverified platforms. The [Rust workflow](.github/workflows/rust.yml)
-combines Linux lint, documentation, tests, Rack and the native and
-i686 X11 runs in `verify-linux`. Both Windows builds and the macOS
-desktop and Rack builds run alongside Linux. A manual distribution
-build requires every platform.
-On pushes to main, publishing the Rust API and the numbered release
-requires both Linux and [CodeQL](.github/workflows/codeql.yml) to pass.
-CodeQL also runs on pull requests and on a weekly schedule.
+Target `main`. Include the affected formats, test commands, and platforms
+you could not check. For a bug, give the host version, operating system,
+architecture, effect, settings, sample rate, buffer size, and steps to
+reproduce it. A short input and expected output help isolate audio
+differences.
 
-When changing Actions, install the [lock extension](https://github.com/github/gh-actions-lock)
+The [Rust workflow](.github/workflows/rust.yml) combines Linux lint,
+documentation, tests, Rack, and native and i686 host checks in
+`verify-linux`. Both Windows builds, the macOS desktop build, and
+Mac Rack run alongside Linux. A manual distribution build requires
+every platform. On pushes to `main`, the Rust API and immutable source
+release require both `verify-linux` and [CodeQL](.github/workflows/codeql.yml).
+CodeQL also runs on pull requests and weekly.
+
+For workflow changes, install the [lock extension](https://github.com/github/gh-actions-lock)
 with `gh extension install github/gh-actions-lock`. Run `gh actions-lock`
 and `gh actions-lock --verify`. Review and commit the updated
 [lockfile](.github/workflows/actions.lock) with the workflow.
-Dependabot checks Cargo and GitHub Actions weekly.
+[Dependabot](.github/dependabot.yml) checks Cargo and GitHub Actions weekly.

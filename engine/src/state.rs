@@ -91,7 +91,10 @@ impl Snapshot {
     }
 }
 impl Session {
-    /// Copy a complete state before calling out to any host stream.
+    /// Snapshot the selected effect, normalized controls, and editor size.
+    ///
+    /// Call on a control thread before writing to a host stream. The fixed-size
+    /// payload excludes audio history, favorites, startup choices, and notes.
     pub fn state(&self) -> [u8; STATE_SIZE] {
         let s = self.snapshot();
         let mut out = [0; STATE_SIZE];
@@ -110,7 +113,10 @@ impl Session {
         out
     }
 
-    /// Validate and prepare a replacement on the control thread, leaving bad state untouched.
+    /// Validate a snapshot and prepare a fresh processor on a control thread.
+    ///
+    /// Returns the stored editor size on success. An invalid effect, control
+    /// count, value, size, or header returns `None` and leaves the session intact.
     pub fn restore(&self, bytes: &[u8]) -> Option<EditorSize> {
         let s = Snapshot::decode(bytes)?;
         let size = s.size;

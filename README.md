@@ -1,169 +1,133 @@
-# rsAirwindowsConsolidated
+# rsAirwindows Consolidated
 
-> [!IMPORTANT]
-> **rsAirwindowsConsolidated is an experimental, independent Rust port of [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).**
->
-> Chris Johnson created Airwindows. Paul Walker brought the effects
-> together in one plug-in and in VCV Rack. All credit for the originals
-> goes to them.
-> **[Support Chris on Patreon](https://www.patreon.com/airwindows)** to
-> help him keep developing and sharing Airwindows.
->
-> [Airwindows](https://www.airwindows.com/) · [YouTube](https://www.youtube.com/user/airwindows) ·
-> [Bluesky](https://bsky.app/profile/airwindows.com) · [GitHub](https://github.com/airwindows) ·
-> [Bandcamp](https://airwindows.bandcamp.com/)
+rsAirwindowsConsolidated puts **568 Airwindows effects in one plug-in**.
+Loop a phrase and search for `Reverb` to try different spaces on the
+same recording. Read the listening notes and Chris Johnson’s Airwindopedia
+beside the controls. Star the effects you want to hear again.
 
-Choose from **568 Airwindows effects in one plug-in**. Search by effect,
-category or control, save favorites and read Chris’s notes beside the
-controls. Open a WAV in the standalone app, load the plug-in in your DAW
-or patch the [VCV Rack module](rack/README.md).
+Each instance runs one effect. Insert it on a track, open a WAV in
+the standalone app, render a new file from the command line, or patch
+the module into VCV Rack 2.
+
+This is an experimental, independent Rust port of Paul Walker’s
+[Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).
+Chris Johnson created [Airwindows](https://www.airwindows.com/).
+[Support Chris on Patreon](https://www.patreon.com/airwindows).
 
 [Manual](https://robhanlon22.github.io/rsAirwindows/consolidated/) ·
 [Get started](https://robhanlon22.github.io/rsAirwindows/consolidated/start/) ·
 [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![Galactic in the Recommended collection with listening notes and the Airwindopedia](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
-
-The [Rust engine](engine/README.md) uses the same processors, control
-units and timing corrections as [rsAirwindows](https://github.com/robhanlon22/rsAirwindows).
-The app and DAW plug-ins share a resizable [GPUI](https://gpui.rs)
-editor, native windows and meters with the suite. Like
-[rsMeter](https://github.com/robhanlon22/rsMeter), Consolidated builds on
-its own. A sibling checkout, JUCE and submodules are unnecessary.
-
-## Choose an effect
-
-Open **Recommended** for 134 starting points or **All effects** for the
-whole directory. Press **/** or **⌘F** (**Ctrl+F** on Windows and Linux).
-Type `Slow Fade`, use the arrows to find **PurestGain**, then press Enter.
-Set **Gain** to −6 dB and toggle **Bypass** to check the difference.
-Double-click a dial to restore its default.
-
-Each instance runs one effect. Input and Output trims, bypass and the mono
-output choice stay with the instance. Changing effects resets the effect
-controls and starts a fresh history. The DAW reuses the same automation
-slots. Put effects on separate instances to keep their automation or let
-a reverb tail continue.
-
-Choose **Console desks** for [13 custom editors](editor/README.md).
-Hide the browser with the three-line button for more space.
-
-![ConsoleX3 with its channel strip, EQ, dynamics, filters and output meters](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png)
+![Galactic selected in the browser, with five reverb controls above listening notes and the Airwindopedia article](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
 
 ## Build
 
-Install Git, [rustup](https://rustup.rs/) and the native tools for
-your platform. This workspace selects Rust 1.101.0.
-Use Xcode Command Line Tools on macOS or the MSVC C++ build tools and
-Windows SDK on Windows. On Ubuntu, see the packages in the
-[Linux build step](.github/workflows/rust.yml).
+Download `rsAirwindowsConsolidated-N.tar.gz` from the
+[latest source release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/latest)
+and extract it, or clone the repository. `N` is the build number.
+A Git checkout or GitHub’s automatic source archive reports build `0`.
 
-Open the [latest release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/latest)
-and download `rsAirwindowsConsolidated-N.tar.gz` to build version `N`.
-Extract it and run `cargo xtask package` in the source directory.
-Git clones and GitHub’s automatic source downloads report version 0.
+Install [rustup](https://rustup.rs/) and the tools for your platform.
+[The toolchain file](rust-toolchain.toml) selects Rust 1.101.0.
 
-To build the current development version, clone the repository.
+- **macOS 14 or later** — [Xcode Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/).
+- **Windows** — Visual Studio Build Tools with **Desktop development with C++**
+  and the Windows SDK.
+- **Linux** — a C++ compiler and the [Linux build dependencies](CONTRIBUTING.md#linux-build-dependencies).
 
-```sh
-git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
-cd rsAirwindowsConsolidated
-cargo xtask package
-```
-
-The first build downloads the locked crates and pinned rsAirwindows
-source. The command writes to `dist/` and leaves plug-in folders alone.
-For one format use `cargo xtask package app`, `clap`, `vst3`, `au` on macOS
-or `lv2` on Linux. Add `--debug` for a development build in `dist/debug/`.
-The optional [Rack 2 build](rack/README.md#build) uses a matching SDK.
-
-### 32-bit Windows and Linux hosts
-
-For a 32-bit x86 host, build CLAP and VST3 on Windows or Linux.
-Linux also builds LV2. Each plug-in includes all 568 effects.
-The standalone app and Rack module stay in their own builds.
-
-Add `i686-pc-windows-msvc` on Windows or
-`i686-unknown-linux-gnu` on Linux with `rustup target add`. Install
-the corresponding x86 MSVC tools or Linux multilib and 32-bit graphics
-libraries. The [build workflow](.github/workflows/rust.yml) lists the
-Ubuntu packages. Then run these commands on the target system.
+From the folder containing `Cargo.toml`, build the standalone app.
 
 ```sh
-cargo xtask package --i686
-cargo xtask verify --i686 --gui
+cargo xtask package app
 ```
 
-The plug-ins go in `dist/i686/`, or `dist/debug/i686/` with `--debug`.
-Choose the build that matches the host process. Both builds can process
-32-bit floating-point audio.
+The first build fetches the locked dependencies, including the pinned
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows) crates.
+It writes to `dist/` and leaves your plug-in folders alone.
 
 ## Run the app
 
-Open `dist/rsAirwindowsConsolidated.app` on macOS,
-`dist/rsAirwindowsConsolidated.exe` on Windows or
-`dist/rsAirwindowsConsolidated` on Linux. Drop a mono or stereo WAV onto
-the window or choose **Open WAV**. Turn down your monitors and press
-**Loop WAV**. For live monitoring, use headphones and set both default
-devices to the same sample rate before choosing **Monitor input**.
+1. Open `dist/rsAirwindowsConsolidated.app` on macOS,
+   `dist/rsAirwindowsConsolidated.exe` on Windows, or
+   `dist/rsAirwindowsConsolidated` on Linux.
+2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
+   (⌘O on macOS, Ctrl+O elsewhere).
+3. Turn down your monitors and choose **Loop WAV**. Press **Pause**
+   to hold your place or **Stop** to return to the beginning.
 
-From the workspace, list the effects, open a desk or render a new file
-without opening an audio device.
+For live monitoring, use headphones and set the default input and
+output devices to the same sample rate before choosing **Monitor input**.
 
-```sh
-cargo run --locked --release -p rs-consolidated-app -- --list
-cargo run --locked --release -p rs-consolidated-app -- --effect ConsoleX3
-cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav quieter.wav 1=-6
-```
+## Choose an effect
 
-The renderer accepts one-based control numbers, displayed values or
-normalized travel such as `1=@0.5`. Use `in=-3` and `out=-3` for the
-trims. Add `--tail 8` for eight extra seconds. The output is a new
-32-bit float stereo WAV with the reported delay removed. The file
-appears after the render finishes. An existing file stays untouched.
+1. Choose **All effects**, press **/** and type `Slow Fade`. The browser
+   searches control names as well as effect names and categories.
+2. Highlight **PurestGain** with the arrow keys and press Enter.
+   Leave **Slow Fade**, its second control, at 100%.
+3. Click the value under **Gain**, type `-6` and press Enter. Toggle
+   **Bypass** to hear the original level. The processed signal should
+   settle 6 dB below it. Double-click the dial to reset it.
+
+To [render the same gain change](app/README.md#enter-control-values)
+without opening an audio device, use `1=-6` for the first control. The
+renderer writes a new stereo 32-bit float WAV at the input sample rate.
+
+Choose **Console desks** for the [13 custom editors](editor/README.md#console-desks).
+Hide the browser with the three-line button to give the desk more room.
+
+![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png)
 
 ## Install a plug-in
 
-Quit the host and copy the complete file or bundle from your build
-to its [installation folder](INSTALL.txt).
-Create the folder if needed. If you use both 32-bit and 64-bit hosts,
-keep their builds in separate scan folders. The file names are the same.
+Run `cargo xtask package` to build the app and all desktop plug-ins for
+your platform. To build just one, see the [build commands](CONTRIBUTING.md#build-a-format).
+[INSTALL.txt](INSTALL.txt) lists the files to copy and where they go.
 
-| Platform | CLAP | VST3 |
-| --- | --- | --- |
-| macOS | `~/Library/Audio/Plug-Ins/CLAP/` | `~/Library/Audio/Plug-Ins/VST3/` |
-| Windows | `%LOCALAPPDATA%\Programs\Common\CLAP\` | `%LOCALAPPDATA%\Programs\Common\VST3\` |
-| Linux | `~/.clap/` | `~/.vst3/` |
+| Platform | Desktop plug-ins |
+| --- | --- |
+| macOS 14 or later | CLAP, VST3, AUv2, and experimental AUv3 |
+| Windows | CLAP and VST3 |
+| Linux | CLAP, VST3, and LV2 |
 
-On macOS, copy `dist/rsAirwindowsConsolidated.component` to
-`~/Library/Audio/Plug-Ins/Components/` for AUv2. The app contains a
-separate experimental AUv3 extension. Keep it inside the app and open
-the app once for discovery. The Mac bundles target macOS 14 or later
-and use ad-hoc signatures without notarization.
+For a **32-bit x86 host** on Windows or Linux, use the
+[i686 build](CONTRIBUTING.md#32-bit-hosts). Match the host process even
+when a 64-bit host uses 32-bit samples.
 
-On Linux, copy `dist/rsAirwindowsConsolidated.lv2` to `~/.lv2/`.
-Use X11 or XWayland for the editor. LV2 hosts with state support and a
-URI mapper can load any of the 568 factory presets. Audio also works in
-hosts without a mapper, including `lv2apply`.
+For [VCV Rack 2](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
+on Apple silicon or x86-64 Linux, [build and patch the Rack module](rack/README.md)
+separately.
 
-Reopen the host and look for **rsAirwindowsConsolidated** under
-**rsAirwindows**. Rescan if needed. Separate plug-in IDs let this build
-coexist with the original Consolidated and the individual effects.
-
-CLAP accepts project rates from 1 kHz to 1 MHz. Between 44.1 and
-192 kHz the effect runs directly at the project rate. Outside that
-range, CLAP converts the audio and reports the added delay to the host.
-See [sample rates and delay](PORTING.md#clap-sample-rates-and-delay).
+In a DAW, look for **rsAirwindowsConsolidated** under **rsAirwindows**.
+Changing effects resets the effect controls and cuts off any tail.
+The trims, bypass, mono output choice, and automation lanes stay with
+the instance. A lane for **Gain** on PurestGain will control **Replace**
+if you switch to Galactic. Use separate instances to keep both sounds
+and their automation.
 
 ## Verify and contribute
 
-Use `cargo xtask check` and `cargo xtask test` for lint, reference
-comparisons and workspace tests. After packaging, run
-`cargo xtask verify --gui` to open the plug-ins in a small native host.
-The [contributor guide](CONTRIBUTING.md) covers the toolchain and manual.
-See [porting notes](PORTING.md) for the original behavior and
-[validation](VALIDATION.md) for test coverage and limits.
+The [Rust engine](engine/README.md) runs the same processors as
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows), which also
+offers each effect as a separate plug-in. The app and DAW plug-ins
+share a [resizable editor](editor/README.md) built with [GPUI](https://gpui.rs).
+[rsMeter](https://github.com/robhanlon22/rsMeter) is the companion analyzer.
 
-Released under the [MIT license](LICENSE). See [credits](THIRD_PARTY.md)
-and [dependency notices](DEPENDENCIES.txt).
+See the [porting notes](PORTING.md) for sample rates, automation, and
+saved state. The [validation record](VALIDATION.md) explains the
+comparisons with the original C++. The [contributor guide](CONTRIBUTING.md)
+covers tests and native host checks.
+
+## Credits
+
+Chris Johnson created the effects and wrote the Airwindopedia.
+Paul Walker brought them together in one plug-in and in VCV Rack.
+
+[Airwindows](https://www.airwindows.com/) ·
+[YouTube](https://www.youtube.com/user/airwindows) ·
+[Bluesky](https://bsky.app/profile/airwindows.com) ·
+[GitHub](https://github.com/airwindows) ·
+[Bandcamp](https://airwindows.bandcamp.com/)
+
+[MIT license](LICENSE) · [Credits](THIRD_PARTY.md) ·
+[Dependency notices](DEPENDENCIES.txt)
