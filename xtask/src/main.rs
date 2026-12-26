@@ -108,6 +108,14 @@ fn main() -> Result<()> {
 
 fn test() -> Result<()> {
     if !cfg!(windows) {
+        run(Command::new("python3").args([
+            "-B",
+            "-m",
+            "unittest",
+            "discover",
+            "-s",
+            ".agents/skills/airwindows-consolidated-sync/scripts",
+        ]))?;
         run(cargo().args([
             "test",
             "--locked",

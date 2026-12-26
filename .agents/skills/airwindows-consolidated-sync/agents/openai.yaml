@@ -1,0 +1,3 @@
+interface:
+  display_name: "Airwindows Consolidated Sync"
+  short_description: "Sync Consolidated with rsAirwindows and airwin2rack"
