@@ -53,21 +53,16 @@ Hide the browser with the three-line button for more space.
 
 ## Build
 
+Install Git, [rustup](https://rustup.rs/) and the native tools for
+your platform. This workspace selects Rust 1.101.0.
+Use Xcode Command Line Tools on macOS or the MSVC C++ build tools and
+Windows SDK on Windows. On Ubuntu, see the packages in the
+[Linux build step](.github/workflows/rust.yml).
+
 Open the [latest release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/latest)
 and download `rsAirwindowsConsolidated-N.tar.gz` to build version `N`.
 Extract it and run `cargo xtask package` in the source directory.
 Git clones and GitHub’s automatic source downloads report version 0.
-
-For prebuilt files, sign in to GitHub and open a successful manually dispatched
-[Rust build](https://github.com/robhanlon22/rsAirwindowsConsolidated/actions/workflows/rust.yml?query=event%3Aworkflow_dispatch).
-Look under **Artifacts**. Builds expire after seven days. Extract the
-whole archive and follow [INSTALL.txt](INSTALL.txt).
-
-For a local build, install Git, [rustup](https://rustup.rs/) and the
-native tools for your platform. This workspace selects Rust 1.101.0.
-Use Xcode Command Line Tools on macOS or the MSVC C++ build tools and
-Windows SDK on Windows. On Ubuntu, see the packages in the
-[Linux build step](.github/workflows/rust.yml).
 
 To build the current development version, clone the repository.
 
@@ -85,12 +80,11 @@ The optional [Rack 2 build](rack/README.md#build) uses a matching SDK.
 
 ### 32-bit Windows and Linux hosts
 
-For a 32-bit x86 host, choose the archive ending in `-windows-i686.zip`
-or `-linux-i686.zip`. Each contains CLAP and VST3 with all 568 effects.
-Linux also includes LV2. The standalone app and Rack module stay in
-their own builds.
+For a 32-bit x86 host, build CLAP and VST3 on Windows or Linux.
+Linux also builds LV2. Each plug-in includes all 568 effects.
+The standalone app and Rack module stay in their own builds.
 
-To build locally, add `i686-pc-windows-msvc` on Windows or
+Add `i686-pc-windows-msvc` on Windows or
 `i686-unknown-linux-gnu` on Linux with `rustup target add`. Install
 the corresponding x86 MSVC tools or Linux multilib and 32-bit graphics
 libraries. The [build workflow](.github/workflows/rust.yml) lists the
@@ -131,7 +125,8 @@ appears after the render finishes. An existing file stays untouched.
 
 ## Install a plug-in
 
-Quit the host and copy the complete file or bundle to its folder.
+Quit the host and copy the complete file or bundle from your build
+to its [installation folder](INSTALL.txt).
 Create the folder if needed. If you use both 32-bit and 64-bit hosts,
 keep their builds in separate scan folders. The file names are the same.
 

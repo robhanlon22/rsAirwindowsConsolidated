@@ -75,7 +75,6 @@ The release workflow publishes tag `vN` and the immutable source archive
 `N.0.0`. The app, DAW plug-ins and desktop archives use `N`. Audio Units
 encode the number in the upper 16 bits of the component version.
 The Rack SDK [uses its own major version](rack/README.md#build).
-For desktop ZIPs and Rack modules, run the Rust workflow manually.
 
 ## Submit a pull request
 

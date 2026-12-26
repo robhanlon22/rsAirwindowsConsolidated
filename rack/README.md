@@ -5,8 +5,8 @@ for search, CV, polyphony, MixMaster routing and block latency.
 
 ## Install
 
-Download the `.vcvplugin` from a [manual Rust build](https://github.com/robhanlon22/rsAirwindowsConsolidated/actions/workflows/rust.yml?query=event%3Aworkflow_dispatch)
-or [build it locally](#build). Choose **Help → Open user folder** in Rack.
+[Build the module](#build) and locate the `.vcvplugin` file in `dist/`.
+Choose **Help → Open user folder** in Rack.
 Quit Rack and place the file in the folder for your platform. Rack
 extracts the module on launch.
 
