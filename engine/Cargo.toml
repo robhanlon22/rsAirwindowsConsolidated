@@ -20,6 +20,5 @@ crossbeam-utils = "0.8"
 
 [dev-dependencies]
 rs-consolidated-product.workspace = true
-airwindows-manual = { workspace = true, features = ["consolidated-presets"] }
 allocation-counter.workspace = true
 base64 = "0.23"

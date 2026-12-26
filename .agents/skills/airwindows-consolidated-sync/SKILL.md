@@ -51,7 +51,9 @@ A mismatch prints a diff and exits unsuccessfully. Check the extractor against t
 
 ## Verify and finish
 
-Rerun the helper with `--suite "$suite_tip" --airwin2rack "$original_tip"` to compare the new pins with the reviewed pair. Expect two empty ranges and a matching registry after a full sync. Update current references in [PORTING.md](../../../PORTING.md), [credits](../../../THIRD_PARTY.md), [validation](../../../VALIDATION.md), and related guides. Preserve historical results. Record observable changes in the [changelog](../../../CHANGELOG.md) and coordinate [presets, screenshots](../../../site/README.md), and the [shared guide](https://robhanlon22.github.io/rsAirwindows/consolidated/) with rsAirwindows.
+Rerun the helper with `--suite "$suite_tip" --airwin2rack "$original_tip"` to compare the new pins with the reviewed pair. Expect two empty ranges and a matching registry after a full sync. Update current references in [PORTING.md](../../../PORTING.md), [credits](../../../THIRD_PARTY.md), [validation](../../../VALIDATION.md), and related guides. Preserve historical results. Record observable changes in the [changelog](../../../CHANGELOG.md).
+
+Update the [Consolidated guides](../../../docs/manual/), [screenshots and Audio Unit presets](../../../site/README.md) here. Preserve heading IDs, shared section markers, and the product query on effect links. [rsAirwindowsDocs](https://github.com/robhanlon22/rsAirwindowsDocs) publishes the shared manual from numbered source releases. The product build and release run independently.
 
 Run `cargo xtask check` and `cargo xtask test`. Use the [comparison guide](../../../validation/README.md) for original renders, native hosts, 32-bit plug-ins, and Rack. Add a regression for each changed behavior. Report the tested revisions, remaining differences, and any checks you could not run.
 

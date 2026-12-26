@@ -2,6 +2,8 @@
 #[cfg(target_os = "macos")]
 #[expect(unsafe_code, reason = "Exercise the AUv2 C ABI")]
 mod au;
+#[cfg(target_os = "macos")]
+mod au_presets;
 #[expect(
     unsafe_code,
     reason = "Load the test CLAP library and lend a native window"

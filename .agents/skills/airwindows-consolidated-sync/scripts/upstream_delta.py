@@ -64,7 +64,9 @@ def review(source, path):
             return "engine, automation, latency and factory renders"
         if root in {"editor", "gpui"}:
             return "editor, Console desks and embedded windows"
-        if root in {"manual", "site", "Airwindopedia.txt", "what.txt"}:
+        if root in {"manual", "site", "Airwindopedia.txt", "what.txt"} or path.startswith(
+            "docs/manual/"
+        ):
             return "offline catalog, listening notes, presets and suite guide"
         if root in {"au", "auv3", "clap", "vst3", "lv2", "rack"}:
             return f"{root} adapter and native host checks"
