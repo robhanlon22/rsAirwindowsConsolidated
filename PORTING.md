@@ -3,7 +3,7 @@
 The host reference is Paul Walker’s
 [airwin2rack at `3117e4a`](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f).
 The processor and editor reference is
-[the pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7).
+[the pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/c6ceb01912ccee03035b30f70271dfe65961e577).
 The production targets build from the Rust workspace and its locked
 dependencies. The [original comparison](validation/README.md) reads the
 C++ processors from Git only when running that test.
@@ -12,8 +12,8 @@ C++ processors from Git only when running that test.
 
 | Reference | Implementation | Responsibility |
 | --- | --- | --- |
-| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/build.rs) | Collections, mono flags, original order, names and guides |
-| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
+| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/build.rs) | Collections, mono flags, original order, names and guides |
+| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
 | [AWConsolidatedProcessor.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.h) | [Controls](engine/src/controls.rs) | Names, menus, text entry, bipolar controls and cubic trims |
 | [AWConsolidatedProcessor.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.cpp) | [Session](engine/src/lib.rs), [rendering](engine/src/render.rs), [automation](engine/src/automation.rs) | Selection, gain staging, channel layout, bypass and sample offsets |
 | [DAW interface](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/doc/manualdaw.md) | [Editor](editor/README.md), [app](app/src/standalone.rs) | GPUI scene, controls, help, user notes and transport |
@@ -28,7 +28,7 @@ a category use their family or a category from the suite manual.
 The airwin2rack menu order stays within its category. Favorites, Console
 desks and the mono filter add other ways to narrow the list.
 
-Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/validation/PROVENANCE.md)
+Use the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/c6ceb01912ccee03035b30f70271dfe65961e577/validation/PROVENANCE.md)
 for the sample-rate calibration, numerical fixes and intentional changes
 to each effect. At 44.1–192 kHz Consolidated runs the processor directly
 at the negotiated clock. It preserves the suite’s single and double paths
@@ -109,7 +109,15 @@ an effect change. The two Audio Units have separate subtypes, so the
 manual provides a preset for each one.
 
 LV2 keeps fixed port titles, adds four audio ports before these slots
-and reports latency at port 45.
+and reports latency at port 45. Consolidated owns the effect selection,
+slot mapping and preset data. The suite supplies the LV2 host feature
+lookup, stereo scratch buffers and X11 parent window. The editor and
+processor share a session through the host’s instance-access feature.
+
+The Windows and Linux x86 builds use the same state bytes and control
+IDs as their 64-bit counterparts. The build tool puts x86 VST3 modules
+in `Contents/x86-win/` or `Contents/i686-linux/` inside a separate
+bundle. CLAP and LV2 use the same file names at both widths.
 
 ## Editor and Rack differences
 

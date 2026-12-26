@@ -184,7 +184,16 @@ impl Editor {
         parent: WindowHandle<'_>,
         notify: Rc<dyn Fn(Change)>,
     ) -> Result<Self> {
-        Self::open(session, parent, notify, None)
+        // Native hosts receive a status code. Keep the renderer's reason
+        // available to the host log on this UI thread.
+        Self::open(session, parent, notify, None).inspect_err(|error| {
+            use std::io::{self, Write};
+            let _ = writeln!(
+                io::stderr(),
+                "{} editor could not open ({error:#})",
+                rs_consolidated_product::NAME
+            );
+        })
     }
     /// Attach with a transport for file playback and input monitoring.
     ///

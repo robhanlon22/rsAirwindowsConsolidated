@@ -15,3 +15,6 @@ airwindows-build.workspace = true
 airwindows-packaging = { workspace = true, features = ["desktop"] }
 anyhow.workspace = true
 rs-consolidated-product.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+airwindows-manual.workspace = true

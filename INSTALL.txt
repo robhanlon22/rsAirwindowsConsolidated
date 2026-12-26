@@ -5,9 +5,14 @@ Chris Johnson created Airwindows. Support his work at
 https://www.patreon.com/airwindows
 Paul Walker created Airwindows Consolidated.
 
-Unzip the whole archive. Run rsAirwindowsConsolidated directly to open
-a WAV or monitor an input. Start with the output low. Use headphones
-before switching on input monitoring to avoid a feedback loop.
+Use the files in dist/ after running cargo xtask package. For 32-bit
+x86 hosts on Windows and Linux, run cargo xtask package --i686 and
+use dist/i686/. Keep 32-bit and 64-bit builds in separate scan folders.
+The file names are the same.
+
+If you built the app, run rsAirwindowsConsolidated directly
+to open a WAV or monitor an input. Start with the output low. Use
+headphones before switching on input monitoring to avoid a feedback loop.
 
 To install a plug-in, close the host and copy one complete file or bundle
 to the appropriate folder below.
@@ -24,18 +29,25 @@ discovery. Local and CI builds use ad-hoc signatures without
 notarization.
 
 Windows
-  rsAirwindowsConsolidated.exe        Run from the extracted folder
+  rsAirwindowsConsolidated.exe        Run from dist/
   rsAirwindowsConsolidated.clap       %LOCALAPPDATA%\Programs\Common\CLAP\
   rsAirwindowsConsolidated.vst3       %LOCALAPPDATA%\Programs\Common\VST3\
 
+The Windows editor tries Vulkan first and falls back to Direct3D 12.
+If Windows reports a missing VCRUNTIME140.dll, install the Microsoft
+Visual C++ Redistributable for the plug-in. Choose x86 for i686 even
+on 64-bit Windows, or x64 for x86_64.
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170
+
 Linux
-  rsAirwindowsConsolidated            Run from the extracted folder
+  rsAirwindowsConsolidated            Run from dist/
   rsAirwindowsConsolidated.clap       ~/.clap/
   rsAirwindowsConsolidated.vst3       ~/.vst3/
   rsAirwindowsConsolidated.lv2        ~/.lv2/
 
-Use an X11 session or XWayland for the Linux editor. LV2 hosts without
-instance access can select effects from the factory preset list.
+Use an X11 session or XWayland for the Linux editor. LV2 hosts with
+state support and a URI mapper can select effects from the factory
+preset list. Audio also works without a mapper.
 
 VCV Rack 2 uses a separate .vcvplugin archive. The Rack guide covers
 installation, patching, CV and polyphony.

@@ -1,25 +1,22 @@
 //! CLAP descriptor, extensions, state streams, effect output, and editor lifecycle.
 use crate::reference;
 use crate::{N, RATES, samples};
+use airwindows_host_kit::ClapTimers;
 use anyhow::{Context, Result, ensure};
 use clack_extensions::{
     audio_ports::{AudioPortFlags, AudioPortInfoBuffer, AudioPortType, PluginAudioPorts},
     audio_ports_config::{AudioPortsConfigBuffer, PluginAudioPortsConfig},
     gui::{GuiSize, PluginGui},
     latency::PluginLatency,
-    state::PluginState,
-};
-use clack_extensions::{
     params::{ParamInfoBuffer, ParamInfoFlags, PluginParams},
-    timer::{HostTimer, HostTimerImpl, PluginTimer, TimerId},
+    state::PluginState,
+    timer::{HostTimer, PluginTimer},
 };
-use clack_host::{events::event_types::ParamValueEvent, host::MainThreadHandler, prelude::*};
+use clack_host::{events::event_types::ParamValueEvent, prelude::*};
 use rs_consolidated::{BYPASS, COUNT, EditorSize, Layout, MONO, OUTPUT, Session, UNITY};
 use rs_consolidated_product::{ID, NAME, VENDOR};
 use std::{
-    cell::Cell,
     path::Path,
-    rc::Rc,
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
@@ -33,53 +30,10 @@ impl SharedHandler<'_> for Requests {
     fn request_process(&self) {}
     fn request_callback(&self) {}
 }
-// Give each X11 editor a distinct poll timer so reopen checks catch stale IDs.
-#[derive(Default)]
-struct Timers {
-    active: Cell<Option<TimerId>>,
-    next: Cell<u32>,
-    invalid: Cell<bool>,
-}
 
-impl Timers {
-    fn verify(&self, created: bool) -> Result<()> {
-        ensure!(!self.invalid.get(), "invalid CLAP timer request");
-        ensure!(
-            self.active.get().is_some() == (created && cfg!(target_os = "linux")),
-            "unexpected CLAP timer lifetime"
-        );
-        Ok(())
-    }
-}
-
-struct Ui(Rc<Timers>);
-impl MainThreadHandler<'_> for Ui {}
-impl HostTimerImpl for Ui {
-    fn register_timer(&self, period: u32) -> Result<TimerId, HostError> {
-        if period != 25 || self.0.active.get().is_some() {
-            self.0.invalid.set(true);
-            return Err(HostError::Message(
-                "unexpected poll interval or duplicate timer",
-            ));
-        }
-        let next = self.0.next.get() + 1;
-        self.0.next.set(next);
-        let id = TimerId(next);
-        self.0.active.set(Some(id));
-        Ok(id)
-    }
-    fn unregister_timer(&self, id: TimerId) -> Result<(), HostError> {
-        if self.0.active.get() != Some(id) {
-            self.0.invalid.set(true);
-            return Err(HostError::Message("unknown timer"));
-        }
-        self.0.active.set(None);
-        Ok(())
-    }
-}
 impl HostHandlers for Host {
     type Shared<'a> = Requests;
-    type MainThread<'a> = Ui;
+    type MainThread<'a> = ClapTimers;
     fn declare_extensions(builder: &mut HostExtensions<'_, Self>, _: &Requests) {
         builder.register::<HostTimer>();
     }
@@ -90,6 +44,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Load only this workspace's locally built CLAP binary. Clack
     // retains the library until the last plug-in instance is destroyed.
     let entry = unsafe { PluginEntry::load(path) }?;
+    #[cfg(windows)]
+    airwindows_host_kit::verify_mapping(path, true)?;
     let factory = entry.get_plugin_factory().context("missing CLAP factory")?;
     let mut descriptors = factory.plugin_descriptors();
     let plugin = descriptors.next().context("missing CLAP descriptor")?;
@@ -104,10 +60,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         env!("CARGO_PKG_REPOSITORY"),
         "1",
     )?;
-    let timers = Rc::new(Timers::default());
+    let timers = ClapTimers::default();
     let mut instance = PluginInstance::<Host>::new(
         |()| Requests::default(),
-        |_| Ui(Rc::clone(&timers)),
+        |_| timers.clone(),
         &entry,
         id,
         &info,
@@ -230,8 +186,9 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         }
     }
     if gui {
-        let window = crate::parent_window()?;
-        for rate in [44100., 192000.] {
+        eprintln!("CLAP attaching the editor twice");
+        let mut window = crate::parent_window()?;
+        for (_pass, rate) in [(0, 44100.), (1, 192000.)] {
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             let api = editor.get_preferred_api(&handle).context("no window API")?;
@@ -243,7 +200,13 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             }
             editor.show(&handle)?;
             window.verify_child()?;
-            if let Some(id) = timers.active.get() {
+            for (width, height) in [(880, 550), (960, 600)] {
+                let size = GuiSize { width, height };
+                editor.set_size(&handle, size)?;
+                ensure!(editor.get_size(&handle) == Some(size));
+                window.resize_and_verify(width as u16, height as u16)?;
+            }
+            if let Some(id) = timers.active() {
                 let timer = handle
                     .get_extension::<PluginTimer>()
                     .context("missing CLAP timer extension")?;
@@ -254,6 +217,18 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             process(&mut instance, rate, &Session::default(), Layout::Stereo)?;
             #[cfg(target_os = "linux")]
             window.verify_update(crate::REDRAW, &before)?;
+            #[cfg(target_os = "linux")]
+            if crate::gesture::enabled() {
+                if _pass == 0 {
+                    drag(&mut instance, &window, &timers, Finish::Release)?;
+                } else {
+                    drag(&mut instance, &window, &timers, Finish::Blur)?;
+                    drag(&mut instance, &window, &timers, Finish::Destroy)?;
+                    timers.verify(false)?;
+                    window.detached()?;
+                    continue;
+                }
+            }
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             editor.hide(&handle)?;
@@ -267,6 +242,84 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         "CLAP passed all three layouts and automation at {} native rates in both precisions, plus converted clocks. Window checks {gui}",
         RATES.len()
     );
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+enum Finish {
+    Release,
+    Blur,
+    Destroy,
+}
+
+#[cfg(target_os = "linux")]
+fn drag(
+    instance: &mut PluginInstance<Host>,
+    window: &crate::Window,
+    timers: &ClapTimers,
+    finish: Finish,
+) -> Result<()> {
+    use crate::gesture::{RAISED, REPLACE};
+    use clack_host::events::{
+        event_types::{ParamGestureBeginEvent, ParamGestureEndEvent},
+        io::EventBuffer,
+    };
+    let mut handle = instance
+        .inactive_plugin_handle()
+        .context("CLAP still active")?;
+    let timer = handle
+        .get_extension::<PluginTimer>()
+        .context("CLAP timer")?;
+    let id = timers.active().context("no poll timer")?;
+    let params = handle
+        .get_extension::<PluginParams>()
+        .context("CLAP parameters")?;
+    let state = handle
+        .get_extension::<PluginState>()
+        .context("CLAP state")?;
+    let mut initial = Vec::new();
+    state.save(&handle, &mut initial)?;
+    let control = ClapId::new(0);
+    let before = params.get_value(&handle, control);
+    let mut events = EventBuffer::new();
+    let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+    let mut closed = false;
+    let pass = usize::from(matches!(finish, Finish::Blur));
+    window.drag(REPLACE, RAISED, pass, || {
+        if !closed {
+            timer.on_timer(&handle, id);
+        }
+        params.flush(&mut handle, &InputEvents::empty(), &mut events.as_output());
+        let count = events.len() as usize;
+        // Close while XTest still holds the mouse. The editor must finish
+        // the gesture before returning, with no further timer callbacks.
+        if count == 2 && matches!(finish, Finish::Destroy) && !closed {
+            editor.destroy(&handle);
+            closed = true;
+        }
+        (
+            count,
+            count > 0
+                && events[count - 1]
+                    .as_event::<ParamGestureEndEvent>()
+                    .is_some(),
+        )
+    })?;
+    ensure!(events.len() == 3, "expected one CLAP gesture");
+    let begin = events[0]
+        .as_event::<ParamGestureBeginEvent>()
+        .context("gesture begin")?;
+    let value = events[1]
+        .as_event::<ParamValueEvent>()
+        .context("gesture value")?;
+    let end = events[2]
+        .as_event::<ParamGestureEndEvent>()
+        .context("gesture end")?;
+    ensure!([begin.param_id(), value.param_id(), end.param_id()] == [Some(control); 3]);
+    ensure!(
+        before != Some(value.value()) && params.get_value(&handle, control) == Some(value.value())
+    );
+    state.load(&handle, &mut initial.as_slice())?;
     Ok(())
 }
 
