@@ -28,7 +28,7 @@ JUCE buffer and bus interfaces.
 The full catalog comparison uses the Rust suite as its reference. It
 checks selection and rendering through Consolidated. For per-effect
 comparisons with Chris’s originals and calibration decisions, see
-[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/VALIDATION.md).
+[rsAirwindows validation](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/VALIDATION.md).
 Repeated tests of a short factory block cannot cover every parameter,
 long feedback history or interaction between effects and host automation.
 
@@ -41,6 +41,24 @@ test buffers on the heap before processing. It uses synthetic inputs
 and a temporary parent window. CI also runs the CLAP and VST3 checks
 without windows on a thread with a 1 MiB stack.
 
+On Windows and Linux, `cargo xtask verify --i686` runs a 32-bit x86
+host against the modules in `dist/i686/`. Packaging checks each PE or
+ELF image and selects the VST3 directory for that processor. The host
+looks up the paths independently, loads the binaries and repeats the
+audio and state comparisons. CI runs the same 568-effect engine test
+in the x86 process, including the allocation checks.
+
+Linux CI checks every generated Turtle file with `lv2_validate` and
+uses a private Xvfb display for both architectures. The host
+opens the editor, checks that it paints, resizes it and opens it again.
+It holds the first press during keyboard focus transfer, then drags
+Galactic’s Replace dial in CLAP and VST3 or the ConsoleX3 fader in LV2.
+The first drag must send a complete automation gesture on release.
+On reopen, moving focus away must end the gesture before release.
+The CLAP host then destroys the editor during another drag. It checks
+that the plug-in unregisters its timer and ends the gesture without
+another timer tick.
+
 On macOS the host reads the five packaged property lists with `plutil`.
 It compares bundle identifiers and version fields with the expected
 release, checks the Audio Unit subtypes and factories, and verifies the
@@ -50,16 +68,20 @@ the packager.
 | Format | Additional coverage |
 | --- | --- |
 | CLAP | Catalog-wide state and parameter queries, all three bus layouts, timed changes, truncated input, restart and delayed dry audio. Separate tests exercise gesture retries across selection and document changes. |
-| VST3 | Component and controller interfaces, short state reads, stepped bypass, interpolated trim with repeated endpoints, invalid queue entries, window attachment and sizing |
+| VST3 | Component and controller interfaces, all 568 state round trips and parameter displays, short state reads, stepped bypass, interpolated trim with repeated endpoints, invalid queue entries, window attachment and sizing |
 | AUv2 | Process-local Audio Component registration, parameter and property queries, single and double renders, preset loads and the Cocoa view |
-| AUv3 | All 568 factory parameter trees, retained controls, document recall, host latency notifications, the eight manual downloads and scheduled steps and ramps. The public render block uses planar f32 in all three layouts. |
-| LV2 | Lilv discovery of ports, state, X11 and every factory preset. Native host checks for a ConsoleX3 preset, invalid state, crossed channels and the UI. |
+| AUv3 | All 568 factory parameter trees and stereo renders at 48 kHz. Retained controls, document recall, host latency notifications, scheduled steps and ramps, eight AUv3 presets and rejection of the eight AUv2 counterparts. |
+| LV2 | Lilv discovery of 46 ports, state, X11 and all 568 presets with `--lv2-info`. The native host tests audio without a URI mapper, mapping at creation or during state calls, all 568 factory state round trips, invalid state, crossed channels and a resize before the first idle callback. |
 | Rack 2 | SDK registration, saved patch, 16 channels, four rates, malformed routing and block settings, last faders of ConsoleX3 and ConsoleXPre |
 
 The [AUv3 host](auv3/examples/auv3_host.rs) runs separately using the
-registered view controller class. It checks borrowed and supplied audio
-buffers, crossed inputs, bypass and zero Rust heap activity during
-rendering. Its window check attaches and resizes the GPUI surface.
+registered view controller class. It tests Galactic in all three planar
+f32 layouts at eight rates. It checks borrowed and supplied audio buffers,
+crossed inputs, bypass and zero Rust heap activity during rendering.
+It checks the output trim during a ramp that spans two callbacks. The
+parameter tree reports the destination and the saved session recalls
+the last rendered value. Ramps on menus and switches must do nothing.
+The AppKit check opens, resizes, detaches and reopens the editor.
 This in-process test leaves system extension discovery and out-of-process
 hosting unverified.
 
@@ -70,8 +92,9 @@ the same value at each block boundary. This isolates the timing of CV
 sampling from the suite’s smoothing of changing targets. MixMaster inputs
 use both full cables when comparing the two polyphonic implementations.
 
-Separate Rust tests compare changing CV targets with a direct
-rsAirwindows processor. They also check all 16 pair counts, short and
+[Rust tests](rack/src/tests.rs) compare all 568 selections with the named
+processor at 48 kHz, including the 15 samples of delay for a 16-sample
+block. They check changing CV targets, all 16 pair counts, short and
 odd cables, mono CV fan-out, per-channel CV, gain and allocation counts
 across voice replacement. The Rack host test uses the SDK’s real module
 interface without opening the full Rack application. The optional
@@ -81,14 +104,23 @@ It does not test Rack’s own window, scrolling or cable gestures.
 ## Independent validators
 
 [clap-validator 0.4.1](https://github.com/free-audio/clap-validator/tree/0.4.1)
-ran 44 checks on the macOS CLAP bundle. It passed 35, skipped eight and
-reported one failure with no warnings. The varying-rate check expects
-activation at 8 kHz. Consolidated rejects this unsupported clock, as
-do the [individual CLAP effects](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/clap/src/audio.rs).
-The supported range is 44.1–192 kHz, including fractional rates.
-Run the complete validator to see that boundary.
+ran all 44 checks on the macOS CLAP bundle. It passed 36 with no
+failures or warnings. The eight skips cover optional preset discovery,
+note ports, port activation and configurable audio ports. The varying-rate
+test passed on one instance across all 13 clocks, including 8 kHz,
+768 kHz and 1,234.5678 Hz.
+
+The [CLAP host](validation/src/clap.rs) also checks a tone against the
+reported delay, compares the dry samples exactly and returns to a native
+rate. The [clock tests](engine/tests/host_rates.rs) cover both precisions,
+one-frame callbacks, filter rejection, automation timing and reset.
+They compare a two-millisecond control ramp with and without a bypass
+interval at 8, 32, 384 and 768 kHz.
+They measure heap activity with a change on every frame and distinguish
+processor delays that round to the same project sample.
 
 ```sh
+cargo test --locked -p rs-consolidated --test host_rates
 clap-validator validate "$PWD/dist/rsAirwindowsConsolidated.clap"
 ```
 

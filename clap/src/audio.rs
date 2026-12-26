@@ -17,7 +17,6 @@ pub(super) struct Processor<'a> {
     host: HostAudioProcessorHandle<'a>,
     shared: &'a Shared,
     layout: Layout,
-    latency: u32,
     left: Vec<f64>,
     right: Vec<f64>,
     failed: bool,
@@ -49,13 +48,12 @@ impl<'a> PluginAudioProcessor<'a, Shared, Main<'a>> for Processor<'a> {
         let layout = main.layout.get();
         let latency = shared
             .session
-            .activate(rate, layout)
+            .activate_with_conversion(rate, layout)
             .ok_or(PluginError::Message("invalid sample rate"))?;
         let processor = Self {
             host,
             shared,
             layout,
-            latency,
             left: vec![0.; frames],
             right: vec![0.; frames],
             failed: false,
@@ -132,7 +130,7 @@ impl PluginAudioProcessorParams for Processor<'_> {
 
 impl Processor<'_> {
     fn check_latency(&mut self) {
-        if self.latency != self.shared.session.latency()
+        if self.shared.session.latency_changed()
             && !self
                 .shared
                 .restarting

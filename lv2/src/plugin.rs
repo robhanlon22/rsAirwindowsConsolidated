@@ -1,28 +1,26 @@
 //! The LV2 host owns the port buffers. The instance owns its scratch planes.
 use super::{FIRST, LATENCY, PORTS, URI, state};
 use airwindows_dsp::Precision;
+use airwindows_lv2_core::Stereo;
 use airwindows_manual::GALACTIC;
 use atomic_refcell::AtomicRefCell;
 use lv2_sys::{LV2_Descriptor, LV2_Feature, LV2_Handle};
-use rs_consolidated::{COUNT, Layout, Parameters, Sample, Session};
+use rs_consolidated::{COUNT, Layout, Parameters, Session};
 use std::{
-    ffi::{CStr, c_char, c_void},
+    ffi::{c_char, c_void},
     panic::{AssertUnwindSafe, catch_unwind},
     ptr::{null, null_mut},
 };
 
-const CHUNK: usize = 8192;
-
 struct Buffers {
     ports: [*mut f32; PORTS],
     previous: [f32; COUNT],
-    left: Vec<f64>,
-    right: Vec<f64>,
+    audio: Stereo,
 }
 
 pub(super) struct Plugin {
     pub(super) session: Session,
-    pub(super) ids: state::Ids,
+    pub(super) ids: Option<state::Ids>,
     buffers: AtomicRefCell<Buffers>,
 }
 
@@ -30,7 +28,7 @@ impl Plugin {
     // The host initializes control buffers from the Turtle defaults. A
     // stored startup choice or a state restore takes precedence until a port
     // actually changes. A GUI edit already lives in the same Session.
-    fn new(rate: f64, ids: state::Ids) -> Option<Self> {
+    fn new(rate: f64, ids: Option<state::Ids>) -> Option<Self> {
         let session = rs_consolidated_editor::session();
         session.activate(rate, Layout::Stereo)?;
         Some(Self {
@@ -39,8 +37,7 @@ impl Plugin {
             buffers: AtomicRefCell::new(Buffers {
                 ports: [null_mut(); PORTS],
                 previous: std::array::from_fn(|i| GALACTIC.default_value(i)),
-                left: vec![0.; CHUNK],
-                right: vec![0.; CHUNK],
+                audio: Stereo::default(),
             }),
         })
     }
@@ -52,8 +49,7 @@ impl Plugin {
         let Buffers {
             ports,
             previous,
-            left,
-            right,
+            audio,
         } = &mut *b;
         let Some(mut block) = self.session.block() else {
             return;
@@ -73,51 +69,15 @@ impl Plugin {
             // SAFETY: The host provides writable storage for the latency output.
             unsafe { ports[LATENCY].write(self.session.latency() as f32) };
         }
-        if ports[..FIRST].iter().any(|p| p.is_null()) {
-            return;
-        }
-        for start in (0..n).step_by(CHUNK) {
-            let count = CHUNK.min(n - start);
-            let l = &mut left[..count];
-            let r = &mut right[..count];
-            for (frame, (a, b)) in l.iter_mut().zip(&mut *r).enumerate() {
-                // SAFETY: The two input ports contain n samples. Stage both
-                // channels before writing either, including crossed in-place pairs.
-                unsafe {
-                    *a = ports[0].add(start + frame).read().input();
-                    *b = ports[1].add(start + frame).read().input();
-                }
-            }
-            block.render(Precision::Single, l, r, n - start - count);
-            for (frame, (&a, &b)) in l.iter().zip(r.iter()).enumerate() {
-                // SAFETY: Both connected output planes hold n samples.
-                unsafe {
-                    ports[2].add(start + frame).write(f32::output(a));
-                    ports[3].add(start + frame).write(f32::output(b));
-                }
-            }
+        let stereo = [ports[0], ports[1], ports[2], ports[3]];
+        // SAFETY: Connected planes span n frames. The shared scratch buffers
+        // stage both inputs before writing either output, including in-place.
+        unsafe {
+            audio.render(stereo, n, |left, right, tail| {
+                block.render(Precision::Single, left, right, tail);
+            });
         }
     }
-}
-
-pub(super) unsafe fn feature(
-    features: *const *const LV2_Feature,
-    key: &[u8],
-) -> Option<*mut c_void> {
-    if features.is_null() {
-        return None;
-    }
-    let mut cursor = features;
-    // SAFETY: LV2 specifies a null-terminated array of feature pointers.
-    while let Some(f) = unsafe { (*cursor).as_ref() } {
-        // SAFETY: A feature carries a live, NUL-terminated URI.
-        if !f.URI.is_null() && unsafe { CStr::from_ptr(f.URI) }.to_bytes_with_nul() == key {
-            return (!f.data.is_null()).then_some(f.data);
-        }
-        // SAFETY: The current feature is not the list terminator.
-        cursor = unsafe { cursor.add(1) };
-    }
-    None
 }
 
 unsafe extern "C" fn instantiate(
@@ -128,7 +88,7 @@ unsafe extern "C" fn instantiate(
 ) -> LV2_Handle {
     catch_unwind(|| {
         // SAFETY: The host lends these features for the instantiation call.
-        let ids = unsafe { state::Ids::map(features) }?;
+        let ids = unsafe { state::Ids::map(features) };
         Some(Box::into_raw(Box::new(Plugin::new(rate, ids)?)).cast())
     })
     .ok()

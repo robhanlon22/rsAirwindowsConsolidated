@@ -8,6 +8,8 @@ mod au;
 )]
 mod clap;
 #[cfg(target_os = "linux")]
+mod gesture;
+#[cfg(target_os = "linux")]
 #[expect(
     unsafe_code,
     reason = "Exercise packaged LV2 state and X11 descriptors"
@@ -17,7 +19,7 @@ mod lv2;
 mod vst;
 
 use airwindows_host_kit::Window;
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use std::path::{Path, PathBuf};
 
 mod input;
@@ -34,9 +36,14 @@ fn parent_window() -> Result<Window> {
 const REDRAW: (i16, i16, u16, u16) = (490, 0, 469, 600);
 
 fn packages(debug: bool) -> std::io::Result<PathBuf> {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join(if debug { "../dist/debug" } else { "../dist" })
-        .canonicalize()
+    let mut root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist");
+    if debug {
+        root.push("debug");
+    }
+    if cfg!(target_arch = "x86") {
+        root.push("i686");
+    }
+    root.canonicalize()
 }
 
 fn native(root: &Path, ext: &str) -> PathBuf {
@@ -58,6 +65,7 @@ fn native(root: &Path, ext: &str) -> PathBuf {
         };
         let arch = match std::env::consts::ARCH {
             "aarch64" if cfg!(windows) => "arm64",
+            "x86" if cfg!(target_os = "linux") => "i686",
             arch => arch,
         };
         root.join(format!(
@@ -67,11 +75,37 @@ fn native(root: &Path, ext: &str) -> PathBuf {
 }
 
 fn desktop(root: &Path, gui: bool) -> Result<()> {
-    clap::check(&native(root, "clap"), gui)?;
-    vst::check(&native(root, "vst3"), gui)
+    let clap = native(root, "clap");
+    let vst3 = native(root, "vst3");
+    // A Windows editor can leave a window class or worker alive beyond
+    // DLL unload. Exercise repeated module swaps on the same UI thread.
+    let passes = if cfg!(windows) && gui { 4 } else { 1 };
+    for pass in 1..=passes {
+        eprintln!("Desktop pass {pass}/{passes}, loading CLAP");
+        clap::check(&clap, gui)?;
+        #[cfg(windows)]
+        airwindows_host_kit::verify_mapping(&clap, false)?;
+        eprintln!("Released CLAP, loading VST3");
+        vst::check(&vst3, gui)?;
+        #[cfg(windows)]
+        airwindows_host_kit::verify_mapping(&vst3, false)?;
+        eprintln!("Released VST3");
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {
+    if std::env::args().skip(1).any(|arg| arg == "--i686") {
+        ensure!(
+            cfg!(all(target_arch = "x86", target_pointer_width = "32")),
+            "expected a 32-bit x86 validation host"
+        );
+    }
+    println!(
+        "Testing {}-bit {} plug-ins",
+        usize::BITS,
+        std::env::consts::ARCH
+    );
     let gui = std::env::args().skip(1).any(|arg| arg == "--gui");
     let root = packages(std::env::args().skip(1).any(|arg| arg == "--debug"))?;
     #[cfg(target_os = "macos")]

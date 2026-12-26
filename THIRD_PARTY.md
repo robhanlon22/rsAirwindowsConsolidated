@@ -11,14 +11,18 @@ level controls and other parts of this port come from that project. Its
 
 The audio processors, control metadata, console meters, native GPUI
 bridge, effect directory, offline articles and AU examples come from
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7).
-The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/3640dbe0fb2d6bd034cf4fe7f1a3cb56424c16f7/editor/README.md)
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8).
+The [shared console editor](https://github.com/robhanlon22/rsAirwindows/blob/aa7fed630459ddf105f5b4fe6f0e39a7ecf6d5d8/editor/README.md)
 draws the 13 desks and the standard dials. Consolidated also uses the suite’s
 shared plug-in adapters, validation hosts, packaging and release tools.
 The editor, contributor checks and documentation draw on work in
 [rsMeter 0.3.1](https://github.com/robhanlon22/rsMeter/tree/6e75c3f60995ced1e0d41da97c8ed0f538dbf10e).
 Their MIT notices follow. See [DEPENDENCIES.txt](DEPENDENCIES.txt)
 for the other Rust dependency notices.
+
+The Baseview 0.4.2 notice in [DEPENDENCIES.txt](DEPENDENCIES.txt) also
+covers the suite’s copy for X11 and 32-bit Windows. It handles 32-bit
+window IDs and keeps the first drag active while the X11 editor takes focus.
 
 The optional Rack module uses the API of the
 [VCV Rack 2 SDK](https://vcvrack.com/manual/Building), copyright VCV.

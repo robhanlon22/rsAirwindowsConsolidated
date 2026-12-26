@@ -21,8 +21,11 @@ callback with the Rust implementation. A shallow checkout can run
 
 The host loads release builds directly from `dist/`. Use `--debug` with
 both `package` and `verify` for a development build in `dist/debug/`.
-Omit `--gui` for a headless run. On Linux use `xvfb-run -a -s "-screen 0 1280x800x24" cargo
-xtask verify --gui` and `python3 -B validation/lv2.py` with `lilv-utils`.
+Omit `--gui` for a headless run. On Linux install `lilv-utils` and add
+`--lv2-info` to check discovery and all 568 presets. For
+[32-bit x86 hosts](README.md#32-bit-windows-and-linux-hosts), add
+`--i686` to `package`, `verify` and `archive`. The validation host runs
+with the same architecture as the plug-ins.
 See [the comparison guide](validation/README.md) and [Rack checks](rack/README.md#build)
 for the other targets. Run `cargo xtask archive` to archive the
 verified app, plug-ins, installation guide and notices.
@@ -72,15 +75,15 @@ The release workflow publishes tag `vN` and the immutable source archive
 `N.0.0`. The app, DAW plug-ins and desktop archives use `N`. Audio Units
 encode the number in the upper 16 bits of the component version.
 The Rack SDK [uses its own major version](rack/README.md#build).
-For desktop ZIPs and Rack modules, run the Rust workflow manually.
 
 ## Submit a pull request
 
 Target `main`. Include the affected formats, test commands and any
 unverified platforms. The [Rust workflow](.github/workflows/rust.yml)
-combines Linux lint, documentation, tests and a packaged X11 run in
-`verify-linux`. Windows, macOS and the SDK-dependent Rack builds run
-alongside Linux. A manual distribution build requires every platform.
+combines Linux lint, documentation, tests, Rack and the native and
+i686 X11 runs in `verify-linux`. Both Windows builds and the macOS
+desktop and Rack builds run alongside Linux. A manual distribution
+build requires every platform.
 On pushes to main, publishing the Rust API and the numbered release
 requires both Linux and [CodeQL](.github/workflows/codeql.yml) to pass.
 CodeQL also runs on pull requests and on a weekly schedule.

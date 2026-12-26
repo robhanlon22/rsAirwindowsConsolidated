@@ -1,25 +1,22 @@
 //! CLAP descriptor, extensions, state streams, effect output, and editor lifecycle.
 use crate::reference;
 use crate::{N, RATES, samples};
+use airwindows_host_kit::ClapTimers;
 use anyhow::{Context, Result, ensure};
 use clack_extensions::{
     audio_ports::{AudioPortFlags, AudioPortInfoBuffer, AudioPortType, PluginAudioPorts},
     audio_ports_config::{AudioPortsConfigBuffer, PluginAudioPortsConfig},
     gui::{GuiSize, PluginGui},
     latency::PluginLatency,
-    state::PluginState,
-};
-use clack_extensions::{
     params::{ParamInfoBuffer, ParamInfoFlags, PluginParams},
-    timer::{HostTimer, HostTimerImpl, PluginTimer, TimerId},
+    state::PluginState,
+    timer::{HostTimer, PluginTimer},
 };
-use clack_host::{events::event_types::ParamValueEvent, host::MainThreadHandler, prelude::*};
+use clack_host::{events::event_types::ParamValueEvent, prelude::*};
 use rs_consolidated::{BYPASS, COUNT, EditorSize, Layout, MONO, OUTPUT, Session, UNITY};
 use rs_consolidated_product::{ID, NAME, VENDOR};
 use std::{
-    cell::Cell,
     path::Path,
-    rc::Rc,
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
@@ -33,53 +30,10 @@ impl SharedHandler<'_> for Requests {
     fn request_process(&self) {}
     fn request_callback(&self) {}
 }
-// Give each X11 editor a distinct poll timer so reopen checks catch stale IDs.
-#[derive(Default)]
-struct Timers {
-    active: Cell<Option<TimerId>>,
-    next: Cell<u32>,
-    invalid: Cell<bool>,
-}
 
-impl Timers {
-    fn verify(&self, created: bool) -> Result<()> {
-        ensure!(!self.invalid.get(), "invalid CLAP timer request");
-        ensure!(
-            self.active.get().is_some() == (created && cfg!(target_os = "linux")),
-            "unexpected CLAP timer lifetime"
-        );
-        Ok(())
-    }
-}
-
-struct Ui(Rc<Timers>);
-impl MainThreadHandler<'_> for Ui {}
-impl HostTimerImpl for Ui {
-    fn register_timer(&self, period: u32) -> Result<TimerId, HostError> {
-        if period != 25 || self.0.active.get().is_some() {
-            self.0.invalid.set(true);
-            return Err(HostError::Message(
-                "unexpected poll interval or duplicate timer",
-            ));
-        }
-        let next = self.0.next.get() + 1;
-        self.0.next.set(next);
-        let id = TimerId(next);
-        self.0.active.set(Some(id));
-        Ok(id)
-    }
-    fn unregister_timer(&self, id: TimerId) -> Result<(), HostError> {
-        if self.0.active.get() != Some(id) {
-            self.0.invalid.set(true);
-            return Err(HostError::Message("unknown timer"));
-        }
-        self.0.active.set(None);
-        Ok(())
-    }
-}
 impl HostHandlers for Host {
     type Shared<'a> = Requests;
-    type MainThread<'a> = Ui;
+    type MainThread<'a> = ClapTimers;
     fn declare_extensions(builder: &mut HostExtensions<'_, Self>, _: &Requests) {
         builder.register::<HostTimer>();
     }
@@ -90,6 +44,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // SAFETY: Load only this workspace's locally built CLAP binary. Clack
     // retains the library until the last plug-in instance is destroyed.
     let entry = unsafe { PluginEntry::load(path) }?;
+    #[cfg(windows)]
+    airwindows_host_kit::verify_mapping(path, true)?;
     let factory = entry.get_plugin_factory().context("missing CLAP factory")?;
     let mut descriptors = factory.plugin_descriptors();
     let plugin = descriptors.next().context("missing CLAP descriptor")?;
@@ -104,10 +60,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         env!("CARGO_PKG_REPOSITORY"),
         "1",
     )?;
-    let timers = Rc::new(Timers::default());
+    let timers = ClapTimers::default();
     let mut instance = PluginInstance::<Host>::new(
         |()| Requests::default(),
-        |_| Ui(Rc::clone(&timers)),
+        |_| timers.clone(),
         &entry,
         id,
         &info,
@@ -230,8 +186,9 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         }
     }
     if gui {
-        let window = crate::parent_window()?;
-        for rate in [44100., 192000.] {
+        eprintln!("CLAP attaching the editor twice");
+        let mut window = crate::parent_window()?;
+        for (_pass, rate) in [(0, 44100.), (1, 192000.)] {
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             let api = editor.get_preferred_api(&handle).context("no window API")?;
@@ -243,7 +200,13 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             }
             editor.show(&handle)?;
             window.verify_child()?;
-            if let Some(id) = timers.active.get() {
+            for (width, height) in [(880, 550), (960, 600)] {
+                let size = GuiSize { width, height };
+                editor.set_size(&handle, size)?;
+                ensure!(editor.get_size(&handle) == Some(size));
+                window.resize_and_verify(width as u16, height as u16)?;
+            }
+            if let Some(id) = timers.active() {
                 let timer = handle
                     .get_extension::<PluginTimer>()
                     .context("missing CLAP timer extension")?;
@@ -254,6 +217,18 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             process(&mut instance, rate, &Session::default(), Layout::Stereo)?;
             #[cfg(target_os = "linux")]
             window.verify_update(crate::REDRAW, &before)?;
+            #[cfg(target_os = "linux")]
+            if crate::gesture::enabled() {
+                if _pass == 0 {
+                    drag(&mut instance, &window, &timers, Finish::Release)?;
+                } else {
+                    drag(&mut instance, &window, &timers, Finish::Blur)?;
+                    drag(&mut instance, &window, &timers, Finish::Destroy)?;
+                    timers.verify(false)?;
+                    window.detached()?;
+                    continue;
+                }
+            }
             let handle = instance.plugin_handle();
             let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
             editor.hide(&handle)?;
@@ -262,10 +237,158 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             window.detached()?;
         }
     }
+    host_clocks(&mut instance)?;
     println!(
-        "CLAP passed all three layouts and automation at {} rates in both precisions. Window checks {gui}",
+        "CLAP passed all three layouts and automation at {} native rates in both precisions, plus converted clocks. Window checks {gui}",
         RATES.len()
     );
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+enum Finish {
+    Release,
+    Blur,
+    Destroy,
+}
+
+#[cfg(target_os = "linux")]
+fn drag(
+    instance: &mut PluginInstance<Host>,
+    window: &crate::Window,
+    timers: &ClapTimers,
+    finish: Finish,
+) -> Result<()> {
+    use crate::gesture::{RAISED, REPLACE};
+    use clack_host::events::{
+        event_types::{ParamGestureBeginEvent, ParamGestureEndEvent},
+        io::EventBuffer,
+    };
+    let mut handle = instance
+        .inactive_plugin_handle()
+        .context("CLAP still active")?;
+    let timer = handle
+        .get_extension::<PluginTimer>()
+        .context("CLAP timer")?;
+    let id = timers.active().context("no poll timer")?;
+    let params = handle
+        .get_extension::<PluginParams>()
+        .context("CLAP parameters")?;
+    let state = handle
+        .get_extension::<PluginState>()
+        .context("CLAP state")?;
+    let mut initial = Vec::new();
+    state.save(&handle, &mut initial)?;
+    let control = ClapId::new(0);
+    let before = params.get_value(&handle, control);
+    let mut events = EventBuffer::new();
+    let editor = handle.get_extension::<PluginGui>().context("missing GUI")?;
+    let mut closed = false;
+    let pass = usize::from(matches!(finish, Finish::Blur));
+    window.drag(REPLACE, RAISED, pass, || {
+        if !closed {
+            timer.on_timer(&handle, id);
+        }
+        params.flush(&mut handle, &InputEvents::empty(), &mut events.as_output());
+        let count = events.len() as usize;
+        // Close while XTest still holds the mouse. The editor must finish
+        // the gesture before returning, with no further timer callbacks.
+        if count == 2 && matches!(finish, Finish::Destroy) && !closed {
+            editor.destroy(&handle);
+            closed = true;
+        }
+        (
+            count,
+            count > 0
+                && events[count - 1]
+                    .as_event::<ParamGestureEndEvent>()
+                    .is_some(),
+        )
+    })?;
+    ensure!(events.len() == 3, "expected one CLAP gesture");
+    let begin = events[0]
+        .as_event::<ParamGestureBeginEvent>()
+        .context("gesture begin")?;
+    let value = events[1]
+        .as_event::<ParamValueEvent>()
+        .context("gesture value")?;
+    let end = events[2]
+        .as_event::<ParamGestureEndEvent>()
+        .context("gesture end")?;
+    ensure!([begin.param_id(), value.param_id(), end.param_id()] == [Some(control); 3]);
+    ensure!(
+        before != Some(value.value()) && params.get_value(&handle, control) == Some(value.value())
+    );
+    state.load(&handle, &mut initial.as_slice())?;
+    Ok(())
+}
+
+// Exercise the actual CLAP latency extension. A unity BitShiftGain should
+// reproduce an in-band tone at the reported delay. The bypassed samples
+// must be the original host samples, including content above the DSP band.
+fn host_clocks(instance: &mut PluginInstance<Host>) -> Result<()> {
+    let handle = instance.plugin_handle();
+    let state = handle.get_extension::<PluginState>().context("no state")?;
+    let effect = Session::new(airwindows_manual::find("BitShiftGain").context("missing effect")?);
+    state.load(&handle, &mut effect.state().as_slice())?;
+    let latency = handle
+        .get_extension::<PluginLatency>()
+        .context("no latency")?;
+    for rate in [8_000., 768_000., 12_345.678, 384_000., 22_050., 48_000.] {
+        let mut processor = instance
+            .activate(
+                |_, _| (),
+                PluginAudioConfiguration {
+                    sample_rate: rate,
+                    min_frames_count: 1,
+                    max_frames_count: N as u32,
+                },
+            )?
+            .start_processing()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let delay = latency.get(&instance.plugin_handle()) as usize;
+        ensure!(
+            delay < N / 3 && (delay == 0) == (rate == 48_000.),
+            "{rate} Hz latency {delay}"
+        );
+        let mut signal = [1., -0.5].map(|gain| {
+            (0..N)
+                .map(|i| gain * (0.05 * i as f64).sin())
+                .collect::<Vec<_>>()
+        });
+        let bypass = N - 129..N - 10;
+        signal[0][bypass.start - delay + 1] += 0.125;
+        let events = [(bypass.start, 1.), (bypass.end, 0.)].map(|(at, value)| {
+            ParamValueEvent::new(
+                at as u32,
+                ClapId::new(BYPASS as u32),
+                Pckn::match_all(),
+                value,
+            )
+        });
+        let actual = stereo_block(
+            &mut processor,
+            &mut signal,
+            &InputEvents::from_buffer(&events),
+        )?;
+        for (input, output) in signal.iter().zip(actual) {
+            ensure!(output.iter().all(|x| x.is_finite()));
+            for i in (2 * delay)..(bypass.start - delay) {
+                ensure!(
+                    (output[i] - input[i - delay]).abs() < 0.0001,
+                    "{rate} Hz alignment at {i}"
+                );
+            }
+            for i in bypass.clone() {
+                ensure!(output[i] == input[i - delay], "{rate} Hz bypass at {i}");
+            }
+        }
+        ensure!(
+            instance.access_shared_handler(|r| r.0.load(Relaxed)) == 0,
+            "spurious CLAP restart"
+        );
+        instance.deactivate(processor.stop_processing());
+    }
     Ok(())
 }
 
@@ -369,28 +492,8 @@ fn process(
         let other = Session::new(airwindows_manual::find("PurestGain").context("missing effect")?);
         state.load(&handle, &mut other.state().as_slice())?;
         ensure!(latency.get(&handle) == delay);
-        let mut inputs = AudioPorts::with_capacity(2, 1);
-        let mut outputs = AudioPorts::with_capacity(2, 1);
         let mut dry = samples(|x| x);
-        let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
-        let source = inputs.with_input_buffers([AudioPortBuffer {
-            latency: 0,
-            channels: AudioPortBufferType::f64_input_only(
-                dry.iter_mut().map(|c| InputChannel::variable(&mut c[..])),
-            ),
-        }]);
-        let mut destination = outputs.with_output_buffers([AudioPortBuffer {
-            latency: 0,
-            channels: AudioPortBufferType::f64_output_only(actual.iter_mut().map(|c| &mut c[..])),
-        }]);
-        processor.process(
-            &source,
-            &mut destination,
-            &InputEvents::empty(),
-            &mut OutputEvents::void(),
-            None,
-            None,
-        )?;
+        let actual = stereo_block(&mut processor, &mut dry, &InputEvents::empty())?;
         for (input, output) in dry.iter().zip(actual) {
             let skip = delay as usize;
             ensure!(
@@ -409,4 +512,35 @@ fn process(
         instance.deactivate(processor.stop_processing());
     }
     Ok(())
+}
+
+fn stereo_block(
+    processor: &mut StartedPluginAudioProcessor<Host>,
+    signal: &mut [Vec<f64>; 2],
+    events: &InputEvents<'_>,
+) -> Result<[Vec<f64>; 2]> {
+    let mut inputs = AudioPorts::with_capacity(2, 1);
+    let mut outputs = AudioPorts::with_capacity(2, 1);
+    let mut actual = [(); 2].map(|_| vec![f64::NAN; N]);
+    let source = inputs.with_input_buffers([AudioPortBuffer {
+        latency: 0,
+        channels: AudioPortBufferType::f64_input_only(
+            signal
+                .iter_mut()
+                .map(|c| InputChannel::variable(&mut c[..])),
+        ),
+    }]);
+    let mut destination = outputs.with_output_buffers([AudioPortBuffer {
+        latency: 0,
+        channels: AudioPortBufferType::f64_output_only(actual.iter_mut().map(|c| &mut c[..])),
+    }]);
+    processor.process(
+        &source,
+        &mut destination,
+        events,
+        &mut OutputEvents::void(),
+        None,
+        None,
+    )?;
+    Ok(actual)
 }
