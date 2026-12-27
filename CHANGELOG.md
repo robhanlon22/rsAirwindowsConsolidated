@@ -7,6 +7,10 @@ version number from that checkout.
 
 ## Unreleased
 
+- AUv2 accepts input callbacks and connections on global or input scope.
+  The first editor window fits the screen. Smaller windows keep text
+  larger by showing fewer browser rows and wrapping long summaries.
+
 - The smaller toolbar leaves more room for the effect list and notes.
   Use the sidebar button to hide the browser or click the effect name
   to search. [Keyboard navigation](editor/README.md#keyboard) includes

@@ -64,11 +64,13 @@ pub(super) fn info() -> AudioUnitCocoaViewInfo {
     reason = "Entry point for the bundled AUCocoaUIBase factory"
 )]
 #[unsafe(export_name = "rsAirwindowsConsolidatedCreateCocoaView")]
-extern "C" fn cocoa_view(unit: AudioUnit) -> *mut NSView {
-    catch_unwind(std::panic::AssertUnwindSafe(|| create_view(unit)))
-        .ok()
-        .flatten()
-        .map_or(null_mut(), Retained::into_raw)
+extern "C" fn cocoa_view(unit: AudioUnit, preferred: NSSize) -> *mut NSView {
+    catch_unwind(std::panic::AssertUnwindSafe(|| {
+        create_view(unit, preferred)
+    }))
+    .ok()
+    .flatten()
+    .map_or(null_mut(), Retained::into_raw)
 }
 
 struct ViewState {
@@ -100,6 +102,9 @@ define_class!(
             if self.window().is_none() {
                 drop(state.editor.take());
             } else if state.editor.borrow().is_none() {
+                // A host may create and measure views it never attaches.
+                // Remember only the frame of a view that entered a window.
+                state.session.set_size(editor_size(self.frame().size));
                 let raw = AppKitWindowHandle::new(NonNull::from(self).cast());
                 // SAFETY: self owns the editor. Detach it before releasing the window.
                 let handle = unsafe { WindowHandle::borrow_raw(raw.into()) };
@@ -122,34 +127,39 @@ define_class!(
         fn resize(&self, size: NSSize) {
             // SAFETY: Invoke the NSView superclass before resizing its child.
             let () = unsafe { msg_send![super(self), setFrameSize: size] };
-            let size = EditorSize {
-                width: size.width.round() as u32,
-                height: size.height.round() as u32,
-            }
-            .constrained();
-            let state = self.ivars();
-            if let Some(editor) = state.editor.borrow().as_ref() {
-                editor.resize(size);
-            } else {
-                state.session.set_size(size);
+            if let Some(editor) = self.ivars().editor.borrow().as_ref() {
+                editor.resize(editor_size(size));
             }
         }
     }
 );
 
+fn editor_size(size: NSSize) -> EditorSize {
+    EditorSize {
+        width: size.width.round() as u32,
+        height: size.height.round() as u32,
+    }
+    .constrained()
+}
+
 #[expect(
     unsafe_code,
     reason = "Initialize the AppKit view through its superclass"
 )]
-fn create_view(unit: AudioUnit) -> Option<Retained<NSView>> {
+fn create_view(unit: AudioUnit, preferred: NSSize) -> Option<Retained<NSView>> {
     let main = MainThreadMarker::new()?;
     let live = Arc::downgrade(SESSIONS.lock().ok()?.get(&unit.addr())?);
     let session = live.upgrade()?.as_ref().clone();
-    let size = session.size();
-    let frame = NSRect::new(
-        NSPoint::ZERO,
-        NSSize::new(size.width.into(), size.height.into()),
+    let points = |size: EditorSize| NSSize::new(size.width.into(), size.height.into());
+    let natural = EditorSize::default();
+    let saved = session.size();
+    let fitted = airwindows_au_core::opening_size(
+        main,
+        points(natural),
+        preferred,
+        (saved != natural).then(|| points(saved)),
     );
+    let frame = NSRect::new(NSPoint::ZERO, points(editor_size(fitted)));
     let object = RSConsolidatedHostView::alloc(main).set_ivars(ViewState {
         unit,
         live,

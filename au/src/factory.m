@@ -3,7 +3,7 @@
 #import <AppKit/NSView.h>
 #import <AudioToolbox/AUCocoaUIView.h>
 
-extern NSView *rsAirwindowsConsolidatedCreateCocoaView(AudioUnit unit) NS_RETURNS_RETAINED;
+extern NSView *rsAirwindowsConsolidatedCreateCocoaView(AudioUnit unit, NSSize preferredSize) NS_RETURNS_RETAINED;
 
 @interface RSConsolidatedCocoaFactory : NSObject <AUCocoaUIBase>
 @end
@@ -20,6 +20,6 @@ extern NSView *rsAirwindowsConsolidatedCreateCocoaView(AudioUnit unit) NS_RETURN
 
 - (NSView *)uiViewForAudioUnit:(AudioUnit)unit withSize:(NSSize)preferredSize
 {
-    return rsAirwindowsConsolidatedCreateCocoaView(unit);
+    return rsAirwindowsConsolidatedCreateCocoaView(unit, preferredSize);
 }
 @end

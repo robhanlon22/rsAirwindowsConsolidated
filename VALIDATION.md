@@ -11,7 +11,7 @@ Choose the reference according to the question you want to answer.
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/664f5762c80217279059a587407a2b4ff2d9a60c/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/e0da7c4fb31aa714ab5b48fe1b1c583fec7c98fb/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 
@@ -80,8 +80,15 @@ with a 1 MiB stack.
 | --- | --- |
 | [CLAP](validation/src/clap.rs) | Catalog state and parameters, three bus layouts, both precisions, timed edits, truncated streams, restart, and delayed dry audio |
 | [VST3](validation/src/vst.rs) | Component and controller, 568 state round trips and parameter displays, short reads, stepped bypass, interpolated trims, repeated endpoints, invalid queue entries, and editor sizing |
-| [AUv2](validation/src/au.rs) | Process-local registration, parameter and property queries, single and double precision, preset loads, and the Cocoa view |
+| [AUv2](validation/src/au.rs) | Process-local registration, parameter and property queries, single and double precision, preset loads, render callbacks on both scopes, and Cocoa view sizing |
 | [LV2](validation/src/lv2.rs) | State round trips for all 568 entries, invalid state, crossed channels, and a resize before the first idle callback |
+
+The AUv2 host also pulls PurestGain at unity with `AudioUnitRender`.
+At 48 kHz a silent block of 128 frames precedes two stereo ramps with
+opposite polarity. The host checks every sample and the silence flag,
+then replaces the input callback on global scope and repeats the test.
+With `--gui`, measuring a spare view must leave the session size alone.
+The host attaches a second view, resizes it and checks the next opening.
 
 Gestures have separate checks for retries across selection and document
 changes. The [LV2 metadata check](xtask/src/lv2.rs) uses Lilv to discover

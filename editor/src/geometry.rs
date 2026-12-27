@@ -38,7 +38,6 @@ pub(super) enum Target {
     Input,
     Stop,
 }
-pub(super) const LEFT: f32 = 300.;
 pub(super) const BAR: f32 = 54.;
 pub(super) const ROW: f32 = 31.;
 pub(super) const FIRST: f32 = BAR + 88.;
@@ -47,6 +46,7 @@ pub(super) const FOOT: f32 = 34.;
 pub(super) struct Geometry {
     pub root: Rect,
     pub browse: bool,
+    pub rail: f32,
     pub body: Rect,
     pub bottom: f32,
     pub app: bool,
@@ -56,13 +56,20 @@ impl Geometry {
     pub(super) fn new(size: EditorSize, browse: bool, app: bool) -> Self {
         let w = size.width.max(1) as f32;
         let h = size.height.max(1) as f32;
-        let scale = (w / 1200.).min(h / 750.);
+        // Reflow at native text size until the controls need scaling.
+        // Keep the original zoom above the default window size.
+        let scale = (w / 1024.)
+            .min(h / 640.)
+            .min(1.)
+            .max((w / 1200.).min(h / 750.));
         let root = Rect::new(0., 0., w / scale, h / scale);
-        let x = if browse { LEFT } else { 0. };
+        let rail = (root.w / 4.).min(300.);
+        let x = if browse { rail } else { 0. };
         let bottom = root.h - FOOT - if app { 44. } else { 0. };
         let body = Rect::new(x, BAR, root.w - x, bottom - BAR);
         Self {
             root,
+            rail,
             browse,
             body,
             bottom,
@@ -73,47 +80,65 @@ impl Geometry {
         ((self.bottom - FIRST) / ROW).floor() as usize
     }
     pub(super) fn row(&self, i: usize) -> Rect {
-        Rect::new(10., FIRST + i as f32 * ROW, LEFT - 21., ROW)
+        Rect::new(10., FIRST + i as f32 * ROW, self.rail - 21., ROW)
     }
     pub(super) fn widgets(&self) -> impl Iterator<Item = (Target, Rect)> {
         use Target::{Browse, Bypass, Favorite, Jog, Knob, Read};
         use airwindows_manual::Direction::{Next, Previous};
         use rs_consolidated::{INPUT, OUTPUT};
-        let nav = if self.browse { LEFT + 8. } else { 54. };
+        let nav = if self.browse { self.rail + 8. } else { 54. };
         // Keep the complete effect name available at the narrowest size.
         // On wider desks spend some of the extra width on the level meters.
         let w = self.root.w;
-        let trim = (142. + (self.body.w - 900.) * 0.25).min(205.);
-        let output = w - 164. - trim;
-        let input = output - 18. - trim;
+        let trim = (142. + (self.body.w - 900.) * 0.25).clamp(124., 205.);
+        let compact = w < 1120.;
+        let gap = if compact { 10. } else { 18. };
+        let bypass = if compact {
+            Rect::new(w - 128., 10., 74., 34.)
+        } else {
+            Rect::new(w - 146., 10., 86., 34.)
+        };
+        let output = bypass.x - gap - trim;
+        let input = output - gap - trim;
+        let guide = if compact { 68. } else { 92. };
+        let favorite = input - guide - 40. - if compact { 6. } else { 12. };
         let action = |left, width| Rect::new(left, 7., width, BAR - 14.);
         [
             (Browse, action(8., 40.)),
             (Jog(Previous), action(nav, 34.)),
             (Jog(Next), action(nav + 34., 34.)),
-            (Target::Search, action(nav + 76., input - 220. - nav)),
-            (Favorite, action(input - 144., 40.)),
-            (Read, action(input - 104., 92.)),
+            (Target::Search, action(nav + 76., favorite - 76. - nav)),
+            (Favorite, action(favorite, 40.)),
+            (Read, action(favorite + 40., guide)),
             (Knob(INPUT), Rect::new(input, 2., trim, BAR - 4.)),
             (Knob(OUTPUT), Rect::new(output, 2., trim, BAR - 4.)),
-            (Bypass, Rect::new(w - 146., 10., 86., 34.)),
+            (Bypass, bypass),
             (Target::Menu(Menu::Options), action(w - 50., 40.)),
         ]
         .into_iter()
     }
     pub(super) fn sidebar(&self) -> [(Target, Rect); 5] {
         [
-            (Target::Search, Rect::new(15., BAR + 6., LEFT - 63., 34.)),
-            (Target::Clear, Rect::new(LEFT - 48., BAR + 6., 32., 34.)),
+            (
+                Target::Search,
+                Rect::new(15., BAR + 6., self.rail - 63., 34.),
+            ),
+            (
+                Target::Clear,
+                Rect::new(self.rail - 48., BAR + 6., 32., 34.),
+            ),
             (
                 Target::Menu(Menu::Collection),
-                Rect::new(54., 7., LEFT - 68., BAR - 14.),
+                Rect::new(54., 7., self.rail - 68., BAR - 14.),
             ),
             (
                 Target::Menu(Menu::Category),
-                Rect::new(14., BAR + 46., LEFT - 94., 36.),
+                Rect::new(14., BAR + 46., self.rail - 94., 36.),
             ),
-            (Target::Order, Rect::new(LEFT - 80., BAR + 46., 65., 36.)),
+            (
+                Target::Order,
+                Rect::new(self.rail - 80., BAR + 46., 65., 36.),
+            ),
         ]
     }
     pub(super) fn transport(&self) -> [(Target, Rect); 3] {
@@ -129,8 +154,8 @@ impl Geometry {
     }
     pub(super) fn menu_item(&self, menu: Menu, i: usize, count: usize, controls: usize) -> Rect {
         let (x, y, w) = match menu {
-            Menu::Collection => (15., BAR - 2., LEFT - 30.),
-            Menu::Category => (15., BAR + 84., LEFT - 30.),
+            Menu::Collection => (15., BAR - 2., self.rail - 30.),
+            Menu::Category => (15., BAR + 84., self.rail - 30.),
             Menu::Options => (self.root.w - 270., BAR - 2., 255.),
             Menu::Choices(index) => {
                 // Anchor short lists to the control. Shift long lists upward
@@ -142,6 +167,7 @@ impl Geometry {
         };
         let rows = ((self.bottom - y - 12.) / 29.).floor().max(1.) as usize;
         let cols = count.div_ceil(rows).max(1);
+        let w = w.min((self.root.w - 24.) / cols as f32);
         let x = (x.min(self.root.w - w * cols as f32 - 12.)).max(12.);
         Rect::new(
             x + (i / rows) as f32 * w,
