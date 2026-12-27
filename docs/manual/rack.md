@@ -3,6 +3,7 @@
 Browse all the effects from one module. For a separate module per effect
 and a CV input for every control, see
 [rsAirwindows for Rack](https://robhanlon22.github.io/rsAirwindows/rack/).
+The panel follows Rack’s light or dark panel preference.
 
 <!-- patch -->
 
@@ -24,8 +25,8 @@ path and Chris’s Airwindopedia article. Scroll inside the guide. Click
 outside to return to the patch. The same text is available offline in the
 standalone app and DAW plug-ins.
 
-The ten orange knobs follow the first ten controls of the effect. Each
-has a blue depth control and CV jack. Click **+ more** for additional
+The ten large knobs follow the first ten controls of the effect. Each
+has a smaller depth control and CV jack. Click **+ more** for additional
 controls, including those on the ConsoleX desks. Rack uses its native
 controls and ports on every effect. The custom GPUI desks appear in the
 standalone app and DAW plug-ins.

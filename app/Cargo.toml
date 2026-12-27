@@ -15,6 +15,7 @@ name = "rsAirwindowsConsolidated"
 path = "src/main.rs"
 
 [dependencies]
+airwindows-gpui.workspace = true
 rs-consolidated.workspace = true
 rs-consolidated-product.workspace = true
 airwindows-manual.workspace = true

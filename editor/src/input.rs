@@ -1,9 +1,10 @@
 //! Pointer, keyboard and gesture handling. Host callbacks run after this borrow ends.
 use super::{
     Change, Command, Drag, Focus, Menu, Target, View,
-    geometry::{LEFT, ROW, value_y},
+    geometry::{LEFT, ROW},
     preferences::{self, Setting},
 };
+use airwindows_editor::Canvas;
 use airwindows_gpui::baseview::{
     DropData, Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent,
 };
@@ -20,7 +21,9 @@ impl View {
         if let Some(menu) = self.menu {
             let items = self.menu_rows(menu);
             for (i, (target, _, _)) in items.iter().enumerate() {
-                if g.menu_item(menu, i, items.len()).contains(point) {
+                if g.menu_item(menu, i, items.len(), self.controls())
+                    .contains(point)
+                {
                     return *target;
                 }
             }
@@ -61,15 +64,11 @@ impl View {
             }
         }
         if !self.console() {
-            let body = g.body;
-            if body.contains(point) && point[1] < body.y + 48. && point[0] < body.x + 355. {
-                return Target::Search;
-            }
             if !self.read {
                 for i in 0..self.controls() {
                     let r = g.knob(i, self.controls());
                     if r.contains(point) {
-                        return if point[1] >= value_y(r) - 12. {
+                        return if point[1] >= Canvas::dial_value_center(r)[1] - 12. {
                             Target::Text(i)
                         } else {
                             Target::Knob(i)
@@ -227,12 +226,11 @@ impl View {
                     self.set(i, self.entry.default_value(i));
                 } else if matches!(target, Target::Text(_))
                     || matches!(i, INPUT | OUTPUT)
-                        && self.cursor[0]
-                            > self
-                                .geometry
-                                .widgets()
-                                .find(|(t, _)| *t == target)
-                                .map_or(f32::MAX, |(_, r)| r.x + r.w - 68.)
+                        && self.geometry.widgets().any(|(t, r)| {
+                            t == target
+                                && self.cursor[0] > r.x + r.w - 68.
+                                && self.cursor[1] < r.y + 25.
+                        })
                 {
                     if self.entry.metadata.menu(i).is_some() {
                         self.menu = Some(Menu::Choices(i));
@@ -314,6 +312,87 @@ impl View {
         }
     }
 
+    fn tab(&mut self, event: &KeyboardEvent) -> bool {
+        // Start on the effect. Its desk handles the internal stops and returns
+        // false at either end, letting the next Tab reach the shared controls.
+        let key = Event::Keyboard(event.clone());
+        if self.focus == Focus::Console && self.route_desk(&key, 1.) {
+            return true;
+        }
+        let mut stops = Vec::new();
+        if self.console() {
+            stops.push(Focus::Console);
+        } else if !self.read {
+            stops.extend((0..self.controls()).map(Focus::Knob));
+        }
+        stops.extend([Focus::Knob(INPUT), Focus::Knob(OUTPUT)]);
+        stops.extend([Target::Bypass, Target::Menu(Menu::Options)].map(Focus::Button));
+        if self.geometry.app {
+            stops.extend(
+                self.geometry
+                    .transport()
+                    .map(|(target, _)| Focus::Button(target)),
+            );
+        }
+        if self.session.layout() == Layout::Mono {
+            stops.push(Focus::Button(Target::Mono));
+        }
+        stops.push(Focus::Button(Target::Browse));
+        if self.geometry.browse {
+            stops.push(Focus::Button(Target::Menu(Menu::Collection)));
+            stops.push(Focus::Search);
+            if !self.browser.query.is_empty() {
+                stops.push(Focus::Button(Target::Clear));
+            }
+            stops.push(Focus::Button(Target::Menu(Menu::Category)));
+            stops.push(Focus::Button(Target::Order));
+            if self.list.is_empty() && self.filtered() {
+                stops.push(Focus::Button(Target::AllResults));
+            }
+        } else {
+            stops.push(Focus::Button(Target::Search));
+        }
+        stops.extend(
+            [
+                Target::Jog(Direction::Previous),
+                Target::Jog(Direction::Next),
+                Target::Favorite,
+                Target::Read,
+            ]
+            .map(Focus::Button),
+        );
+        let current = stops.iter().position(|&stop| stop == self.focus);
+        let index = if event.modifiers.shift() {
+            (current.unwrap_or(0) + stops.len() - 1) % stops.len()
+        } else {
+            current.map_or(0, |i| (i + 1) % stops.len())
+        };
+        self.typing = None;
+        self.invalid = false;
+        self.focus = stops[index];
+        if self.focus == Focus::Console {
+            return self.route_desk(&key, 1.);
+        }
+        true
+    }
+
+    fn menu_owner(menu: Menu) -> Focus {
+        match menu {
+            Menu::Choices(i) => Focus::Knob(i),
+            _ => Focus::Button(Target::Menu(menu)),
+        }
+    }
+
+    // Mark the active item immediately, even when the mouse is over a
+    // different row. The next pointer motion returns navigation to the mouse.
+    fn keyboard_menu(&mut self, menu: Menu) {
+        self.cancel();
+        self.warning = None;
+        self.menu = Some(menu);
+        let rows = self.menu_rows(menu);
+        self.menu_cursor = rows.iter().position(|row| row.2).or(Some(0));
+    }
+
     fn key(&mut self, event: &KeyboardEvent) -> bool {
         use NamedKey::{
             ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Backspace, Delete, End, Enter, Escape, Home,
@@ -332,10 +411,10 @@ impl View {
             return false;
         }
         if *key == Key::Named(Escape)
-            && (self.focus == Focus::Search
-                || self.menu.is_some()
+            && (self.menu.is_some()
                 || self.typing.is_some()
-                || self.read)
+                || self.read
+                || self.focus != Focus::None)
         {
             if self.focus == Focus::Search {
                 self.browser.query.clear();
@@ -344,10 +423,19 @@ impl View {
                 self.read = false;
                 self.scroll = 0.;
             }
+            let owner = self.menu.map(Self::menu_owner);
             self.cancel();
+            if let Some(owner) = owner {
+                self.focus = owner;
+            }
             return true;
         }
         if let Some(menu) = self.menu {
+            // A held Return that opened the menu must not also execute the
+            // first command, which can change the startup effect.
+            if event.repeat && *key == Key::Named(Enter) {
+                return true;
+            }
             let rows = self.menu_rows(menu);
             let n = rows.len();
             if n == 0 {
@@ -362,7 +450,15 @@ impl View {
                 Key::Named(ArrowDown | ArrowRight) => self.menu_cursor = Some((current + 1) % n),
                 Key::Named(Home) => self.menu_cursor = Some(0),
                 Key::Named(End) => self.menu_cursor = Some(n - 1),
-                Key::Named(Enter) => self.click_target(rows[current].0, false),
+                Key::Named(Enter) => {
+                    self.click_target(rows[current].0, false);
+                    self.focus = Self::menu_owner(menu);
+                }
+                Key::Named(Tab) => {
+                    self.cancel();
+                    self.focus = Self::menu_owner(menu);
+                    return self.tab(event);
+                }
                 _ => return false,
             }
             return true;
@@ -382,7 +478,11 @@ impl View {
                     self.geometry.browse = true;
                     self.resize(self.session.size());
                 }
-                self.click_target(target, false);
+                if let Target::Menu(menu) = target {
+                    self.keyboard_menu(menu);
+                } else {
+                    self.click_target(target, false);
+                }
                 return true;
             }
         }
@@ -423,7 +523,7 @@ impl View {
                     self.browser.query.push_str(text);
                     self.filter(false);
                 }
-                Key::Named(Tab) => self.focus = Focus::None,
+                Key::Named(Tab) => {}
                 _ => return false,
             }
             if *key != Key::Named(Tab) {
@@ -434,26 +534,27 @@ impl View {
             self.search();
             return true;
         }
-        if self.console() && !matches!(self.focus, Focus::Knob(_)) {
-            self.focus = Focus::Console;
-            return self.route_desk(&Event::Keyboard(event.clone()), 1.);
-        }
         if *key == Key::Named(Tab) {
-            self.typing = None;
-            let n = if self.read || self.console() {
-                0
+            return self.tab(event);
+        }
+        if let Focus::Button(target) = self.focus
+            && (*key == Key::Named(Enter) || matches!(key, Key::Character(ch) if ch == " "))
+        {
+            if event.repeat {
+                return true;
+            }
+            if let Target::Menu(menu) = target {
+                self.keyboard_menu(menu);
             } else {
-                self.controls()
-            };
-            let ids = (0..n).chain([INPUT, OUTPUT]).collect::<Vec<_>>();
-            let next = match (ids.iter().position(|&i| self.focus == Focus::Knob(i)), fine) {
-                (None, true) => ids.len() - 1,
-                (None, false) => 0,
-                (Some(i), true) => (i + ids.len() - 1) % ids.len(),
-                (Some(i), false) => (i + 1) % ids.len(),
-            };
-            self.focus = Focus::Knob(ids[next]);
+                self.click_target(target, false);
+                if self.focus == Focus::None {
+                    self.focus = Focus::Button(target);
+                }
+            }
             return true;
+        }
+        if self.focus == Focus::Console {
+            return self.route_desk(&Event::Keyboard(event.clone()), 1.);
         }
         if let Focus::Knob(i) = self.focus {
             match key {
@@ -471,6 +572,8 @@ impl View {
                             return true;
                         }
                         self.typing = None;
+                    } else if self.entry.metadata.menu(i).is_some() {
+                        self.keyboard_menu(Menu::Choices(i));
                     } else {
                         self.typing = Some(String::new());
                     }

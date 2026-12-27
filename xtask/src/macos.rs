@@ -4,8 +4,11 @@ use rs_consolidated_product::{
     AU_MANUFACTURER, AU_SUBTYPE, AU_VERSION, AUV3_SUBTYPE, ID, NAME, RELEASE, VENDOR,
 };
 
+mod icon;
+
 pub(super) const DESKTOP: Desktop<'static> = Desktop {
     name: NAME,
+    icon: icon::ICON,
     vendor: VENDOR,
     identifier: ID,
     version: env!("CARGO_PKG_VERSION"),

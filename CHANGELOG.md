@@ -7,6 +7,14 @@ version number from that checkout.
 
 ## Unreleased
 
+- The smaller toolbar leaves more room for the effect list and notes.
+  Use the sidebar button to hide the browser or click the effect name
+  to search. [Keyboard navigation](editor/README.md#keyboard) includes
+  the toolbar, menus, trims and console controls.
+- The editor and meters follow the window appearance. The macOS app
+  supplies its own stacked icon to the shared packager in
+  [`664f576`](https://github.com/robhanlon22/rsAirwindows/tree/664f5762c80217279059a587407a2b4ff2d9a60c).
+
 - The 13 Console desks reflow as the browser window changes shape. Their
   shared readouts and keyboard entry use dB, Hz and milliseconds where
   calibrated; the X3 tape lamp now reads the signal entering the tape

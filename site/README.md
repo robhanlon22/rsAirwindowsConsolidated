@@ -50,13 +50,15 @@ cargo test --locked -p rs-consolidated-editor previews -- --ignored
 ```
 
 The renderer feeds a deterministic stereo signal to each processor at
-48 kHz. It writes 21 images at 1,200 × 750 pixels to `target/previews/`
-under the source root. Inspect Galactic and the 13 Console desks at
-full size. Check label spacing, control values, meters, and the build
-number. Check live menus and search separately in the app.
-Copy the reviewed images to [screens](../docs/manual/screens/). Keep
-the effect names as filenames so links such as `screens/Galactic.png`
-continue to work.
+48 kHz. It writes light and dark images for 21 effects to
+`target/previews/` under the source root. Inspect Galactic and the
+13 Console desks at 1,200 × 750 in both modes. Check label spacing,
+control values, meters, and the build number. Check live menus and
+search separately in the app.
+
+Copy the 14 dark images to [screens](../docs/manual/screens/) with
+their existing names. Copy `Galactic-light.png` to [editor](../editor/)
+for the light README preview.
 
 ## Audio Unit presets
 

@@ -91,7 +91,12 @@ impl WindowHandler for Handler {
         if let Ok(mut content) = self.contents.try_borrow_mut() {
             let Contents { view, fonts, scale } = &mut *content;
             if *scale > 0. {
-                let scene = view.scene(*scale, self.surface.sprite_atlas().as_ref(), fonts);
+                let scene = view.scene(
+                    *scale,
+                    self.surface.sprite_atlas().as_ref(),
+                    fonts,
+                    self.surface.appearance(),
+                );
                 self.surface.draw(&scene);
             }
             let changes = std::mem::take(&mut content.view.changes);

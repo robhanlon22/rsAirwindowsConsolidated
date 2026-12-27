@@ -1,26 +1,12 @@
-//! The same graphite face, orange marks, blue accents and dials as the console windows.
+//! Browser, effect controls and the console desks share a single toolbar.
 use super::{
     Focus, Menu, Target, View,
-    geometry::{FIRST, FOOT, LEFT, ROW, TOP},
+    geometry::{BAR, FIRST, FOOT, LEFT, ROW},
 };
-use airwindows_editor::{Canvas, Rect, Type};
-use airwindows_gpui::gpui::{PlatformAtlas, Scene};
+use airwindows_editor::{Canvas, Palette, Rect, Type};
+use airwindows_gpui::gpui::{PlatformAtlas, Scene, WindowAppearance};
 use airwindows_manual::{Direction, Order};
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, Parameters};
-
-const SURFACE: u32 = 0x1b1f21;
-const SIDEBAR: u32 = 0x15191b;
-const SILK: u32 = 0xf1f0eb;
-const SOFT: u32 = 0xb7bfc1;
-const QUIET: u32 = 0x99a5a9;
-const RULE: u32 = 0x596063;
-const LINE: u32 = 0x363e41;
-const ORANGE: u32 = 0xff913e;
-const BLUE: u32 = 0x79d0f3;
-const BLACK: u32 = 0x080b0c;
-const HOVER: u32 = 0x293134;
-const SELECTED: u32 = 0x343330;
-const ERROR: u32 = 0xff927c;
 
 fn left(c: &mut Canvas<'_>, text: &str, x: f32, y: f32, size: f32, strong: bool, ink: u32) {
     let w = c.width(text, size, strong);
@@ -59,15 +45,6 @@ fn star(c: &mut Canvas<'_>, [x, y]: [f32; 2], radius: f32, ink: u32) {
         ink,
     );
 }
-fn section(c: &mut Canvas<'_>, title: &str, x: f32, y: f32, w: f32) {
-    let title = title.to_ascii_uppercase();
-    let len = c.width(&title, 13., true);
-    left(c, &title, x, y, 13., true, SILK);
-    if w > len + 32. {
-        c.line([x + len + 13., y], [x + w, y], 1., RULE);
-    }
-}
-
 // Keep typesetting off meter refreshes. Even a long Airwindopedia entry
 // is wrapped once per width and only its visible lines enter the scene.
 pub(super) struct Notes {
@@ -80,7 +57,7 @@ struct Line {
     text: String,
     x: f32,
     y: f32,
-    ink: u32,
+    secondary: bool,
     heading: bool,
 }
 impl Notes {
@@ -93,7 +70,7 @@ impl Notes {
         };
         let mut x = 0.;
         let mut y = 18.;
-        let mut add = |title: &str, text: &str, x: f32, y: &mut f32, ink| {
+        let mut add = |title: &str, text: &str, x: f32, y: &mut f32, secondary| {
             if text.trim().is_empty() {
                 return;
             }
@@ -101,7 +78,7 @@ impl Notes {
                 text: title.into(),
                 x,
                 y: *y,
-                ink: SILK,
+                secondary: false,
                 heading: true,
             });
             *y += 32.;
@@ -119,7 +96,7 @@ impl Notes {
                             text: std::mem::take(&mut line),
                             x,
                             y: *y,
-                            ink,
+                            secondary,
                             heading: false,
                         });
                         *y += 23.;
@@ -136,7 +113,7 @@ impl Notes {
                                     text: std::mem::take(&mut segment),
                                     x,
                                     y: *y,
-                                    ink,
+                                    secondary,
                                     heading: false,
                                 });
                                 *y += 23.;
@@ -151,7 +128,7 @@ impl Notes {
                         text: std::mem::take(&mut line),
                         x,
                         y: *y,
-                        ink,
+                        secondary,
                         heading: false,
                     });
                     *y += 35.;
@@ -159,15 +136,15 @@ impl Notes {
             }
             *y += 16.;
         };
-        add("My notes", &view.custom, x, &mut y, SILK);
-        add("Listening notes", view.entry.guide, x, &mut y, SILK);
-        add("Signal path", view.entry.signal_path, x, &mut y, SOFT);
+        add("My notes", &view.custom, x, &mut y, false);
+        add("Listening notes", view.entry.guide, x, &mut y, false);
+        add("Signal path", view.entry.signal_path, x, &mut y, true);
         let bottom = y;
         if !view.read {
             y = 18.;
             x += width + 46.;
         }
-        add("Airwindopedia", view.entry.article, x, &mut y, SOFT);
+        add("Airwindopedia", view.entry.article, x, &mut y, true);
         notes.height = bottom.max(y) - 13.;
         notes
     }
@@ -179,10 +156,12 @@ impl View {
         scale: f32,
         atlas: &dyn PlatformAtlas,
         fonts: &mut Type,
+        appearance: WindowAppearance,
     ) -> Scene {
         let root = self.geometry.root;
-        let mut c = Canvas::new(root, scale, atlas, fonts);
-        c.rect(root, SURFACE);
+        let colors = Palette::plum(appearance);
+        let mut c = Canvas::new(root, scale, atlas, fonts, colors);
+        c.rect(root, colors.surface);
         let hover = self.target();
         if self.geometry.browse {
             self.sidebar(&mut c, hover);
@@ -196,14 +175,55 @@ impl View {
             self.standard(&mut c, hover);
         }
         self.footer(&mut c, hover);
+        if let Focus::Button(target) = self.focus {
+            let g = &self.geometry;
+            let focused = g
+                .widgets()
+                .chain(g.sidebar())
+                .chain(g.transport())
+                .chain([(Target::Mono, g.mono()), (Target::AllResults, g.row(2))])
+                .find(|&(item, _)| item == target);
+            if let Some((_, r)) = focused {
+                let [x, y] = r.mid();
+                let (a, b) = (r.w / 2. - 2., r.h / 2. - 2.);
+                let on = (target == Target::Bypass && self.values[BYPASS] > 0.)
+                    || (target == Target::Favorite && self.favorite());
+                c.stroke(
+                    [
+                        [x - a, y - b],
+                        [x + a, y - b],
+                        [x + a, y + b],
+                        [x - a, y + b],
+                        [x - a, y - b],
+                    ],
+                    2.5,
+                    if on { colors.on_selected } else { colors.focus },
+                );
+            }
+        }
         if let Some(menu) = self.menu {
             let items = self.menu_rows(menu);
             for (i, (target, text, chosen)) in items.iter().enumerate() {
-                let r = self.geometry.menu_item(menu, i, items.len());
+                let r = self
+                    .geometry
+                    .menu_item(menu, i, items.len(), self.controls());
                 let y = r.mid()[1];
                 let highlighted = self.menu_cursor.map_or(hover == *target, |item| item == i);
-                c.rect(Rect::new(r.x - 1., r.y - 1., r.w + 2., r.h + 2.), RULE);
-                c.rect(r, if highlighted { 0x374347 } else { 0x202629 });
+                c.rect(
+                    Rect::new(r.x - 1., r.y - 1., r.w + 2., r.h + 2.),
+                    colors.track,
+                );
+                c.rect(
+                    r,
+                    if highlighted {
+                        colors.hover
+                    } else {
+                        colors.button
+                    },
+                );
+                if highlighted {
+                    c.rect(Rect::new(r.x, r.y, 4., r.h), colors.focus);
+                }
                 let text = fit(&mut c, text, r.w - 40., 14., *chosen);
                 left(
                     &mut c,
@@ -212,7 +232,7 @@ impl View {
                     y,
                     14.,
                     *chosen,
-                    if *chosen { ORANGE } else { SILK },
+                    if *chosen { colors.accent } else { colors.ink },
                 );
                 if *chosen {
                     c.stroke(
@@ -222,7 +242,7 @@ impl View {
                             [r.x + r.w - 13., y - 5.],
                         ],
                         1.7,
-                        ORANGE,
+                        colors.accent,
                     );
                 }
             }
@@ -231,47 +251,44 @@ impl View {
     }
 
     fn strip(&self, c: &mut Canvas<'_>, hover: Target) {
+        let colors = c.colors;
         let g = &self.geometry;
         let w = g.root.w;
-        for i in 0..3 {
-            let x = 22. + 10. * i as f32;
-            c.line([x, 43.], [x + 11., 21.], 5.6, ORANGE);
-        }
-        left(c, "Consolidated", 68., 31., 28., true, SILK);
-        let x = 68. + c.width("Consolidated", 28., true);
-        c.line([x + 15., 20.], [x + 15., 43.], 1., SOFT);
-        left(c, "rsAirwindows", x + 31., 32., 15., false, SOFT);
-        c.line([16., TOP - 1.], [w - 16., TOP - 1.], 1., SOFT);
-        c.line(
-            [g.body.x + 16., g.body.y - 1.],
-            [w - 16., g.body.y - 1.],
-            1.,
-            LINE,
-        );
-        let info_x = g.body.x + if g.browse { 97. } else { 140. };
-        left(c, self.entry.category, info_x, TOP + 25., 16., true, SILK);
-        if let Some(i) = self
-            .list
-            .iter()
-            .position(|e| e.index() == self.entry.index())
-        {
-            let x = info_x + c.width(self.entry.category, 16., true);
-            let place = format!("{} of {}", i + 1, self.list.len());
-            left(c, &place, x + 16., TOP + 25., 14., false, SOFT);
-        }
+        c.line([g.body.x, BAR - 1.], [w, BAR - 1.], 1., colors.line);
         for (target, r) in g.widgets() {
             let [x, y] = r.mid();
-            let active = target == hover;
-            let ink = if active { ORANGE } else { SILK };
-            if active && !matches!(target, Target::Knob(_)) {
-                c.rect(r, HOVER);
+            let active = target == hover && r.contains(self.cursor);
+            let ink = if active { colors.accent } else { colors.ink };
+            if active && !matches!(target, Target::Knob(_) | Target::Search) {
+                c.rect(r, colors.hover);
             }
             match target {
                 Target::Browse => {
-                    for j in -1..=1 {
-                        let y = y + j as f32 * 6.;
-                        c.line([x - 9., y], [x + 9., y], 1.8, ink);
+                    c.stroke(
+                        [
+                            [x - 10., y - 8.],
+                            [x + 10., y - 8.],
+                            [x + 10., y + 8.],
+                            [x - 10., y + 8.],
+                            [x - 10., y - 8.],
+                        ],
+                        1.5,
+                        ink,
+                    );
+                    if g.browse {
+                        c.rect(Rect::new(x - 8., y - 6., 5., 12.), ink);
+                    } else {
+                        c.line([x - 3., y - 8.], [x - 3., y + 8.], 1.5, ink);
                     }
+                }
+                Target::Search => {
+                    let title = self.entry.metadata.name;
+                    let mut size = 22.;
+                    while size > 14. && c.width(title, size, true) > r.w - 4. {
+                        size -= 1.;
+                    }
+                    let name = fit(c, title, r.w - 4., size, true);
+                    left(c, &name, r.x, y, size, true, ink);
                 }
                 Target::Jog(dir) => {
                     let dx = if dir == Direction::Next { 1. } else { -1. };
@@ -282,21 +299,30 @@ impl View {
                             [x - 3. * dx, y + 6.],
                         ],
                         2.,
-                        if self.list.is_empty() { RULE } else { ink },
+                        if self.list.is_empty() {
+                            colors.track
+                        } else {
+                            ink
+                        },
                     );
                 }
                 Target::Favorite => {
-                    star(c, [x, y], 10.5, if self.favorite() { ORANGE } else { ink })
+                    if self.favorite() {
+                        c.rect(r, colors.selected);
+                        star(c, [x, y], 10.5, colors.on_selected);
+                    } else {
+                        star(c, [x, y], 10.5, ink);
+                    }
                 }
                 Target::Read => {
-                    let text = if self.read {
-                        "Controls"
-                    } else if self.entry.console {
-                        "Guide"
-                    } else {
-                        "Read more"
-                    };
-                    c.label(text, [x, y], 14., true, if self.read { BLUE } else { ink });
+                    let text = if self.read { "Controls" } else { "Guide" };
+                    c.label(
+                        text,
+                        [x, y],
+                        14.,
+                        true,
+                        if self.read { colors.accent } else { ink },
+                    );
                 }
                 Target::Menu(Menu::Options) => {
                     for i in -1..=1 {
@@ -309,19 +335,23 @@ impl View {
                     c.rect(
                         r,
                         if bypass {
-                            ORANGE
+                            colors.selected
                         } else if active {
-                            RULE
+                            colors.hover
                         } else {
-                            HOVER
+                            colors.button
                         },
                     );
                     c.label(
-                        "BYPASS",
+                        if bypass { "Bypassed" } else { "Bypass" },
                         [x, y],
                         13.,
                         true,
-                        if bypass { BLACK } else { SILK },
+                        if bypass {
+                            colors.on_selected
+                        } else {
+                            colors.ink
+                        },
                     );
                 }
                 _ => {}
@@ -330,42 +360,53 @@ impl View {
     }
 
     fn trim(&self, c: &mut Canvas<'_>, i: usize, r: Rect, hover: bool) {
+        let colors = c.colors;
         let start = if i == INPUT { 0 } else { 2 };
         let x = r.x;
         let active = hover || self.focus == Focus::Knob(i);
         left(
             c,
-            if i == INPUT { "INPUT" } else { "OUTPUT" },
+            if i == INPUT { "Input" } else { "Output" },
             x,
             r.y + 14.,
-            12.,
+            13.,
             true,
-            if active { ORANGE } else { SOFT },
+            if active {
+                colors.accent
+            } else {
+                colors.secondary
+            },
         );
-        let (text, color) = self.readout(i);
-        right(c, &text, x + r.w, r.y + 14., 14., true, color);
+        let (text, color) = self.readout(i, colors);
+        c.clip(Rect::new(x + 52., r.y, r.w - 52., 26.), |c| {
+            right(c, &text, x + r.w, r.y + 14., 14., true, color);
+        });
         let width = r.w;
         for channel in 0..2 {
             let a = self.peaks[start + channel];
             let f = (1. + a.log10() / 3.).clamp(0., 1.);
             let y = r.y + 29. + 5. * channel as f32;
-            c.rect(Rect::new(x, y, width, 3.), BLACK);
+            c.rect(Rect::new(x, y, width, 3.), colors.well);
             c.rect(
                 Rect::new(x, y, width * f, 3.),
-                if a >= 1. { ERROR } else { BLUE },
+                if a >= 1. { colors.error } else { colors.fill },
             );
+            if a >= 1. {
+                c.rect(Rect::new(x + width + 3., y, 4., 3.), colors.ink);
+            }
         }
         let x = x + width * self.values[i];
-        c.line([x, r.y + 26.], [x, r.y + 40.], 2., ORANGE);
+        c.line([x, r.y + 26.], [x, r.y + 40.], 2., colors.ink);
         if active {
-            c.line([r.x, r.y + 44.], [r.x + r.w, r.y + 44.], 1., RULE);
+            c.line([r.x, r.y + 44.], [r.x + r.w, r.y + 44.], 3., colors.focus);
         }
     }
 
     fn sidebar(&self, c: &mut Canvas<'_>, hover: Target) {
+        let colors = c.colors;
         let g = &self.geometry;
-        c.rect(Rect::new(0., TOP, LEFT, g.bottom - TOP), SIDEBAR);
-        c.line([LEFT, TOP], [LEFT, g.bottom], 1., LINE);
+        c.rect(Rect::new(0., 0., LEFT, g.bottom), colors.rail);
+        c.line([LEFT, 0.], [LEFT, g.bottom], 1., colors.line);
         let [
             (_, search),
             (_, clear),
@@ -383,20 +424,20 @@ impl View {
             17.,
             true,
             if hover == Target::Menu(Menu::Collection) {
-                ORANGE
+                colors.accent
             } else {
-                SILK
+                colors.ink
             },
         );
-        caret(c, collection.x + collection.w - 11., cy, SOFT);
+        caret(c, collection.x + collection.w - 11., cy, colors.secondary);
         let active = self.focus == Focus::Search;
         let field = Rect::new(search.x, search.y, LEFT - 30., search.h);
-        c.rect(field, BLACK);
+        c.rect(field, colors.well);
         c.line(
             [field.x, field.y + field.h],
             [field.x + field.w, field.y + field.h],
             1.,
-            if active { BLUE } else { RULE },
+            if active { colors.accent } else { colors.track },
         );
         let x = search.x + 16.;
         let y = search.mid()[1] - 1.;
@@ -406,9 +447,9 @@ impl View {
                 [x + a.sin() * 5.5, y + a.cos() * 5.5]
             }),
             1.5,
-            SOFT,
+            colors.secondary,
         );
-        c.line([x + 4., y + 4.], [x + 9., y + 9.], 1.5, SOFT);
+        c.line([x + 4., y + 4.], [x + 9., y + 9.], 1.5, colors.secondary);
         let mut query = self.browser.query.clone();
         if active {
             query.push('▏');
@@ -427,22 +468,22 @@ impl View {
             14.,
             false,
             if active || !self.browser.query.is_empty() {
-                SILK
+                colors.ink
             } else {
-                QUIET
+                colors.muted
             },
         );
         if !self.browser.query.is_empty() {
             let [a, b] = clear.mid();
             for d in [-5., 5.] {
-                c.line([a - 5., b - d], [a + 5., b + d], 1.5, SOFT);
+                c.line([a - 5., b - d], [a + 5., b + d], 1.5, colors.secondary);
             }
         }
         let category_text = self.browser.category.unwrap_or("All categories");
         let color = if hover == Target::Menu(Menu::Category) {
-            ORANGE
+            colors.accent
         } else {
-            SOFT
+            colors.secondary
         };
         left(
             c,
@@ -466,10 +507,14 @@ impl View {
             order.mid()[1],
             14.,
             true,
-            if hover == Target::Order { ORANGE } else { BLUE },
+            if hover == Target::Order {
+                colors.accent
+            } else {
+                colors.ink
+            },
         );
         if self.list.is_empty() {
-            left(c, "No matches", 19., FIRST + 30., 17., true, SILK);
+            left(c, "No matches", 19., FIRST + 30., 17., true, colors.ink);
             let y = g.row(2).mid()[1];
             left(
                 c,
@@ -483,9 +528,9 @@ impl View {
                 15.,
                 true,
                 if matches!(hover, Target::AllResults | Target::Clear) {
-                    ORANGE
+                    colors.accent
                 } else {
-                    BLUE
+                    colors.ink
                 },
             );
             if self.filtered() {
@@ -496,7 +541,7 @@ impl View {
                     y + 27.,
                     14.,
                     false,
-                    SOFT,
+                    colors.secondary,
                 );
             }
         }
@@ -504,77 +549,98 @@ impl View {
             let r = g.row(j);
             let y = r.mid()[1];
             let selected = e.index() == self.entry.index();
-            let over =
-                hover == Target::Row(j + self.row) || active && self.highlight == j + self.row;
+            let over = if active {
+                self.highlight == j + self.row
+            } else {
+                hover == Target::Row(j + self.row)
+            };
             if selected || over {
-                c.rect(r, if selected { SELECTED } else { HOVER });
+                c.rect(
+                    r,
+                    if selected {
+                        colors.selected
+                    } else {
+                        colors.hover
+                    },
+                );
             }
-            if selected {
-                c.rect(Rect::new(r.x, r.y, 3., r.h), ORANGE);
+            if active && self.highlight == j + self.row {
+                c.rect(
+                    Rect::new(r.x, r.y, 4., r.h),
+                    if selected {
+                        colors.on_selected
+                    } else {
+                        colors.focus
+                    },
+                );
             }
-            let category_w = c.width(e.category, 12., false);
-            let title = fit(c, e.metadata.name, r.w - category_w - 36., 14., selected);
-            left(
-                c,
-                &title,
-                r.x + 10.,
-                y,
-                14.,
-                selected,
-                if selected { ORANGE } else { SILK },
-            );
+            let title_ink = if selected {
+                colors.on_selected
+            } else {
+                colors.ink
+            };
+            let category_w = c.width(e.category, 13., false);
+            let title = fit(c, e.metadata.name, r.w - category_w - 36., 15., selected);
+            left(c, &title, r.x + 10., y, 15., selected, title_ink);
             if self.browser.favorites.contains(e.metadata.name) {
-                let x = r.x + 21. + c.width(&title, 14., selected);
-                star(c, [x, y], 5., ORANGE);
+                let x = r.x + 21. + c.width(&title, 15., selected);
+                star(
+                    c,
+                    [x, y],
+                    5.,
+                    if selected {
+                        colors.on_selected
+                    } else {
+                        colors.accent
+                    },
+                );
             }
             right(
                 c,
                 e.category,
                 r.x + r.w - 10.,
                 y,
-                12.,
+                13.,
                 false,
-                if selected { SILK } else { QUIET },
+                if selected {
+                    colors.on_selected
+                } else {
+                    colors.muted
+                },
             );
         }
         if self.last_row() > 0 {
             let full = g.rows() as f32 * ROW;
             let h = (full * g.rows() as f32 / self.list.len() as f32).max(22.);
             let y = FIRST + (full - h) * self.row as f32 / self.last_row() as f32;
-            c.rect(Rect::new(LEFT - 7., y, 3., h), RULE);
+            c.rect(Rect::new(LEFT - 7., y, 3., h), colors.track);
         }
     }
 
-    fn readout(&self, i: usize) -> (String, u32) {
+    fn readout(&self, i: usize, colors: Palette) -> (String, u32) {
         if let Some(text) = &self.typing
             && self.focus == Focus::Knob(i)
         {
-            return (format!("{text}▏"), if self.invalid { ERROR } else { BLUE });
+            return (
+                format!("{text}▏{}", if self.invalid { " !" } else { "" }),
+                if self.invalid {
+                    colors.error
+                } else {
+                    colors.focus
+                },
+            );
         }
-        (self.entry.display(i, self.values[i]), ORANGE)
+        (self.entry.display(i, self.values[i]), colors.ink)
     }
 
     fn standard(&mut self, c: &mut Canvas<'_>, hover: Target) {
+        let colors = c.colors;
         let body = self.geometry.body;
         let x = body.x + 25.;
         let y = body.y;
         let meta = self.entry.metadata;
-        let title = meta.name;
-        left(
-            c,
-            title,
-            x,
-            y + 26.,
-            27.,
-            true,
-            if hover == Target::Search && self.cursor[1] >= body.y {
-                ORANGE
-            } else {
-                SILK
-            },
-        );
         let subtitle = fit(c, self.entry.summary, body.w - 50., 16., false);
-        left(c, &subtitle, x, y + 57., 16., false, SOFT);
+        left(c, &subtitle, x, y + 24., 16., false, colors.secondary);
         if !self.read {
             let n = self.controls();
             for (i, p) in meta.params.iter().enumerate() {
@@ -582,36 +648,50 @@ impl View {
                 let active = hover == Target::Text(i)
                     || hover == Target::Knob(i)
                     || self.focus == Focus::Knob(i);
-                let (text, ink) = self.readout(i);
+                let (text, ink) = self.readout(i, colors);
+                let menu = meta.menu(i).is_some();
                 let width = r.w - 9.;
-                let label = if c.width(&p.name.to_uppercase(), 12., true) > width {
+                let label = if c.width(p.name, 13., true) > width {
                     p.short_name
                 } else {
                     p.name
                 };
-                let label = fit(c, label, width, 12., true);
-                let value = fit(c, &text, width, 14., true);
+                let label = fit(c, label, width, 13., true);
+                let editing = self.typing.is_some() && self.focus == Focus::Knob(i);
+                let value = if editing {
+                    // Keep the latest digit and the caret visible while typing.
+                    let mut visible = text;
+                    while !visible.is_empty() && c.width(&visible, 14., true) > width {
+                        visible.remove(0);
+                    }
+                    visible
+                } else {
+                    fit(c, &text, if menu { width - 32. } else { width }, 14., true)
+                };
                 c.dial(
                     r,
                     &label,
-                    if ink == ORANGE { &value } else { "" },
+                    if editing { "" } else { &value },
                     self.values[i],
                     active,
                 );
-                let cx = r.mid()[0];
-                if ink != ORANGE {
-                    c.label(&value, [cx, super::geometry::value_y(r)], 14., true, ink);
+                let [cx, cy] = Canvas::dial_value_center(r);
+                if editing {
+                    c.label(&value, [cx, cy], 14., true, ink);
                 }
                 if active {
+                    let focused = self.focus == Focus::Knob(i);
+                    let w = if focused { 52. } else { 28. };
                     c.line(
-                        [cx - 14., super::geometry::value_y(r) + 14.],
-                        [cx + 14., super::geometry::value_y(r) + 14.],
-                        1.6,
-                        BLUE,
+                        [cx - w / 2., cy + 12.],
+                        [cx + w / 2., cy + 12.],
+                        if focused { 3. } else { 1.5 },
+                        colors.focus,
                     );
                 }
-                if meta.menu(i).is_some() {
-                    caret(c, cx + width * 0.42, super::geometry::value_y(r), QUIET);
+                if menu {
+                    let dx = c.width(&value, 14., true) / 2. + 10.;
+                    caret(c, cx + dx, cy, colors.muted);
                 }
             }
         }
@@ -619,6 +699,7 @@ impl View {
     }
 
     fn notes(&mut self, c: &mut Canvas<'_>) {
+        let colors = c.colors;
         let area = self.article();
         let full = self.read;
         let col = if full {
@@ -650,24 +731,37 @@ impl View {
                     continue;
                 }
                 if line.heading {
-                    section(c, &line.text, x + line.x, y, col);
+                    left(c, &line.text, x + line.x, y, 15., true, colors.ink);
                 } else {
-                    left(c, &line.text, x + line.x, y, 16., false, line.ink);
+                    left(
+                        c,
+                        &line.text,
+                        x + line.x,
+                        y,
+                        16.,
+                        false,
+                        if line.secondary {
+                            colors.secondary
+                        } else {
+                            colors.ink
+                        },
+                    );
                 }
             }
         });
         if self.max_scroll > 0. {
             let h = (area.h * area.h / (area.h + self.max_scroll)).max(18.);
             let y = area.y + (area.h - h) * self.scroll / self.max_scroll;
-            c.rect(Rect::new(area.x + area.w + 14., y, 3., h), RULE);
+            c.rect(Rect::new(area.x + area.w + 14., y, 3., h), colors.track);
         }
     }
 
     fn footer(&self, c: &mut Canvas<'_>, hover: Target) {
+        let colors = c.colors;
         let g = &self.geometry;
         let w = g.root.w;
         if let Some(player) = &self.player {
-            c.line([0., g.bottom], [w, g.bottom], 1., RULE);
+            c.line([0., g.bottom], [w, g.bottom], 1., colors.track);
             for (target, r) in g.transport() {
                 let (label, on) = match target {
                     Target::Play => (
@@ -680,33 +774,60 @@ impl View {
                         },
                         player.playing,
                     ),
-                    Target::Input => ("Monitor input", player.monitoring),
+                    Target::Input => (
+                        if player.monitoring {
+                            "Stop input"
+                        } else {
+                            "Monitor input"
+                        },
+                        player.monitoring,
+                    ),
                     _ => ("Stop", false),
                 };
-                c.rect(r, if hover == target { RULE } else { HOVER });
-                c.label(label, r.mid(), 14., true, if on { ORANGE } else { SILK });
+                c.rect(
+                    r,
+                    if hover == target {
+                        colors.hover
+                    } else {
+                        colors.button
+                    },
+                );
+                c.label(
+                    label,
+                    r.mid(),
+                    14.,
+                    true,
+                    if on { colors.accent } else { colors.ink },
+                );
             }
             let label = fit(c, &player.label, w - 368., 15., false);
-            left(c, &label, 342., g.bottom + 22., 15., false, SOFT);
+            left(
+                c,
+                &label,
+                342.,
+                g.bottom + 22.,
+                15.,
+                false,
+                colors.secondary,
+            );
         }
         let y = g.root.h - FOOT / 2.;
-        c.rect(Rect::new(0., g.root.h - FOOT, w, FOOT), SIDEBAR);
-        c.line([0., y - FOOT / 2.], [w, y - FOOT / 2.], 1., LINE);
-        let count = format!(
-            "{} {}{}",
-            self.list.len(),
-            if self.list.len() == 1 {
-                "effect"
-            } else {
-                "effects"
-            },
-            if self.browser.mono_only {
-                "   Mono only"
-            } else {
-                ""
-            }
-        );
-        left(c, &count, 20., y, 13., false, SOFT);
+        c.rect(Rect::new(0., g.root.h - FOOT, w, FOOT), colors.rail);
+        c.line([0., y - FOOT / 2.], [w, y - FOOT / 2.], 1., colors.line);
+        let total = self.list.len();
+        let mut count = match self
+            .list
+            .iter()
+            .position(|e| e.index() == self.entry.index())
+        {
+            Some(i) => format!("{}    {} of {total}", self.entry.category, i + 1),
+            None if total == 1 => "1 effect".to_owned(),
+            None => format!("{total} effects"),
+        };
+        if self.browser.mono_only {
+            count.push_str("    Mono only");
+        }
+        left(c, &count, 20., y, 13., false, colors.secondary);
         let active = self
             .drag
             .as_ref()
@@ -719,17 +840,27 @@ impl View {
                 Focus::Knob(i) => Some(i),
                 _ => None,
             });
-        if let Some(i) = active {
+        if self.invalid && self.typing.is_some() {
+            left(c, "Invalid value", LEFT + 22., y, 14., true, colors.error);
+        } else if let Some(i) = active {
             let text = format!(
                 "{}    {}",
                 self.entry.label(i).unwrap_or(""),
-                self.readout(i).0
+                self.entry.display(i, self.values[i])
             );
-            left(c, &text, LEFT + 22., y, 14., true, BLUE);
+            left(c, &text, LEFT + 22., y, 14., true, colors.accent);
         } else if let Some(text) = self.warning {
-            left(c, text, LEFT + 22., y, 14., false, ORANGE);
+            left(c, text, LEFT + 22., y, 14., false, colors.error);
         } else if self.controls() == 0 {
-            left(c, "No effect controls", LEFT + 22., y, 13., false, SOFT);
+            left(
+                c,
+                "No effect controls",
+                LEFT + 22.,
+                y,
+                13.,
+                false,
+                colors.secondary,
+            );
         }
         let mode = match self.session.layout() {
             Layout::Stereo => "Stereo".into(),
@@ -739,24 +870,28 @@ impl View {
         right(
             c,
             &mode,
-            w - 254.,
+            g.mono().x + g.mono().w - 8.,
             y,
             13.,
             false,
-            if hover == Target::Mono { ORANGE } else { SOFT },
+            if hover == Target::Mono {
+                colors.accent
+            } else {
+                colors.secondary
+            },
         );
         let rate = format!("{} kHz", self.session.rate() / 1000.);
         let delay = format!("{} samples", self.session.latency());
-        right(c, &rate, w - 161., y, 13., false, SOFT);
-        right(c, &delay, w - 68., y, 13., false, SOFT);
+        right(c, &rate, w - 203., y, 13., false, colors.secondary);
+        right(c, &delay, w - 105., y, 13., false, colors.secondary);
         right(
             c,
-            env!("CARGO_PKG_VERSION_MAJOR"),
+            concat!("Build ", env!("CARGO_PKG_VERSION_MAJOR")),
             w - 16.,
             y,
-            12.,
+            13.,
             false,
-            QUIET,
+            colors.muted,
         );
     }
 }

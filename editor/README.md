@@ -4,7 +4,10 @@ The [standalone app](../app/README.md) and DAW plug-ins use the same
 browser. The app adds playback and monitoring controls. For the Rack
 module, see [the Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/).
 
-![Galactic highlighted in the Recommended collection with its listening notes and signal path](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="Galactic-light.png">
+  <img alt="Galactic highlighted in the Recommended collection with its listening notes and signal path" src="../docs/manual/screens/Galactic.png">
+</picture>
 
 ## Find an effect
 
@@ -13,8 +16,9 @@ a name, category, or control. The search ignores case and looks for
 every word. For example, `reverb` finds Galactic by category and
 `slow fade` finds PurestGain by its second control.
 
-Use the arrow keys to highlight a result. Press Enter to hear it.
-The previous and next buttons step through the filtered list and wrap
+Click the effect name in the toolbar to reopen the browser and focus
+the search field. Use the arrow keys to highlight a result. Press Enter
+to hear it. The previous and next buttons step through the filtered list and wrap
 at either end. Use the three-dot menu to choose **Chris’s order**
 within each category or turn it off for alphabetical order.
 
@@ -39,17 +43,17 @@ Double-click a dial for its factory value. **Reset effect controls** in
 the three-dot menu resets the selected effect’s controls together. It
 leaves the input and output trims, bypass, and mono output choice alone.
 
-Use **Read more** to expand the notes and **Controls** to return. The
+Use **Guide** to expand the notes and **Controls** to return. The
 listening exercise, signal path, and available Airwindopedia article
 work offline.
 
 ## Console desks
 
-Choose **Console desks**. Use the three-line button to hide the browser
-and give the controls more room. Resize the window to reflow the desk
-into a wider bank or taller arrangement. Consolidated keeps its browser
-and main window size limits; the tiny meter-only window is available in
-the individual ConsoleX3 and ConsoleX3Mono plug-ins. Choose **Guide**
+Choose **Console desks**. Use the sidebar button at the top left to hide
+the browser and give the controls more room. Resize the window to reflow
+the desk into a wider bank or taller arrangement. Consolidated keeps its
+browser and main window size limits. The tiny meter-only window is available
+in the individual ConsoleX3 and ConsoleX3Mono plug-ins. Choose **Guide**
 for the notes. Each link below opens a full-size view of that desk.
 
 Hover or tab to a control for its readout. Type `-6` for a 6 dB fader
@@ -60,11 +64,11 @@ post-fader output.
 
 | Family | Desks |
 | --- | --- |
-| ConsoleH | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHPre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHChannel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleHBuss.png) |
-| ConsoleR | [Stereo](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleR.png), [Mono](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleRMono.png) |
-| ConsoleX | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXPre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXChannel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleXBuss.png) |
-| ConsoleX2 | [Pre](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Pre.png), [Channel](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Channel.png), [Buss](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX2Buss.png) |
-| ConsoleX3 | [Stereo](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png), [Mono](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3Mono.png) |
+| ConsoleH | [Pre](../docs/manual/screens/ConsoleHPre.png), [Channel](../docs/manual/screens/ConsoleHChannel.png), [Buss](../docs/manual/screens/ConsoleHBuss.png) |
+| ConsoleR | [Stereo](../docs/manual/screens/ConsoleR.png), [Mono](../docs/manual/screens/ConsoleRMono.png) |
+| ConsoleX | [Pre](../docs/manual/screens/ConsoleXPre.png), [Channel](../docs/manual/screens/ConsoleXChannel.png), [Buss](../docs/manual/screens/ConsoleXBuss.png) |
+| ConsoleX2 | [Pre](../docs/manual/screens/ConsoleX2Pre.png), [Channel](../docs/manual/screens/ConsoleX2Channel.png), [Buss](../docs/manual/screens/ConsoleX2Buss.png) |
+| ConsoleX3 | [Stereo](../docs/manual/screens/ConsoleX3.png), [Mono](../docs/manual/screens/ConsoleX3Mono.png) |
 
 ## Keyboard
 
@@ -79,12 +83,13 @@ post-fader output.
 | F6 | Choose a category. |
 | F7 | Toggle the guide. |
 | F10 | Open the options menu. |
-| Tab, Shift+Tab | Move forward or back through standard dials and trims. |
+| Tab, Shift+Tab | Move between effect controls, trims, toolbar buttons, playback controls and the browser. |
+| Enter or Space | Activate a focused button. |
 | Arrow keys, Shift+arrow keys | Adjust the focused dial in regular or fine steps. |
 | Delete or Home | Restore the focused standard dial’s factory value. |
 
-Some hosts reserve function keys. On a Console desk, the
-[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/818fbac928eff22cbb0f095c6d0578d62406f2ca/editor/README.md)
+Some hosts reserve function keys. Tab also reaches each menu. On a Console desk, the
+[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/664f5762c80217279059a587407a2b4ff2d9a60c/editor/README.md)
 handle keyboard and pointer input within the desk.
 
 ## Favorites and listening notes
@@ -132,7 +137,7 @@ check the folder’s write permissions and the size of `browser.txt`.
 ## Editor integration
 
 The [GPUI scene](src/paint.rs) uses the suite’s
-[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/818fbac928eff22cbb0f095c6d0578d62406f2ca/gpui).
+[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/664f5762c80217279059a587407a2b4ff2d9a60c/gpui).
 Each desk reads controls and meters from its own [session](../engine/README.md).
 The [input handler](src/input.rs) queues edits until the view releases
 its borrow, then forwards them to the host. Painting a reflowed desk

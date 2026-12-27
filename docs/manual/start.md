@@ -29,18 +29,18 @@ Click **Recommended** to change collections. Choose **All effects** to see
 the whole directory or [Console desks](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=desks)
 for the custom editors. [Basic](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=basic)
 is a short list of essentials. [Latest](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=latest)
-follows the original collection. The three-line button hides the browser
-to give the desk more room.
+follows the original collection. Hide the browser with the sidebar button
+at the top left. Click the current effect name to search again.
 
 - Press <kbd>/</kbd> or <kbd>⌘F</kbd> (<kbd>Ctrl+F</kbd> on Windows and
   Linux). Type an effect, category, or control name. Use ↑ and ↓ to move
   and Enter to load. Escape clears the search.
-- Choose a category, then use the left and right buttons above the effect
+- Choose a category, then use the arrows beside the effect name
   to step through the list. Click **A–Z** to switch to Chris’s order
   within each category.
-- Use **Read more** or **Guide** to open the listening notes. Scroll the
-  text to read the signal path and Chris’s Airwindopedia entry where
-  available.
+- Use **Guide** to expand the listening notes. Scroll to read the signal
+  path and Chris’s Airwindopedia entry where available. Choose **Controls**
+  to return.
 - Choose **Start with** in the three-dot menu to change the effect that
   opens in a new instance. A saved DAW session remembers its own choice.
 
@@ -54,7 +54,8 @@ Drag a dial up or down. Hold Shift for finer changes. Double-click to
 reset. In the standard editor, click the value to choose a menu item or
 type a number. Press Enter to accept or Escape to cancel. Use Tab to move
 between controls, arrow keys to adjust a value, and Home to return to its
-default.
+default. Shift+Tab moves back. Press Enter or Space to use a focused
+button. Escape closes a menu and returns focus to its control.
 
 Console desks rearrange their controls as you resize the editor. Hide
 the browser to give the desk more room. On a Console desk, type values
