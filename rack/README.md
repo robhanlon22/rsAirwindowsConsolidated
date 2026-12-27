@@ -22,8 +22,8 @@ file into the matching folder and relaunch Rack. Rack unpacks it for you.
    can produce loud signals.
 2. Add **rsAirwindows → Consolidated**. Patch a short sound into **IN L**
    and both outputs to a mixer. For a stereo source, connect **IN R** too.
-3. Leave **Galactic** selected. Turn the orange **Dry/Wet** knob down
-   to hear the original attack alongside the reverb. Center the blue
+3. Leave **Galactic** selected. Turn the **Dry/Wet** knob down
+   to hear the original attack alongside the reverb. Center the small
    depth knob to turn off modulation.
 4. Choose **Guide** to read the listening notes, signal path, and
    Airwindopedia article offline. Click outside the guide to return.

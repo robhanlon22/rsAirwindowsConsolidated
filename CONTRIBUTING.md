@@ -83,6 +83,12 @@ and includes [installation instructions](INSTALL.txt) and notices.
 Add `--debug` for a development build in `dist/debug/`. Check the
 [app guide](app/README.md) for command-line examples.
 
+The [Dock icon](xtask/src/macos/icon.rs) belongs to this app. The shared
+packager draws it at each size. Xcode 26 or later also builds the adaptive
+catalog for [light](app/icon-light.png) and [dark](app/icon-dark.png)
+appearances. On macOS, run `cargo test --locked -p xtask the_opening_meets_the_center_seam`
+to check the artwork’s bounds and center seam.
+
 ## Test the packaged plug-ins
 
 Build the complete desktop set before running the test host. A partial

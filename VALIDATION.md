@@ -11,7 +11,7 @@ Choose the reference according to the question you want to answer.
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/818fbac928eff22cbb0f095c6d0578d62406f2ca/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/664f5762c80217279059a587407a2b4ff2d9a60c/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 

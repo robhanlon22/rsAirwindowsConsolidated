@@ -1,5 +1,5 @@
 //! Logical coordinates shared by painting, pointer hit testing and keyboard navigation.
-use airwindows_editor::Rect;
+use airwindows_editor::{Canvas, Rect};
 use airwindows_manual::{Collection, Direction};
 use rs_consolidated::EditorSize;
 
@@ -39,10 +39,9 @@ pub(super) enum Target {
     Stop,
 }
 pub(super) const LEFT: f32 = 300.;
-pub(super) const TOP: f32 = 64.;
-pub(super) const BAR: f32 = 50.;
+pub(super) const BAR: f32 = 54.;
 pub(super) const ROW: f32 = 31.;
-pub(super) const FIRST: f32 = TOP + 140.;
+pub(super) const FIRST: f32 = BAR + 88.;
 pub(super) const FOOT: f32 = 34.;
 
 pub(super) struct Geometry {
@@ -61,7 +60,7 @@ impl Geometry {
         let root = Rect::new(0., 0., w / scale, h / scale);
         let x = if browse { LEFT } else { 0. };
         let bottom = root.h - FOOT - if app { 44. } else { 0. };
-        let body = Rect::new(x, TOP + BAR, root.w - x, bottom - TOP - BAR);
+        let body = Rect::new(x, BAR, root.w - x, bottom - BAR);
         Self {
             root,
             browse,
@@ -80,43 +79,41 @@ impl Geometry {
         use Target::{Browse, Bypass, Favorite, Jog, Knob, Read};
         use airwindows_manual::Direction::{Next, Previous};
         use rs_consolidated::{INPUT, OUTPUT};
-        let x = self.body.x;
+        let nav = if self.browse { LEFT + 8. } else { 54. };
+        // Keep the complete effect name available at the narrowest size.
+        // On wider desks spend some of the extra width on the level meters.
         let w = self.root.w;
+        let trim = (142. + (self.body.w - 900.) * 0.25).min(205.);
+        let output = w - 164. - trim;
+        let input = output - 18. - trim;
+        let action = |left, width| Rect::new(left, 7., width, BAR - 14.);
         [
-            (Browse, Rect::new(12., TOP + 6., 38., 38.)),
-            (
-                Jog(Previous),
-                Rect::new(x + if self.browse { 12. } else { 56. }, TOP + 6., 35., 38.),
-            ),
-            (
-                Jog(Next),
-                Rect::new(x + if self.browse { 49. } else { 93. }, TOP + 6., 35., 38.),
-            ),
-            (Favorite, Rect::new(w - 188., TOP + 6., 38., 38.)),
-            (Read, Rect::new(w - 148., TOP + 6., 96., 38.)),
-            (
-                Target::Menu(Menu::Options),
-                Rect::new(w - 50., TOP + 6., 38., 38.),
-            ),
-            (Knob(INPUT), Rect::new(w - 563., 7., 205., 50.)),
-            (Knob(OUTPUT), Rect::new(w - 337., 7., 205., 50.)),
-            (Bypass, Rect::new(w - 110., 15., 94., 34.)),
+            (Browse, action(8., 40.)),
+            (Jog(Previous), action(nav, 34.)),
+            (Jog(Next), action(nav + 34., 34.)),
+            (Target::Search, action(nav + 76., input - 220. - nav)),
+            (Favorite, action(input - 144., 40.)),
+            (Read, action(input - 104., 92.)),
+            (Knob(INPUT), Rect::new(input, 2., trim, BAR - 4.)),
+            (Knob(OUTPUT), Rect::new(output, 2., trim, BAR - 4.)),
+            (Bypass, Rect::new(w - 146., 10., 86., 34.)),
+            (Target::Menu(Menu::Options), action(w - 50., 40.)),
         ]
         .into_iter()
     }
     pub(super) fn sidebar(&self) -> [(Target, Rect); 5] {
         [
-            (Target::Search, Rect::new(15., TOP + 53., LEFT - 63., 34.)),
-            (Target::Clear, Rect::new(LEFT - 48., TOP + 53., 32., 34.)),
+            (Target::Search, Rect::new(15., BAR + 6., LEFT - 63., 34.)),
+            (Target::Clear, Rect::new(LEFT - 48., BAR + 6., 32., 34.)),
             (
                 Target::Menu(Menu::Collection),
-                Rect::new(54., TOP + 6., LEFT - 68., 38.),
+                Rect::new(54., 7., LEFT - 68., BAR - 14.),
             ),
             (
                 Target::Menu(Menu::Category),
-                Rect::new(14., TOP + 96., LEFT - 94., 36.),
+                Rect::new(14., BAR + 46., LEFT - 94., 36.),
             ),
-            (Target::Order, Rect::new(LEFT - 80., TOP + 96., 65., 36.)),
+            (Target::Order, Rect::new(LEFT - 80., BAR + 46., 65., 36.)),
         ]
     }
     pub(super) fn transport(&self) -> [(Target, Rect); 3] {
@@ -128,14 +125,20 @@ impl Geometry {
         ]
     }
     pub(super) fn mono(&self) -> Rect {
-        Rect::new(self.root.w - 410., self.root.h - FOOT, 164., FOOT)
+        Rect::new(self.root.w - 452., self.root.h - FOOT, 164., FOOT)
     }
-    pub(super) fn menu_item(&self, menu: Menu, i: usize, count: usize) -> Rect {
+    pub(super) fn menu_item(&self, menu: Menu, i: usize, count: usize, controls: usize) -> Rect {
         let (x, y, w) = match menu {
-            Menu::Collection => (15., TOP + 46., LEFT - 30.),
-            Menu::Category => (15., TOP + 132., LEFT - 30.),
-            Menu::Options => (self.root.w - 270., TOP + 48., 255.),
-            Menu::Choices(_) => (self.body.mid()[0] - 135., self.body.y + 16., 270.),
+            Menu::Collection => (15., BAR - 2., LEFT - 30.),
+            Menu::Category => (15., BAR + 84., LEFT - 30.),
+            Menu::Options => (self.root.w - 270., BAR - 2., 255.),
+            Menu::Choices(index) => {
+                // Anchor short lists to the control. Shift long lists upward
+                // before flowing them into columns above the transport.
+                let [x, y] = Canvas::dial_value_center(self.knob(index, controls));
+                let last_top = self.bottom - 12. - 29. * count as f32;
+                (x - 135., (y + 16.).min(last_top).max(BAR + 8.), 270.)
+            }
         };
         let rows = ((self.bottom - y - 12.) / 29.).floor().max(1.) as usize;
         let cols = count.div_ceil(rows).max(1);
@@ -163,14 +166,14 @@ impl Geometry {
         let cells = (n - row * columns).min(columns);
         Rect::new(
             self.body.mid()[0] + (i % columns) as f32 * pitch - pitch * cells as f32 / 2.,
-            self.body.y + 91. + row as f32 * h,
+            self.body.y + 44. + row as f32 * h,
             pitch,
             h,
         )
     }
     pub(super) fn article(&self, n: usize) -> Rect {
         let (cols, _, h) = self.grid(n);
-        let y = self.body.y + 98. + h * n.div_ceil(cols) as f32;
+        let y = self.body.y + 52. + h * n.div_ceil(cols) as f32;
         Rect::new(
             self.body.x + 25.,
             y,
@@ -178,11 +181,4 @@ impl Geometry {
             self.bottom - y - 12.,
         )
     }
-}
-
-/// The baseline in the shared rsAirwindows dial, including the radius cap.
-/// Give the value its own hit area even when a cell has spare height.
-pub(super) fn value_y(area: Rect) -> f32 {
-    let radius = (area.w * 0.34).min((area.h - 42.) * 0.45).min(40.);
-    area.y + 41. + 1.55 * radius
 }

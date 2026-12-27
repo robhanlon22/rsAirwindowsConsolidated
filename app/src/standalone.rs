@@ -87,6 +87,8 @@ impl Standalone {
             Ok(child) => (Some(child), String::new()),
             Err(e) => (None, format!("Cannot open editor. {e:#}")),
         };
+        cx.observe_window_appearance(window, |_, _, cx| cx.notify())
+            .detach();
         cx.observe_window_bounds(window, |this, window, _| {
             if let Some(child) = &this.child {
                 child.resize(native(window));
@@ -143,11 +145,12 @@ impl Standalone {
     }
 }
 impl Render for Standalone {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+        let colors = airwindows_gpui::Palette::plum(window.appearance());
         div()
             .size_full()
-            .bg(rgb(0x1c2022))
-            .text_color(rgb(0xf0eeea))
+            .bg(rgb(colors.surface))
+            .text_color(rgb(colors.ink))
             .track_focus(&self.focus)
             .on_action(cx.listener(|app, _: &OpenWav, _, cx| app.open(cx)))
             .on_action(cx.listener(|app, _: &Stop, _, _| app.player.command(Command::Stop)))

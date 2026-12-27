@@ -1,4 +1,4 @@
-//! The suite's graphite GPUI controls, searchable directory and console desks.
+//! The suite's GPUI controls, searchable directory and console desks.
 //! Only native format adapters and the standalone application link this crate.
 #![forbid(unsafe_code)]
 mod geometry;
@@ -71,6 +71,7 @@ enum Focus {
     None,
     Search,
     Knob(usize),
+    Button(Target),
     Console,
 }
 

@@ -19,7 +19,10 @@ Chris Johnson created [Airwindows](https://www.airwindows.com/).
 [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/) ·
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![Galactic selected in the browser, with five reverb controls above listening notes and the Airwindopedia article](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/Galactic.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="editor/Galactic-light.png">
+  <img alt="Galactic selected in the browser, with five reverb controls above listening notes and the Airwindopedia article" src="docs/manual/screens/Galactic.png">
+</picture>
 
 ## Build
 
@@ -74,11 +77,11 @@ without opening an audio device, use `1=-6` for the first control. The
 renderer writes a new stereo 32-bit float WAV at the input sample rate.
 
 Choose **Console desks** for the [13 custom editors](editor/README.md#console-desks).
-Hide the browser with the three-line button to give the desk more room.
-Resize the window to rearrange the controls; use calibrated readouts
+Click the sidebar button at the top left to give the desk more room.
+Resize the window to rearrange the controls. Use calibrated readouts
 where available.
 
-![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png)
+![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](docs/manual/screens/ConsoleX3.png)
 
 ## Install a plug-in
 

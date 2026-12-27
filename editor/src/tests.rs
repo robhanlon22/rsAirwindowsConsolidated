@@ -2,6 +2,7 @@ use super::*;
 use airwindows_gpui::baseview::{
     Event, MouseButton, MouseEvent, WindowEvent, dpi::PhysicalPosition,
 };
+use airwindows_gpui::gpui::WindowAppearance;
 use airwindows_manual::find;
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
 fn view(name: &str) -> View {
@@ -12,6 +13,17 @@ fn key(v: &mut View, k: Key) {
         &Event::Keyboard(KeyboardEvent {
             key: k,
             state: KeyState::Down,
+            ..Default::default()
+        }),
+        1.
+    ));
+}
+fn back_tab(v: &mut View) {
+    assert!(v.event(
+        &Event::Keyboard(KeyboardEvent {
+            key: Key::Named(NamedKey::Tab),
+            state: KeyState::Down,
+            modifiers: keyboard_types::Modifiers::SHIFT,
             ..Default::default()
         }),
         1.
@@ -125,11 +137,16 @@ fn previews() {
             }
         }
         v.tick();
-        let scene = v.scene(1., renderer.sprite_atlas().as_ref(), &mut fonts);
-        let frame = renderer
-            .render_scene_to_image(&scene, size(DevicePixels(1200), DevicePixels(750)))
-            .unwrap();
-        frame.save(dir.join(format!("{name}.png"))).unwrap();
+        for (suffix, appearance) in [
+            ("", WindowAppearance::Dark),
+            ("-light", WindowAppearance::Light),
+        ] {
+            let scene = v.scene(1., renderer.sprite_atlas().as_ref(), &mut fonts, appearance);
+            let frame = renderer
+                .render_scene_to_image(&scene, size(DevicePixels(1200), DevicePixels(750)))
+                .unwrap();
+            frame.save(dir.join(format!("{name}{suffix}.png"))).unwrap();
+        }
     }
 }
 
@@ -187,6 +204,101 @@ fn click(view: &mut View, target: Target) {
         .mid();
     pointer(view, x, y);
     down(view);
+}
+
+#[test]
+fn toolbar_and_readouts_follow_the_visible_controls() {
+    use airwindows_editor::Canvas;
+    use rs_consolidated::{EditorSize, INPUT, OUTPUT};
+
+    for size in [
+        EditorSize::MIN,
+        EditorSize::default(),
+        EditorSize {
+            width: 1800,
+            height: 560,
+        },
+    ] {
+        let mut v = view("Galactic");
+        v.session.set_size(size);
+        v.resize(size);
+        for browse in [true, false] {
+            assert_eq!(v.geometry.browse, browse);
+            let controls: Vec<_> = v.geometry.widgets().collect();
+            for (target, rect) in controls {
+                let [x, y] = rect.mid();
+                pointer(&mut v, x, y);
+                assert_eq!(v.target(), target);
+                if matches!(target, Target::Knob(INPUT | OUTPUT)) {
+                    // The number accepts typing, the meter underneath still drags.
+                    pointer(&mut v, rect.x + rect.w - 12., rect.y + 14.);
+                    down(&mut v);
+                    assert_eq!(v.typing.as_deref(), Some(""));
+                    v.cancel();
+                    pointer(&mut v, rect.x + rect.w - 12., rect.y + 30.);
+                    down(&mut v);
+                    assert!(v.drag.is_some());
+                    v.cancel();
+                }
+            }
+            let r = v.geometry.knob(0, v.controls());
+            let [x, y] = Canvas::dial_value_center(r);
+            pointer(&mut v, x, y - 20.);
+            assert_eq!(v.target(), Target::Knob(0));
+            pointer(&mut v, x, y);
+            down(&mut v);
+            assert_eq!(v.typing.as_deref(), Some(""));
+            v.cancel();
+            if browse {
+                click(&mut v, Target::Browse);
+            }
+        }
+        click(&mut v, Target::Search);
+        assert!(v.geometry.browse);
+        assert_eq!(v.focus, Focus::Search);
+    }
+}
+
+#[test]
+fn each_standard_control_fits_above_the_notes_with_playback_visible() {
+    let g = Geometry::new(rs_consolidated::EditorSize::MIN, true, true);
+    for entry in airwindows_manual::entries().filter(|e| !e.console) {
+        let count = entry.metadata.params.len();
+        let article = g.article(count);
+        assert!(article.h > 0., "{}", entry.metadata.name);
+        for i in 0..count {
+            let dial = g.knob(i, count);
+            if let Some(menu) = entry.metadata.menu(i) {
+                let n = menu.labels.len();
+                for row in 0..n {
+                    let item = g.menu_item(Menu::Choices(i), row, n, count);
+                    assert!(item.y >= g.body.y && item.y + item.h <= g.bottom);
+                    assert!(item.x >= 0. && item.x + item.w <= g.root.w);
+                }
+            }
+            assert!(
+                dial.y >= g.body.y && dial.y + dial.h <= article.y,
+                "{} {i}",
+                entry.metadata.name
+            );
+        }
+    }
+}
+
+#[test]
+fn choice_list_opens_at_the_value_and_clicks_match_its_rows() {
+    let mut v = view("ADClip7");
+    let [x, y] = airwindows_editor::Canvas::dial_value_center(v.geometry.knob(3, v.controls()));
+    pointer(&mut v, x, y);
+    down(&mut v);
+    assert_eq!(v.menu, Some(Menu::Choices(3)));
+    pointer(&mut v, x, y + 24.);
+    assert_eq!(v.target(), Target::Choice(3, 0));
+    pointer(&mut v, x, y + 53.);
+    assert_eq!(v.target(), Target::Choice(3, 1));
+    down(&mut v);
+    assert_eq!(v.menu, None);
+    assert_eq!(v.entry.metadata.menu_index(3, v.values[3].into()), Some(1));
 }
 
 #[test]
@@ -306,6 +418,13 @@ fn every_desk_exposes_each_control_once_per_keyboard_pass() {
             view.changes.clear();
         }
         assert_eq!(seen, (0..n).collect(), "{}", entry.metadata.name);
+        key(&mut view, Key::Named(NamedKey::Tab));
+        assert_eq!(view.focus, Focus::Knob(rs_consolidated::INPUT));
+        back_tab(&mut view);
+        assert_eq!(view.focus, Focus::Console);
+        key(&mut view, Key::Named(NamedKey::Tab));
+        assert_eq!(view.focus, Focus::Knob(rs_consolidated::INPUT));
+        assert!(view.changes.is_empty());
         count += 1;
     }
     assert_eq!(count, 13);
@@ -409,7 +528,7 @@ fn painting_a_reflowed_console_ends_the_active_gesture_once() {
     let mut fonts = Type::new().unwrap();
     let atlas = NoTextures;
     let mut v = view("ConsoleX3");
-    v.scene(1., &atlas, &mut fonts);
+    v.scene(1., &atlas, &mut fonts, WindowAppearance::Dark);
     let body = v.geometry.body;
     let x = body.x + body.w - 32.;
     let y = body.y + body.h - 32.;
@@ -424,10 +543,66 @@ fn painting_a_reflowed_console_ends_the_active_gesture_once() {
         width: 1600,
         height: 560,
     });
-    v.scene(1., &atlas, &mut fonts);
+    v.scene(1., &atlas, &mut fonts, WindowAppearance::Dark);
     assert_eq!(v.changes, [Change::Gesture(Edit::End(i))]);
     v.changes.clear();
-    v.scene(1., &atlas, &mut fonts);
+    v.scene(1., &atlas, &mut fonts, WindowAppearance::Dark);
     assert!(v.changes.is_empty());
     assert_eq!(v.session.value(i), before);
+}
+
+#[test]
+fn keyboard_crosses_the_toolbar_and_returns_to_the_menu_button() {
+    use rs_consolidated::{BYPASS, INPUT, OUTPUT};
+    let mut v = View::new(
+        Session::new(find("Galactic").unwrap()),
+        Some(Playback::default()),
+        None,
+    );
+    let tab = Key::Named(NamedKey::Tab);
+    for slot in (0..v.controls()).chain([INPUT, OUTPUT]) {
+        key(&mut v, tab.clone());
+        assert_eq!(v.focus, Focus::Knob(slot));
+    }
+    key(&mut v, tab.clone());
+    assert_eq!(v.focus, Focus::Button(Target::Bypass));
+    assert!(v.changes.is_empty());
+    key(&mut v, Key::Character(" ".into()));
+    assert_eq!(v.session.value(BYPASS), 1.);
+    key(&mut v, tab.clone());
+    let options = Focus::Button(Target::Menu(Menu::Options));
+    assert_eq!(v.focus, options);
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.menu, Some(Menu::Options));
+    assert!(v.menu_cursor.is_some());
+    assert!(v.event(
+        &Event::Keyboard(KeyboardEvent {
+            key: Key::Named(NamedKey::Enter),
+            state: KeyState::Down,
+            repeat: true,
+            ..Default::default()
+        }),
+        1.
+    ));
+    assert_eq!(v.menu, Some(Menu::Options));
+    key(&mut v, Key::Named(NamedKey::Escape));
+    assert_eq!(v.focus, options);
+    key(&mut v, Key::Named(NamedKey::F10));
+    key(&mut v, tab.clone());
+    assert_eq!(v.menu, None);
+    assert_eq!(v.focus, Focus::Button(Target::Play));
+    v.changes.clear();
+    for command in [Command::Open, Command::Input, Command::Stop] {
+        key(&mut v, Key::Named(NamedKey::Enter));
+        assert_eq!(v.changes.pop(), Some(Change::Player(command)));
+        key(&mut v, tab.clone());
+    }
+    assert_eq!(v.focus, Focus::Button(Target::Browse));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert!(!v.geometry.browse);
+    key(&mut v, tab);
+    assert_eq!(v.focus, Focus::Button(Target::Search));
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.focus, Focus::Search);
+    assert!(v.geometry.browse);
 }

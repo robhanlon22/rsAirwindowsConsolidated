@@ -292,11 +292,23 @@ void more(ui::Menu *menu, Consolidated *fx)
     }
 }
 
-const auto orange = nvgRGB(255, 145, 62);
-const auto blue = nvgRGB(121, 208, 243);
-const auto ink = nvgRGB(241, 240, 235);
-const auto soft = nvgRGB(183, 191, 193);
-const auto rule = nvgRGB(54, 62, 65);
+struct PanelColors
+{
+    NVGcolor face, rail, ink, soft, accent, cv, rule, well, track, level;
+};
+
+const PanelColors &panelColors()
+{
+    static const PanelColors dark = {
+        nvgRGB(33, 29, 36),    nvgRGB(25, 22, 27),    nvgRGB(245, 245, 247), nvgRGB(194, 201, 213),
+        nvgRGB(242, 184, 218), nvgRGB(205, 187, 255), nvgRGB(65, 57, 67),    nvgRGB(16, 14, 19),
+        nvgRGB(132, 119, 134), nvgRGB(221, 135, 185)};
+    static const PanelColors light = {
+        nvgRGB(247, 244, 244), nvgRGB(235, 230, 233), nvgRGB(36, 26, 37),    nvgRGB(43, 52, 66),
+        nvgRGB(112, 35, 84),   nvgRGB(78, 54, 140),   nvgRGB(209, 200, 206), nvgRGB(255, 255, 255),
+        nvgRGB(141, 128, 139), nvgRGB(159, 67, 127)};
+    return settings::preferDarkPanels ? dark : light;
+}
 
 void fill(NVGcontext *vg, float x, float y, float w, float h, NVGcolor color)
 {
@@ -321,11 +333,13 @@ void label(NVGcontext *vg, float x, float y, const std::string &s, float size, N
 // actual font metrics, then draw only rows in the visible part of the sheet.
 struct Guide : widget::Widget
 {
+    // Cache the line breaks, then choose the actual colors on each draw.
+    using Tone = NVGcolor PanelColors::*;
     struct Row
     {
         std::string text;
         float y, size;
-        NVGcolor color;
+        Tone color;
     };
     unsigned id;
     std::vector<Row> rows;
@@ -334,7 +348,7 @@ struct Guide : widget::Widget
     void layout(NVGcontext *vg)
     {
         float y = 16;
-        auto add = [&](std::string value, float size, NVGcolor color) {
+        auto add = [&](std::string value, float size, Tone color) {
             if (value.empty())
                 return;
             if (value.compare(0, 2, "# ") == 0)
@@ -354,8 +368,8 @@ struct Guide : widget::Widget
             }
             y += 8;
         };
-        add(text(id, Name), 21, ink);
-        add(text(id, Summary), 15, soft);
+        add(text(id, Name), 21, &PanelColors::ink);
+        add(text(id, Summary), 15, &PanelColors::soft);
         for (auto section :
              {std::make_pair("LISTENING NOTES", Notes), std::make_pair("SIGNAL PATH", SignalPath),
               std::make_pair("AIRWINDOPEDIA", Article)})
@@ -364,8 +378,8 @@ struct Guide : widget::Widget
             if (body.empty())
                 continue;
             y += 10;
-            add(section.first, 12, orange);
-            add(body, 15, ink);
+            add(section.first, 12, &PanelColors::accent);
+            add(body, 15, &PanelColors::ink);
         }
         box.size.y = std::max(box.size.y, y + 8);
     }
@@ -379,7 +393,8 @@ struct Guide : widget::Widget
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_TOP);
         if (rows.empty())
             layout(vg);
-        fill(vg, 0, 0, box.size.x, box.size.y, nvgRGB(27, 31, 33));
+        const auto &colors = panelColors();
+        fill(vg, 0, 0, box.size.x, box.size.y, colors.face);
         for (const auto &line : rows)
         {
             if (line.y > args.clipBox.pos.y + args.clipBox.size.y)
@@ -387,7 +402,7 @@ struct Guide : widget::Widget
             if (line.y + line.size * 1.35f < args.clipBox.pos.y)
                 continue;
             nvgFontSize(vg, line.size);
-            nvgFillColor(vg, line.color);
+            nvgFillColor(vg, colors.*line.color);
             nvgText(vg, 16, line.y, line.text.c_str(), nullptr);
         }
         nvgRestore(vg);
@@ -413,6 +428,7 @@ struct Dial : app::Knob
     }
     void draw(const DrawArgs &args) override
     {
+        const auto &colors = panelColors();
         auto vg = args.vg;
         float r = box.size.x / 2;
         auto q = getParamQuantity();
@@ -422,7 +438,7 @@ struct Dial : app::Knob
         nvgTranslate(vg, r, r);
         nvgBeginPath(vg);
         nvgCircle(vg, 0, 0, r - 2);
-        nvgFillColor(vg, nvgRGB(8, 11, 12));
+        nvgFillColor(vg, colors.well);
         nvgFill(vg);
         auto arc = [&](float from, float to, NVGcolor color) {
             nvgBeginPath(vg);
@@ -431,12 +447,12 @@ struct Dial : app::Knob
             nvgStrokeWidth(vg, 2);
             nvgStroke(vg);
         };
-        arc(minAngle, maxAngle, nvgRGB(89, 96, 99));
+        arc(minAngle, maxAngle, colors.track);
         float start = depth ? 0 : minAngle;
         if (std::abs(angle - start) > .001f)
-            arc(std::min(start, angle), std::max(start, angle), depth ? blue : orange);
+            arc(std::min(start, angle), std::max(start, angle), depth ? colors.cv : colors.level);
         nvgRotate(vg, angle);
-        fill(vg, -1, 3 - r, 2, r * 0.52f, ink);
+        fill(vg, -1, 3 - r, 2, r * 0.52f, colors.ink);
         nvgRestore(vg);
     }
 };
@@ -481,55 +497,50 @@ struct Face : app::ModuleWidget
     }
     void draw(const DrawArgs &args) override
     {
+        const auto &colors = panelColors();
         auto vg = args.vg;
         unsigned id = fx ? fx->id.load() : awc_find("Galactic");
         nvgSave(vg);
         nvgFontFaceId(vg, APP->window->uiFont->handle);
-        fill(vg, 0, 0, Width, box.size.y, nvgRGB(27, 31, 33));
-        fill(vg, 0, 0, Width, 70, nvgRGB(21, 25, 27));
-        nvgSave(vg);
-        nvgTranslate(vg, 12, 20);
-        nvgSkewX(vg, -0.44f);
-        for (int i = 0; i < 3; ++i)
-            fill(vg, 5 * i, -10, 3, 10, orange);
-        nvgRestore(vg);
-        label(vg, 113, 15, "rsAirwindowsConsolidated", 13, ink, 163);
-        label(vg, 250, 15, text(id, Category), 12, soft, 91);
-        label(vg, 327, 15, "Guide", 13, blue, 46);
-        fill(vg, 12, 29, Width - 24, 1, rule);
+        fill(vg, 0, 0, Width, box.size.y, colors.face);
+        fill(vg, 0, 0, Width, 70, colors.rail);
+        label(vg, 66, 15, "Consolidated", 13, colors.soft, 108);
+        label(vg, 250, 15, text(id, Category), 12, colors.soft, 91);
+        label(vg, 327, 15, "Guide", 13, colors.cv, 46);
+        fill(vg, 12, 29, Width - 24, 1, colors.rule);
         label(vg, Width / 2, 49, fx && !fx->ready ? "Set Rack to 44.1–192 kHz" : text(id, Name), 23,
-              ink, 246);
+              colors.ink, 246);
         if (!fx || !fx->locked)
         {
-            label(vg, 25, 49, "‹", 26, orange, 20);
-            label(vg, Width - 25, 49, "›", 26, orange, 20);
+            label(vg, 25, 49, "‹", 26, colors.accent, 20);
+            label(vg, Width - 25, 49, "›", 26, colors.accent, 20);
         }
         else
-            label(vg, Width - 29, 49, "Lock", 11, orange, 38);
-        fill(vg, Width / 2, 78, 1, 224, rule);
+            label(vg, Width - 29, 49, "Lock", 11, colors.accent, 38);
+        fill(vg, Width / 2, 78, 1, 224, colors.rule);
         for (unsigned i = 0; i < Panel; ++i)
         {
             int x = Width / 2 * (i / 5), y = 98 + 47 * (i % 5);
             if (i % 5 != 4)
-                fill(vg, x + 10, y + 23, Width / 2 - 20, 1, rule);
+                fill(vg, x + 10, y + 23, Width / 2 - 20, 1, colors.rule);
             if (i >= awc_params(id))
             {
-                label(vg, x + 77, y, "—", 15, rule, 64);
+                label(vg, x + 77, y, "—", 15, colors.track, 64);
                 continue;
             }
             float v = fx ? fx->params[knob(i)].getValue() : awc_default(id, i);
-            label(vg, x + 77, y - 8, text(id, Label, i), 13, ink, 70);
-            label(vg, x + 77, y + 8, text(id, Display, i, v), 11, blue, 70);
+            label(vg, x + 77, y - 8, text(id, Label, i), 13, colors.ink, 70);
+            label(vg, x + 77, y + 8, text(id, Display, i, v), 11, colors.cv, 70);
         }
-        fill(vg, 12, 309, Width - 24, 1, rule);
-        label(vg, 52, 324, "IN    L / R", 11, soft, 72);
-        label(vg, Width - 52, 324, "OUT    L / R", 11, soft, 80);
-        label(vg, 126, 324, "INPUT", 10, soft, 55);
-        label(vg, 234, 324, "OUTPUT", 10, soft, 55);
+        fill(vg, 12, 309, Width - 24, 1, colors.rule);
+        label(vg, 52, 324, "IN    L / R", 11, colors.soft, 72);
+        label(vg, Width - 52, 324, "OUT    L / R", 11, colors.soft, 80);
+        label(vg, 126, 324, "INPUT", 10, colors.soft, 55);
+        label(vg, 234, 324, "OUTPUT", 10, colors.soft, 55);
         label(vg, 180, 352,
               awc_params(id) > Panel ? "+" + std::to_string(awc_params(id) - Panel) + " more"
                                      : "5 V",
-              12, orange, 62);
+              12, colors.accent, 62);
         nvgRestore(vg);
         app::ModuleWidget::draw(args);
     }
