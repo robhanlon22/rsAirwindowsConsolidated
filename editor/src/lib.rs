@@ -149,7 +149,8 @@ impl View {
             config,
         };
         view.sync();
-        if !view.list.iter().any(|e| e.index() == entry.index()) {
+        view.filter(true);
+        if view.selected_row().is_none() {
             view.browser.collection = Collection::All;
             view.filter(true);
         }
@@ -172,16 +173,34 @@ impl View {
         self.scroll = 0.;
         self.read = false;
         self.menu = None;
-        self.filter(true);
+    }
+
+    fn selected_row(&self) -> Option<usize> {
+        self.list
+            .iter()
+            .position(|e| e.index() == self.entry.index())
+    }
+
+    // Selecting a result doesn't change the list. Keep the row under the
+    // pointer and scroll only as far as needed for an offscreen selection.
+    fn reveal_selection(&mut self) {
+        if let Some(row) = self.selected_row() {
+            self.reveal(row);
+        }
+    }
+
+    fn reveal(&mut self, row: usize) {
+        self.highlight = row;
+        self.row = self
+            .row
+            .min(row)
+            .max((row + 1).saturating_sub(self.geometry.rows()));
     }
 
     fn filter(&mut self, reveal: bool) {
         self.list = self.browser.results();
         self.highlight = if reveal {
-            self.list
-                .iter()
-                .position(|e| e.index() == self.entry.index())
-                .unwrap_or(0)
+            self.selected_row().unwrap_or(0)
         } else {
             0
         };
@@ -204,6 +223,7 @@ impl View {
             self.generation = generation;
         } else {
             self.sync();
+            self.reveal_selection();
         }
         true
     }
