@@ -94,6 +94,9 @@ impl WindowHandler for Handler {
                 let scene = view.scene(*scale, self.surface.sprite_atlas().as_ref(), fonts);
                 self.surface.draw(&scene);
             }
+            let changes = std::mem::take(&mut content.view.changes);
+            drop(content);
+            self.deliver(changes);
         }
         Ok(())
     }

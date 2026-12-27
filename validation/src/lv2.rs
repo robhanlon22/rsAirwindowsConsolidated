@@ -340,13 +340,13 @@ fn view(library: &Library, instance: LV2_Handle) -> Result<()> {
                 }
                 // A host can request a new size before the first idle callback.
                 ensure!(resize(view, 0, 0) != 0 && resize(view, 799, 500) != 0);
-                ensure!(resize(view, 880, 550) == 0 && idle(view) == 0);
-                parent.resize_and_verify(880, 550)?;
-                ensure!(resize(view, 960, 600) == 0 && idle(view) == 0);
-                parent.resize_and_verify(960, 600)?;
+                for (width, height) in [(880, 550), (1200, 500), (800, 760), (960, 600)] {
+                    ensure!(resize(view, width, height) == 0 && idle(view) == 0);
+                    parent.resize_and_verify(width.try_into()?, height.try_into()?)?;
+                }
                 if crate::gesture::enabled() {
                     // ConsoleX3's output fader is control 21, after four audio ports.
-                    parent.drag((872, 507), (872, 470), usize::from(reopen), || {
+                    parent.drag((934, 547), (934, 510), usize::from(reopen), || {
                         if idle(view) != 0 {
                             return (0, true);
                         }

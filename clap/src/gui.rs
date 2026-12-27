@@ -20,6 +20,7 @@ const INVALID: PluginError = PluginError::Message("Invalid CLAP editor configura
 #[derive(Default)]
 pub(super) struct Gui {
     child: Child<Size, Editor>,
+    scale: Cell<Option<f64>>,
     lifetime: Rc<()>,
     pub(super) changed: Rc<Cell<bool>>,
 }
@@ -74,6 +75,7 @@ impl PluginGuiImpl for Main<'_> {
     }
 
     fn destroy(&self) {
+        self.gui.scale.set(None);
         #[cfg(target_os = "linux")]
         self.gui.child.destroy_with_timer(&self.host);
         #[cfg(not(target_os = "linux"))]
@@ -84,13 +86,16 @@ impl PluginGuiImpl for Main<'_> {
         if !scale.is_finite() || !(0.75..=4.).contains(&scale) || cfg!(target_os = "macos") {
             return Err(INVALID);
         }
-        let size = Size::default();
+        let current = self.gui.child.size().ok_or(INVALID)?;
+        let ratio = scale / self.gui.scale.get().unwrap_or(1.);
         let Size { width, height } = Size {
-            width: (f64::from(size.width) * scale).round() as u32,
-            height: (f64::from(size.height) * scale).round() as u32,
+            width: (f64::from(current.width) * ratio).round() as u32,
+            height: (f64::from(current.height) * ratio).round() as u32,
         }
         .constrained();
-        self.set_size(GuiSize { width, height })
+        self.set_size(GuiSize { width, height })?;
+        self.gui.scale.set(Some(scale));
+        Ok(())
     }
 
     fn get_size(&self) -> Option<GuiSize> {

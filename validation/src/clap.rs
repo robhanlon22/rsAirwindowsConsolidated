@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use clack_extensions::{
     audio_ports::{AudioPortFlags, AudioPortInfoBuffer, AudioPortType, PluginAudioPorts},
     audio_ports_config::{AudioPortsConfigBuffer, PluginAudioPortsConfig},
-    gui::{GuiSize, PluginGui},
+    gui::{AspectRatioStrategy, GuiSize, PluginGui},
     latency::PluginLatency,
     params::{ParamInfoBuffer, ParamInfoFlags, PluginParams},
     state::PluginState,
@@ -137,6 +137,24 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         };
         ensure!(editor.can_resize(&handle) && editor.adjust_size(&handle, small) == Some(small));
         editor.set_size(&handle, small)?;
+        let hints = editor.get_resize_hints(&handle).context("resize hints")?;
+        ensure!(hints.can_resize_horizontally && hints.can_resize_vertically);
+        ensure!(matches!(hints.strategy, AspectRatioStrategy::Disregard));
+        #[cfg(not(target_os = "macos"))]
+        {
+            editor.set_size(
+                &handle,
+                GuiSize {
+                    width: 1000,
+                    height: 600,
+                },
+            )?;
+            for (scale, width, height) in [(1.25, 1250, 750), (1.25, 1250, 750), (1., 1000, 600)] {
+                editor.set_scale(&handle, scale)?;
+                ensure!(editor.get_size(&handle) == Some(GuiSize { width, height }));
+            }
+            editor.set_size(&handle, small)?;
+        }
         let mut bytes = Vec::new();
         state.save(&handle, &mut bytes)?;
         ensure!(bytes.len() == rs_consolidated::STATE_SIZE);

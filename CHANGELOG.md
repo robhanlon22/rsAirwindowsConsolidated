@@ -7,6 +7,14 @@ version number from that checkout.
 
 ## Unreleased
 
+- The 13 Console desks reflow as the browser window changes shape. Their
+  shared readouts and keyboard entry use dB, Hz and milliseconds where
+  calibrated; the X3 tape lamp now reads the signal entering the tape
+  stage. A resize finishes an active gesture without changing its value.
+  CLAP monitor scaling preserves the chosen window shape. The suite pin
+  advances to [`818fbac`](https://github.com/robhanlon22/rsAirwindows/tree/818fbac928eff22cbb0f095c6d0578d62406f2ca).
+  The original processor controls, host IDs and catalog are unchanged.
+
 - Synchronize the shared rsAirwindows crates through
   [`ae64d1b4`](https://github.com/robhanlon22/rsAirwindows/tree/ae64d1b445b6cfdbfb3b369db180bd3d69662daa).
   Consolidated continues to use its own presets and product guides;

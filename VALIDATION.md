@@ -11,7 +11,7 @@ Choose the reference according to the question you want to answer.
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/818fbac928eff22cbb0f095c6d0578d62406f2ca/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 
@@ -107,6 +107,14 @@ architectures on private Xvfb displays. They inspect pixels, resize,
 and reopen each editor. The [pointer check](validation/src/gesture.rs)
 holds the first press across keyboard focus transfer. It drags Galactic’s
 **Replace** dial in CLAP and VST3 and a ConsoleX3 fader in LV2.
+
+The editor tests drag each of the 13 reflowed desks with and without the
+browser, at fractional display scales. A scene built without GPU textures
+checks that reflow during painting ends a drag exactly once and preserves
+the current value. The X3 engine test uses both precisions and both
+variants to verify the pre-fader tape lamp follows the input and drive
+and clears when tape drive returns to zero. The CLAP host checks the
+same scale factor twice and then returns to unity on Windows and Linux.
 
 Releasing the mouse must end the gesture. On reopen, losing focus must
 end it before release. Destroying the CLAP editor mid-drag must end the

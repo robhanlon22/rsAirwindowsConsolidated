@@ -190,6 +190,8 @@ impl View {
         self.strip(&mut c, hover);
         if let Some(desk) = self.desk.as_ref().filter(|_| self.console()) {
             desk.paint(&mut c, self.geometry.body);
+            // Reflow can finish a drag during paint, before another event.
+            self.drain_desk_edits();
         } else {
             self.standard(&mut c, hover);
         }

@@ -102,6 +102,9 @@ fn previews() {
         v.session
             .activate(48_000., rs_consolidated::Layout::Stereo)
             .unwrap();
+        if name.starts_with("ConsoleX3") {
+            v.session.set(15, 1. / 3.);
+        }
         v.tick();
         if name == "ConsoleXChannel" {
             v.geometry.browse = false;
@@ -309,20 +312,21 @@ fn every_desk_exposes_each_control_once_per_keyboard_pass() {
 }
 
 #[test]
-fn fader_drags_end_outside_each_fitted_desk_or_on_focus_loss() {
+fn fader_drags_end_outside_each_reflowed_desk_or_on_focus_loss() {
     use rs_consolidated::EditorSize;
     for entry in airwindows_manual::entries().filter(|e| e.console) {
-        for (browse, width, height, scale) in [(true, 800, 700, 1.25), (false, 1600, 560, 1.5)] {
+        for (browse, width, height, scale) in [
+            (true, 800, 700, 1.25),
+            (false, 1600, 560, 1.5),
+            (true, 960, 600, 0.8),
+        ] {
             let mut view = view(entry.metadata.name);
             view.geometry.browse = browse;
             view.resize(EditorSize { width, height });
             let body = view.geometry.body;
-            let size = view.desk.as_ref().unwrap().size();
-            let (w, h) = (size.width as f32, size.height as f32);
-            let zoom = (body.w / w).min(body.h / h);
-            let [cx, cy] = body.mid();
-            let x = cx + (w * 0.5 - 75.) * zoom;
-            let y = cy + (h * 0.5 - 100.) * zoom;
+            // The output block occupies the bottom-right of each reflow.
+            let x = body.x + body.w - 32.;
+            let y = body.y + body.h - 32.;
             let movement = |x: f32, y: f32| {
                 Event::Mouse(MouseEvent::CursorMoved {
                     position: PhysicalPosition::new((x * scale) as f64, (y * scale) as f64),
@@ -373,4 +377,57 @@ fn fader_drags_end_outside_each_fitted_desk_or_on_focus_loss() {
             assert!(view.changes.is_empty());
         }
     }
+}
+
+#[test]
+fn painting_a_reflowed_console_ends_the_active_gesture_once() {
+    use airwindows_editor::Type;
+    use airwindows_gpui::gpui::{
+        AtlasKey, AtlasTextureId, AtlasTile, DevicePixels, PlatformAtlas, Size,
+    };
+    use std::borrow::Cow;
+
+    // Build the actual scene without allocating GPU textures or opening a window.
+    struct NoTextures;
+    impl PlatformAtlas for NoTextures {
+        fn get_or_insert_with<'a>(
+            &self,
+            _: AtlasKey,
+            _: &mut dyn FnMut() -> anyhow::Result<Option<(Size<DevicePixels>, Cow<'a, [u8]>)>>,
+        ) -> anyhow::Result<Option<AtlasTile>> {
+            Ok(None)
+        }
+        fn remove(&self, _: &AtlasKey) {}
+        fn remove_where(&self, _: &mut dyn FnMut(&AtlasKey) -> bool) {}
+        fn texture_bytes(&self, _: AtlasTextureId) -> usize {
+            0
+        }
+        fn take_glyphs_invalidated(&self) -> bool {
+            false
+        }
+    }
+    let mut fonts = Type::new().unwrap();
+    let atlas = NoTextures;
+    let mut v = view("ConsoleX3");
+    v.scene(1., &atlas, &mut fonts);
+    let body = v.geometry.body;
+    let x = body.x + body.w - 32.;
+    let y = body.y + body.h - 32.;
+    pointer(&mut v, x, y);
+    down(&mut v);
+    pointer(&mut v, x, y - 12.);
+    let i = v.controls() - 1;
+    assert_eq!(v.changes.first(), Some(&Change::Gesture(Edit::Begin(i))));
+    let before = v.session.value(i);
+    v.changes.clear();
+    v.resize(rs_consolidated::EditorSize {
+        width: 1600,
+        height: 560,
+    });
+    v.scene(1., &atlas, &mut fonts);
+    assert_eq!(v.changes, [Change::Gesture(Edit::End(i))]);
+    v.changes.clear();
+    v.scene(1., &atlas, &mut fonts);
+    assert!(v.changes.is_empty());
+    assert_eq!(v.session.value(i), before);
 }
