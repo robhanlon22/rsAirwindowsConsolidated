@@ -20,6 +20,9 @@ env:
   RUSTDOCFLAGS: -D warnings
 
 jobs:
+  changes:
+    uses: robhanlon22/rsAirwindows/.github/workflows/changes.yml@v682
+
   codeql:
     if: github.event_name == 'push'
     permissions:
@@ -69,14 +72,25 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: robhanlon22/rsAirwindowsDocs/.github/actions/check-guides@v7
+        with:
+          product: consolidated
+      - name: Stamp the API for this build
+        run: cargo xtask release --stamp
       - *linux-deps
       - uses: Swatinem/rust-cache@v2.9.3
         with:
           cache-workspace-crates: "true"
-      - run: cargo doc --locked --workspace --all-features --no-deps
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 26
+      - name: Check Rustdoc and the public build number
+        run: |
+          cargo doc --locked --workspace --all-features --no-deps
+          version="$(git rev-list --first-parent --count HEAD).0.0"
+          grep -Fq "class=\"version\">$version<" target/doc/rs_consolidated/index.html
       - name: Stage and check the Rust API and suite manual link
         run: node site/scripts/finish.mjs
       - name: Upload the Rust API
@@ -86,7 +100,8 @@ jobs:
           path: target/pages
 
   tests:
-    if: github.event_name != 'workflow_dispatch'
+    needs: changes
+    if: needs.changes.outputs.prose == 'false' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -102,9 +117,15 @@ jobs:
         run: cargo xtask test
 
   build:
-    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.prose == 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    steps: &native-steps
+    steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -116,7 +137,7 @@ jobs:
         with:
           cache-workspace-crates: "true"
       - name: Check platform-specific code
-        if: runner.os != 'Linux' && github.event_name != 'workflow_dispatch'
+        if: runner.os == 'Windows' && github.event_name != 'workflow_dispatch'
         run: |
           cargo xtask check
           cargo test --locked --workspace --all-features
@@ -124,15 +145,9 @@ jobs:
       - run: cargo xtask package
       - name: Check CLAP and VST3 on a 1 MiB stack
         run: cargo test --locked -p rs-consolidated-validation desktop_checks_fit_a_one_mib_thread -- --ignored
-      - name: Check packaged macOS plug-ins
-        if: runner.os == 'macOS'
-        run: cargo xtask verify
       - name: Check packaged CLAP and VST3 with Win32 parents
         if: runner.os == 'Windows'
         run: cargo xtask verify --gui
-      - name: Check AUv3 layouts, factory presets, recall and scheduled automation
-        if: runner.os == 'macOS'
-        run: cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
       - name: Check packaged native plug-ins, X11 pixels and redraws
         if: runner.os == 'Linux'
         env:
@@ -153,22 +168,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  build-optional:
-    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025, macos-15]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    steps: *native-steps
-
   # The native build tool stages only plug-ins here. The test host itself
   # runs as x86 and loads the files from the separate i686 distribution.
   build-i686:
-    runs-on: ubuntu-24.04
+    needs: changes
+    if: needs.changes.outputs.prose == 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    steps: &i686-steps
+    steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -225,45 +236,24 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  build-i686-windows:
-    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
-    runs-on: windows-2025
-    timeout-minutes: 60
-    steps: *i686-steps
-
   rack-linux:
+    needs: changes
+    if: needs.changes.outputs.prose == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env:
-      SDK: lin-x64
-      CHECKSUM: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
-    steps: &rack-steps
+    steps:
       - uses: actions/checkout@v7.0.1
         with:
-          # Compare the packaged module with the callbacks from the original tree.
-          fetch-depth: 0
           persist-credentials: false
-      - name: Stamp the Rack module in this disposable checkout
-        run: cargo xtask release --stamp
+          fetch-depth: 0
+      - uses: robhanlon22/rsAirwindows/.github/actions/setup-rack@v682
       - uses: Swatinem/rust-cache@v2.9.3
         with:
+          key: rack
           cache-workspace-crates: "true"
-      - name: Install Linux Rack host libraries
-        if: runner.os == 'Linux'
+      - name: Load the module and compare with the original callbacks
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends jq zstd libgl-dev libasound2-dev \
-            libjack-jackd2-0 libpulse0 libx11-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev
-      - name: Fetch and verify Rack SDK 2.6.6
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl --fail --location --proto '=https' --retry 2 \
-            "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$SDK.zip" -o rack.zip
-          echo "$CHECKSUM  rack.zip" | shasum -a 256 --check
-          unzip -q rack.zip
-      - name: Package and load the Rack module
-        run: |
-          export RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+          cargo xtask release --stamp
           cargo xtask package rack
           python3 -B validation/rack_reference.py
       - uses: actions/upload-artifact@v7.0.2
@@ -274,27 +264,28 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  rack-mac:
-    continue-on-error: ${{ github.event_name != 'workflow_dispatch' }}
-    runs-on: macos-15
-    timeout-minutes: 45
-    env:
-      SDK: mac-arm64
-      CHECKSUM: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
-    steps: *rack-steps
+  macos:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/macos.yml
 
-  verify-linux:
+  verify:
     if: always()
-    needs: [checks, docs, tests, build, build-i686, rack-linux]
-    runs-on: ubuntu-latest
+    needs: [changes, checks, docs, tests, build, build-i686, rack-linux]
+    runs-on: ubuntu-24.04
     steps:
-      - name: Require every Linux job scheduled for this event
+      - name: Require every check selected for this event
         env:
-          BUILDS: ${{ needs.build.result }} ${{ needs.build-i686.result }} ${{ needs.rack-linux.result }}
+          CHANGES: ${{ needs.changes.result }}
+          PROSE: ${{ needs.changes.outputs.prose }}
+          CHECKS: ${{ needs.checks.result }} ${{ needs.docs.result }}
+          NATIVE: ${{ needs.build.result }} ${{ needs.build-i686.result }} ${{ needs.rack-linux.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
+          [[ "$CHANGES" == success ]] || exit 1
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            RESULTS="$BUILDS"
+            RESULTS="$NATIVE"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request && "$PROSE" == true ]]; then
+            RESULTS="$CHECKS"
           fi
           [[ -n "$RESULTS" ]] || exit 1
           for result in $RESULTS; do
@@ -302,7 +293,7 @@ jobs:
           done
 
   release:
-    needs: [verify-linux, codeql]
+    needs: [verify, codeql]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     concurrency:
@@ -322,16 +313,36 @@ jobs:
         run: cargo xtask release --publish
 
   deploy:
-    needs: [verify-linux, codeql]
+    needs: release
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: api-pages
+      queue: max
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publish the Rust API on GitHub Pages
+      - name: Check that this is still the latest source release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .target_commitish)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$latest" =~ ^[0-9a-f]{40}$ ]] &&
+               [[ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$latest" --jq .status)" == ahead ]]; then
+            echo "Skipping superseded API build for $GITHUB_SHA"
+          else
+            echo "::error::Cannot confirm the latest release for $GITHUB_SHA"
+            exit 1
+          fi
+      - name: Publish the API documentation on GitHub Pages
+        if: steps.latest.outputs.publish == 'true'
         id: deployment
         uses: actions/deploy-pages@v5.0.1

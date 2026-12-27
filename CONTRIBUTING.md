@@ -232,13 +232,29 @@ architecture, effect, settings, sample rate, buffer size, and steps to
 reproduce it. A short input and expected output help isolate audio
 differences.
 
-The [Rust workflow](.github/workflows/rust.yml) combines Linux lint,
-documentation, tests, Rack, and native and i686 host checks in
-`verify-linux`. Both Windows builds, the macOS desktop build, and
-Mac Rack run alongside Linux. A manual distribution build requires
-every platform. On pushes to `main`, the Rust API and immutable source
-release require both `verify-linux` and [CodeQL](.github/workflows/codeql.yml).
-CodeQL also runs on pull requests and weekly.
+Merging and publishing require [CodeQL](.github/workflows/codeql.yml)
+and `verify`. The [Rust workflow](.github/workflows/rust.yml) checks
+workflow pins, lint, release rehearsal, guides, Rustdoc and the workspace
+tests. It loads the plug-ins on Linux and Windows at both widths and
+checks Rack on 64-bit Linux. Pull requests limited to
+[project and guide Markdown](https://github.com/robhanlon22/rsAirwindows/blob/main/.github/workflows/changes.yml)
+keep the checks and documentation jobs and skip native builds and workspace
+tests. CodeQL also runs weekly.
+
+The [macOS workflow](.github/workflows/macos.yml) reports desktop and
+Rack results independently. A missing Mac runner leaves coverage
+unconfirmed without blocking a source release. A manual Rust run requires
+all three platforms and retains the tested distribution archives.
+
+Every push to `main` runs the complete verification matrix. After the
+required checks pass, `cargo xtask release --publish` publishes the
+immutable source archive. Pages deploys the Rust API with the same build
+number and skips builds superseded by a newer release.
+
+The [guide check](https://github.com/robhanlon22/rsAirwindowsDocs#check-one-product)
+uses the shared manual parser. The change filter and Rack SDK setup come
+from rsAirwindows. Update the workflow references and their locks together
+when those checks change. The Rust dependencies use separate pins.
 
 For workflow changes, install the [lock extension](https://github.com/github/gh-actions-lock)
 with `gh extension install github/gh-actions-lock`. Run `gh actions-lock`
