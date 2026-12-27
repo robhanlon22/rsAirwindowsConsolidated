@@ -267,12 +267,38 @@ fn keyboard_jog_and_host_changes_scroll_only_past_the_visible_edges() {
 }
 
 #[test]
+fn compact_layout_keeps_the_highlight_visible_without_recentering() {
+    use rs_consolidated::EditorSize;
+
+    let mut v = view("Galactic");
+    let full = v.geometry.rows();
+    assert_eq!(v.geometry.root.w, 1200.);
+    v.row = 3;
+    v.highlight = v.row + full - 1;
+    v.resize(EditorSize::MIN);
+    assert!(v.geometry.root.w < 1200.);
+    assert!(v.geometry.rows() < full);
+    assert_eq!(v.row + v.geometry.rows() - 1, v.highlight);
+    let top = v.row;
+    v.resize(EditorSize::default());
+    assert_eq!(v.row, top);
+    // Scrolling past the selection is deliberate. Keep those results in view.
+    v.highlight = 0;
+    v.resize(EditorSize::MIN);
+    assert_eq!(v.row, top);
+}
+
+#[test]
 fn toolbar_and_readouts_follow_the_visible_controls() {
     use airwindows_editor::Canvas;
     use rs_consolidated::{EditorSize, INPUT, OUTPUT};
 
     for size in [
         EditorSize::MIN,
+        EditorSize {
+            width: 1120,
+            height: 700,
+        },
         EditorSize::default(),
         EditorSize {
             width: 1800,

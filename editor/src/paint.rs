@@ -1,7 +1,7 @@
 //! Browser, effect controls and the console desks share a single toolbar.
 use super::{
     Focus, Menu, Target, View,
-    geometry::{BAR, FIRST, FOOT, LEFT, ROW},
+    geometry::{BAR, FIRST, FOOT, ROW},
 };
 use airwindows_editor::{Canvas, Palette, Rect, Type};
 use airwindows_gpui::gpui::{PlatformAtlas, Scene, WindowAppearance};
@@ -405,8 +405,8 @@ impl View {
     fn sidebar(&self, c: &mut Canvas<'_>, hover: Target) {
         let colors = c.colors;
         let g = &self.geometry;
-        c.rect(Rect::new(0., 0., LEFT, g.bottom), colors.rail);
-        c.line([LEFT, 0.], [LEFT, g.bottom], 1., colors.line);
+        c.rect(Rect::new(0., 0., g.rail, g.bottom), colors.rail);
+        c.line([g.rail, 0.], [g.rail, g.bottom], 1., colors.line);
         let [
             (_, search),
             (_, clear),
@@ -431,7 +431,7 @@ impl View {
         );
         caret(c, collection.x + collection.w - 11., cy, colors.secondary);
         let active = self.focus == Focus::Search;
-        let field = Rect::new(search.x, search.y, LEFT - 30., search.h);
+        let field = Rect::new(search.x, search.y, g.rail - 30., search.h);
         c.rect(field, colors.well);
         c.line(
             [field.x, field.y + field.h],
@@ -455,10 +455,12 @@ impl View {
             query.push('▏');
         }
         if query.is_empty() {
+            // The hint can use the clear button's space.
             query.push_str("Search effects or controls");
-        }
-        while query.len() > 1 && c.width(&query, 14., false) > search.w - 36. {
-            query.remove(0);
+        } else {
+            while query.len() > 1 && c.width(&query, 14., false) > search.w - 36. {
+                query.remove(0);
+            }
         }
         left(
             c,
@@ -579,8 +581,12 @@ impl View {
             } else {
                 colors.ink
             };
+            // Keep names like PurestConsole2Channel and PurestConsole3Channel
+            // distinguishable when the sidebar narrows.
             let category_w = c.width(e.category, 13., false);
-            let title = fit(c, e.metadata.name, r.w - category_w - 36., 15., selected);
+            let show_category = c.width(e.metadata.name, 15., selected) + category_w + 36. <= r.w;
+            let room = r.w - 36. - if show_category { category_w } else { 0. };
+            let title = fit(c, e.metadata.name, room, 15., selected);
             left(c, &title, r.x + 10., y, 15., selected, title_ink);
             if self.browser.favorites.contains(e.metadata.name) {
                 let x = r.x + 21. + c.width(&title, 15., selected);
@@ -594,6 +600,9 @@ impl View {
                         colors.accent
                     },
                 );
+            }
+            if !show_category {
+                continue;
             }
             right(
                 c,
@@ -613,7 +622,7 @@ impl View {
             let full = g.rows() as f32 * ROW;
             let h = (full * g.rows() as f32 / self.list.len() as f32).max(22.);
             let y = FIRST + (full - h) * self.row as f32 / self.last_row() as f32;
-            c.rect(Rect::new(LEFT - 7., y, 3., h), colors.track);
+            c.rect(Rect::new(g.rail - 7., y, 3., h), colors.track);
         }
     }
 
@@ -639,8 +648,23 @@ impl View {
         let x = body.x + 25.;
         let y = body.y;
         let meta = self.entry.metadata;
-        let subtitle = fit(c, self.entry.summary, body.w - 50., 16., false);
-        left(c, &subtitle, x, y + 24., 16., false, colors.secondary);
+        let summary = self.entry.summary;
+        let width = body.w - 50.;
+        if c.width(summary, 16., false) <= width {
+            left(c, summary, x, y + 24., 16., false, colors.secondary);
+        } else {
+            // Wrap inside the existing gap above the first row of controls.
+            let split = summary
+                .match_indices(' ')
+                .map(|(i, _)| i)
+                .min_by_key(|&i| i.abs_diff(summary.len() / 2))
+                .unwrap_or(summary.len());
+            let (first, last) = summary.split_at(split);
+            for (line, dy) in [(first, 14.), (last.trim_start(), 32.)] {
+                let text = fit(c, line, width, 15., false);
+                left(c, &text, x, y + dy, 15., false, colors.secondary);
+            }
+        }
         if !self.read {
             let n = self.controls();
             for (i, p) in meta.params.iter().enumerate() {
@@ -841,21 +865,21 @@ impl View {
                 _ => None,
             });
         if self.invalid && self.typing.is_some() {
-            left(c, "Invalid value", LEFT + 22., y, 14., true, colors.error);
+            left(c, "Invalid value", g.rail + 22., y, 14., true, colors.error);
         } else if let Some(i) = active {
             let text = format!(
                 "{}    {}",
                 self.entry.label(i).unwrap_or(""),
                 self.entry.display(i, self.values[i])
             );
-            left(c, &text, LEFT + 22., y, 14., true, colors.accent);
+            left(c, &text, g.rail + 22., y, 14., true, colors.accent);
         } else if let Some(text) = self.warning {
-            left(c, text, LEFT + 22., y, 14., false, colors.error);
+            left(c, text, g.rail + 22., y, 14., false, colors.error);
         } else if self.controls() == 0 {
             left(
                 c,
                 "No effect controls",
-                LEFT + 22.,
+                g.rail + 22.,
                 y,
                 13.,
                 false,

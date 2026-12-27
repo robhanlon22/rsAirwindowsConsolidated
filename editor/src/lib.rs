@@ -246,8 +246,12 @@ impl View {
         dirty
     }
     fn resize(&mut self, size: rs_consolidated::EditorSize) {
+        let visible = (self.row..self.row + self.geometry.rows()).contains(&self.highlight);
         self.geometry = Geometry::new(size, self.geometry.browse, self.player.is_some());
         self.row = self.row.min(self.last_row());
+        if visible {
+            self.reveal(self.highlight);
+        }
     }
     fn filtered(&self) -> bool {
         self.browser.collection != Collection::All

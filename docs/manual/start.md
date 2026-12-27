@@ -57,6 +57,7 @@ between controls, arrow keys to adjust a value, and Home to return to its
 default. Shift+Tab moves back. Press Enter or Space to use a focused
 button. Escape closes a menu and returns focus to its control.
 
+At smaller sizes the browser shows fewer rows so the names stay legible.
 Console desks rearrange their controls as you resize the editor. Hide
 the browser to give the desk more room. On a Console desk, type values
 in the displayed units, for example `-6` for a 6 dB fader cut or `7.25k`
@@ -142,6 +143,9 @@ Reopen your host and rescan. Look for **rsAirwindowsConsolidated** under
 **rsAirwindows**. You can use the original Consolidated and individual
 rsAirwindows plug-ins alongside this one. Each has its own identity
 and session format.
+
+The AUv2 editor fits the available screen on first use. Resize it in
+your host to keep that size when you reopen the window.
 
 The host records automation by slot. If you switch from PurestGain to
 Galactic, a lane for **Gain** now controls **Replace**. Switching resets

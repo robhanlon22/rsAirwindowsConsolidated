@@ -1,7 +1,7 @@
 //! Pointer, keyboard and gesture handling. Host callbacks run after this borrow ends.
 use super::{
     Change, Command, Drag, Focus, Menu, Target, View,
-    geometry::{LEFT, ROW},
+    geometry::ROW,
     preferences::{self, Setting},
 };
 use airwindows_editor::Canvas;
@@ -693,7 +693,7 @@ impl View {
                 if by == 0. || !by.is_finite() {
                     return false;
                 }
-                if self.geometry.browse && self.cursor[0] < LEFT {
+                if self.geometry.browse && self.cursor[0] < self.geometry.rail {
                     let rows = by.abs().ceil().min(600.) as usize;
                     self.row = if by > 0. {
                         self.row.saturating_sub(rows)

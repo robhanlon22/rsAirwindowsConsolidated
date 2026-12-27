@@ -1,8 +1,10 @@
 # Build Consolidated for macOS Sierra
 
-This one-off port targets **VST3 and AUv2 in a 64-bit Intel DAW on macOS
-10.12**. Build 431 passed audio, state and editor checks under Rosetta on
-a newer Mac. A run on Sierra itself is still unconfirmed.
+This one-off port targets **64-bit Intel hosts on macOS 10.12**.
+For Ableton Live 9, build only the AUv2 component. The first build 431
+port passed under Rosetta on a newer Mac, but in Live 9 the editor opened
+with silent input and output meters for both Galactic and Madoggy.
+Audio on that setup remains unconfirmed.
 
 Work in a fresh directory on a recent Mac with Xcode. Keep the normal
 release build, plug-in IDs, parameter order, state format and DSP intact.
@@ -17,11 +19,11 @@ It carries the build number used by Cargo and the Audio Unit. GitHub's
 automatic source archive reports build 0. Use Rust 1.101.0 with
 `rustup target add x86_64-apple-darwin --toolchain 1.101.0`.
 
-If you have the separate `rsAirwindowsConsolidated-431-Sierra-build-kit.zip`,
-follow `port/README.md` with Python 3.12 or later. Its `prepare.py` checks the
-two input archives and applies the changes below. Its `package.py` stages
-and signs the bundles. The kit is local to the original build. The
-following notes describe how to make the changes without it.
+If you have the local `rsAirwindowsConsolidated-431-Sierra-AU-R2-agent-kit.zip`,
+follow `port/README.md` with Python 3.12 or later. It includes the AU-only
+build, a pull-based test host and a diagnostic footer. The original
+`rsAirwindowsConsolidated-431-Sierra-build-kit.zip` predates the Live 9
+report. The following notes cover a manual port.
 
 For another release, use its own numbered archive, Rust toolchain,
 rsAirwindows revision from `Cargo.toml` and Baseview version from
@@ -63,8 +65,14 @@ adapting the recipe. Check new archive digests against their publishers.
    `airwindows-editor` at the local crate and drop the direct
    `airwindows-gpui` dependency. Re-export the patched Baseview so
    `editor/src/input.rs` and `window.rs` use the same event types.
-   Have `paint.rs` draw directly into that canvas. Leave the engine
-   and both native adapters untouched.
+   Have `paint.rs` draw directly into that canvas. Leave the engine intact.
+5. **Check the AU input path.** Build 431 accepts input callbacks and
+   connections only on input scope. Apply the [current property checks](../au/src/properties.rs)
+   for bus zero on global scope too. When the host asks the AU for output
+   storage, accept a zero channel count on a null plane and return one
+   channel per plane. Keep validating host-supplied memory. A repeated
+   timestamp can request the same rendered block. Keep experiments with
+   stalled clocks and any diagnostics confined to the scratch build.
 
 ## Build and package
 
@@ -76,11 +84,12 @@ export CARGO_TARGET_DIR="$PWD/target"
 export MACOSX_DEPLOYMENT_TARGET=10.12
 export CARGO_TARGET_X86_64_APPLE_DARWIN_RUSTFLAGS="-C target-cpu=core2 -C link-arg=-Wl,-no_fixup_chains"
 cargo build --release --target x86_64-apple-darwin \
-  -p rs-consolidated-vst3 -p rs-consolidated-au
+  -p rs-consolidated-au
 ```
 
-Stage the two libraries from `$CARGO_TARGET_DIR/x86_64-apple-darwin/release`
-under `dist/`. Inside each bundle, copy the library to
+Stage the AU library from `$CARGO_TARGET_DIR/x86_64-apple-darwin/release`
+under `dist/`. For a host that uses VST3, add `-p rs-consolidated-vst3`
+to the build and stage its library too. Inside each bundle, copy the library to
 `Contents/MacOS/rsAirwindowsConsolidated` and write `Contents/Info.plist`.
 
 | Library | Bundle | Bundle ID |
@@ -91,7 +100,7 @@ under `dist/`. Inside each bundle, copy the library to
 Use the release's [product constants](../product/src/lib.rs) and
 [Mac metadata](../xtask/src/macos.rs). The [shared packager](https://github.com/robhanlon22/rsAirwindows/blob/664f5762c80217279059a587407a2b4ff2d9a60c/packaging/core/src/macos/desktop.rs)
 writes a minimum of `14.0`. Set `LSMinimumSystemVersion` to `10.12`
-in both plists before signing. For AUv2 preserve `aufx / Z3OG / rsAw`,
+in each plist before signing. For AUv2 preserve `aufx / Z3OG / rsAw`,
 `rsAirwindowsConsolidatedFactory` and the build number shifted left
 16 bits. Include the licenses and dependency notices in `Contents/Resources`.
 
@@ -101,7 +110,7 @@ Run these commands on the staged copies. Changing the install name
 invalidates any existing signature, so sign the finished bundles last.
 
 ```sh
-for ext in vst3 component; do
+for ext in component; do  # Add vst3 only when staging both formats.
   bundle="rsAirwindowsConsolidated.$ext"
   exe="dist/$bundle/Contents/MacOS/rsAirwindowsConsolidated"
   chmod +x "$exe"
@@ -121,10 +130,10 @@ version can be newer. Check required imports against the 10.12 SDK.
 Review Objective-C selectors in the source too. They can pass these
 checks and still crash an older host when it opens the editor.
 
-In the scratch [test host](../validation/src/main.rs), replace the
-full desktop bundle check and `desktop(&root, gui)?` with
-`vst::check(&native(&root, "vst3"), gui)?;`. Keep the existing
-`au::check` call. The normal host also expects CLAP and the app.
+In the scratch [test host](../validation/src/main.rs), skip the full
+desktop bundle check and `desktop(&root, gui)?`. Keep `au::check`.
+Add `vst::check(&native(&root, "vst3"), gui)?;` only for a VST3 build.
+The normal host also expects CLAP and the app.
 
 ```sh
 cargo build --locked --release --target x86_64-apple-darwin \
@@ -132,9 +141,15 @@ cargo build --locked --release --target x86_64-apple-darwin \
 "$CARGO_TARGET_DIR/x86_64-apple-darwin/release/rs-consolidated-validation" --gui
 ```
 
-On the destination Mac, scan each format in a 64-bit DAW. Play audio,
-drag a control, resize and reopen the editor, then save and reload the
-session. To exercise a console, select **All effects** and search for
-**ConsoleX3**. From **Recommended**, the first Return can widen the
+Build 431’s `AudioUnitProcess` test supplies samples directly. Also test
+`AudioUnitRender` with an input callback on each scope at 48 kHz, stereo,
+128 frames. Start with silence, then feed distinct left and right signals
+through PurestGain at unity. Check the samples and the silence flag.
+
+On the destination Mac, compare host bypass with PurestGain, then try
+Galactic and Madoggy. Check both meters during playback. Drag a control,
+resize and reopen the editor, then save and reload the session. To
+exercise a console, select **All effects** and search for **ConsoleX3**.
+From **Recommended**, the first Return can widen the
 search and the second selects the effect. Record the OS, DAW and formats
 actually tested.

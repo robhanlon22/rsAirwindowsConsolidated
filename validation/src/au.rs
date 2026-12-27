@@ -205,28 +205,61 @@ impl Unit {
         // SAFETY: The registered class implements AUCocoaUIBase and returns a
         // retained NSObject from new. The unit remains live for every view.
         let factory: Retained<NSObject> = unsafe { msg_send![class, new] };
-        for _ in 0..2 {
-            let wanted = NSSize::new(960., 600.);
+        let create = |hint: NSSize| {
             // SAFETY: au/build.rs selects the opaque AudioUnit encoding used
             // by objc2 via AUDIOCOMPONENT_NOCARBONINSTANCES. Size is passed by value.
             let view: Option<Retained<NSView>> =
-                unsafe { msg_send![&*factory, uiViewForAudioUnit: self.0, withSize: wanted] };
-            let view = view.context("AU did not create a view")?;
+                unsafe { msg_send![&*factory, uiViewForAudioUnit: self.0, withSize: hint] };
+            view.context("AU did not create a view")
+        };
+        // SAFETY: ClassInfo transfers one retained property list. A fresh
+        // session serializes the editor's default dimensions.
+        let state: NonNull<CFType> = unsafe { self.get(au::kAudioUnitProperty_ClassInfo)? };
+        // SAFETY: Balance the transferred retain after restoring the state.
+        let _saved = unsafe { CFRetained::from_raw(state) };
+        // Measuring an unattached view must not change the next opening.
+        let probe = create(NSSize::ZERO)?;
+        probe.setFrameSize(NSSize::new(1100., 700.));
+        drop(probe);
+        let wanted = NSSize::new(960., 600.);
+        let resized = NSSize::new(880., 550.);
+        for (hint, limit) in [(wanted, wanted), (NSSize::ZERO, resized)] {
+            let view = create(hint)?;
+            let initial = view.frame().size;
+            ensure!(
+                initial.width > 0.
+                    && initial.height > 0.
+                    && initial.width <= limit.width
+                    && initial.height <= limit.height,
+                "unexpected AU editor size {initial:?} for limit {limit:?}"
+            );
             view.setFrameSize(wanted);
             parent.parent().addSubview(&view);
             parent.verify(&view)?;
-            parent.resize(880., 550.);
+            parent.resize(resized.width, resized.height);
             parent.verify(&view)?;
             view.removeFromSuperview();
             parent.detached()?;
-            parent.resize(960., 600.);
+            parent.resize(wanted.width, wanted.height);
         }
+        // SAFETY: The retained ClassInfo from this same instance is still live.
+        unsafe { self.set(au::kAudioUnitProperty_ClassInfo, 0, &state)? };
+        let restored = create(NSSize::ZERO)?.frame().size;
+        let hinted = create(NSSize::new(800., 500.))?.frame().size;
+        ensure!(
+            restored == hinted,
+            "host hint replaced saved size {restored:?} with {hinted:?}"
+        );
         Ok(())
     }
 }
 
 pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     let unit = Unit::open(path)?;
+    let factory = unit.cocoa_factory(path)?;
+    if gui {
+        unit.view(factory)?;
+    }
     let session = Session::default();
     let subtype = i32::from_be_bytes(rs_consolidated_product::AU_SUBTYPE.as_bytes().try_into()?);
     let make = |x: &Session| {
@@ -297,12 +330,17 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             .context("rate")?;
         crate::reference::automated(&session, unit.render(rate, double)?, &[])?;
     }
-    let factory = unit.cocoa_factory(path)?;
-    if gui {
-        unit.view(factory)?;
+    // SAFETY: This process owns the uninitialized instance and keeps the
+    // ClassInfo payload alive through the setter. PurestGain defaults to
+    // exact unity, so a silent, stale or channel-swapped pull fails.
+    unsafe {
+        session.select(airwindows_manual::find("PurestGain").context("missing PurestGain")?);
+        let dict = make(&session);
+        unit.set(au::kAudioUnitProperty_ClassInfo, 0, &NonNull::from(&*dict))?;
+        airwindows_host_kit::check_au_passthrough(unit.0)?;
     }
     println!(
-        "AU passed at {} rates in both precisions. Window checks {gui}",
+        "AU passed at {} rates in both precisions and both input callback scopes. Window checks {gui}",
         RATES.len()
     );
     Ok(())
