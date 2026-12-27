@@ -156,11 +156,7 @@ impl View {
             self.sync();
             self.changes.push(Change::Selection);
         }
-        self.highlight = self
-            .list
-            .iter()
-            .position(|x| x.index() == e.index())
-            .unwrap_or_default();
+        self.reveal_selection();
     }
     fn jog(&mut self, d: Direction) {
         if let Some(e) = self.browser.neighbor(self.entry, d) {
@@ -280,7 +276,9 @@ impl View {
                     self.browser.favorites.remove(name);
                 }
                 self.save_preferences(Setting::Favorite(name));
-                self.filter(true);
+                if self.browser.collection == airwindows_manual::Collection::Favorites {
+                    self.filter(true);
+                }
             }
             Target::Startup => {
                 self.warning = Some(
@@ -491,7 +489,7 @@ impl View {
                 Key::Named(ArrowUp | ArrowDown | PageUp | PageDown | Home | End) => {
                     let rows = self.geometry.rows();
                     let last = self.list.len().saturating_sub(1);
-                    self.highlight = match key {
+                    let row = match key {
                         Key::Named(Home) => 0,
                         Key::Named(End) => last,
                         Key::Named(ArrowUp) => self.highlight.saturating_sub(1),
@@ -499,10 +497,7 @@ impl View {
                         Key::Named(PageDown) => (self.highlight + rows).min(last),
                         _ => (self.highlight + 1).min(last),
                     };
-                    self.row = self
-                        .row
-                        .min(self.highlight)
-                        .max((self.highlight + 1).saturating_sub(rows));
+                    self.reveal(row);
                 }
                 Key::Named(Enter) => {
                     if let Some(e) = self.list.get(self.highlight) {

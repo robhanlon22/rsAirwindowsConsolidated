@@ -207,6 +207,66 @@ fn click(view: &mut View, target: Target) {
 }
 
 #[test]
+fn selecting_a_visible_result_keeps_it_under_the_pointer() {
+    use airwindows_gpui::baseview::ScrollDelta;
+    for player in [None, Some(Playback::default())] {
+        let mut v = View::new(Session::new(find("Galactic").unwrap()), player, None);
+        let [x, y] = v.geometry.row(0).mid();
+        pointer(&mut v, x, y);
+        v.event(
+            &Event::Mouse(MouseEvent::WheelScrolled {
+                delta: ScrollDelta::Lines { x: 0., y: -5. },
+                modifiers: Default::default(),
+            }),
+            1.,
+        );
+        let top = v.row;
+        assert!(top > 0 && top < v.last_row());
+        for slot in [0, v.geometry.rows() - 1, 1, 1] {
+            let index = top + slot;
+            let entry = v.list[index];
+            let [x, y] = v.geometry.row(slot).mid();
+            pointer(&mut v, x, y);
+            down(&mut v);
+            v.tick();
+            assert_eq!(v.entry.index(), entry.index());
+            assert_eq!(v.row, top);
+            assert_eq!(v.highlight, index);
+            assert_eq!(v.target(), Target::Row(index));
+        }
+        click(&mut v, Target::Favorite);
+        assert!(v.favorite());
+        assert_eq!(v.row, top);
+    }
+}
+
+#[test]
+fn keyboard_jog_and_host_changes_scroll_only_past_the_visible_edges() {
+    use airwindows_manual::Direction;
+    for player in [None, Some(Playback::default())] {
+        let mut v = View::new(Session::new(find("Galactic").unwrap()), player, None);
+        key(&mut v, Key::Character("/".into()));
+        key(&mut v, Key::Named(NamedKey::PageDown));
+        let rows = v.geometry.rows();
+        assert_eq!((v.highlight, v.row), (rows, 1));
+        key(&mut v, Key::Named(NamedKey::Enter));
+        assert_eq!(v.row, 1);
+        click(&mut v, Target::Jog(Direction::Next));
+        assert_eq!((v.highlight, v.row), (rows + 1, 2));
+        click(&mut v, Target::Jog(Direction::Previous));
+        assert_eq!((v.highlight, v.row), (rows, 2));
+        v.session.select(v.list[1]);
+        v.tick();
+        assert_eq!((v.highlight, v.row), (1, 1));
+        v.session.select(v.list[v.list.len() - 1]);
+        v.tick();
+        assert_eq!(v.row, v.last_row());
+        click(&mut v, Target::Jog(Direction::Next));
+        assert_eq!((v.highlight, v.row), (0, 0));
+    }
+}
+
+#[test]
 fn toolbar_and_readouts_follow_the_visible_controls() {
     use airwindows_editor::Canvas;
     use rs_consolidated::{EditorSize, INPUT, OUTPUT};
