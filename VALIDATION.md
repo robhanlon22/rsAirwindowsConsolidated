@@ -114,7 +114,8 @@ checks that reflow during painting ends a drag exactly once and preserves
 the current value. The X3 engine test uses both precisions and both
 variants to verify the pre-fader tape lamp follows the input and drive
 and clears when tape drive returns to zero. The CLAP host checks the
-same scale factor twice and then returns to unity on Windows and Linux.
+same scale factor twice, destroys and recreates the editor at that scale,
+then returns to unity on Windows and Linux.
 
 Releasing the mouse must end the gesture. On reopen, losing focus must
 end it before release. Destroying the CLAP editor mid-drag must end the

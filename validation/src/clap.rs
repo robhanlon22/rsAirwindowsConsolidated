@@ -149,10 +149,30 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
                     height: 600,
                 },
             )?;
-            for (scale, width, height) in [(1.25, 1250, 750), (1.25, 1250, 750), (1., 1000, 600)] {
-                editor.set_scale(&handle, scale)?;
-                ensure!(editor.get_size(&handle) == Some(GuiSize { width, height }));
+            let scaled = GuiSize {
+                width: 1250,
+                height: 750,
+            };
+            for _ in 0..2 {
+                editor.set_scale(&handle, 1.25)?;
+                ensure!(editor.get_size(&handle) == Some(scaled));
             }
+            // Destroying the native child does not discard the session's
+            // retained physical dimensions or the scale applied to them.
+            editor.destroy(&handle);
+            timers.verify(false)?;
+            editor.create(&handle, api)?;
+            timers.verify(true)?;
+            editor.set_scale(&handle, 1.25)?;
+            ensure!(editor.get_size(&handle) == Some(scaled));
+            editor.set_scale(&handle, 1.)?;
+            ensure!(
+                editor.get_size(&handle)
+                    == Some(GuiSize {
+                        width: 1000,
+                        height: 600
+                    })
+            );
             editor.set_size(&handle, small)?;
         }
         let mut bytes = Vec::new();

@@ -20,6 +20,7 @@ const INVALID: PluginError = PluginError::Message("Invalid CLAP editor configura
 #[derive(Default)]
 pub(super) struct Gui {
     child: Child<Size, Editor>,
+    // The session retains the physical size after the child is destroyed.
     scale: Cell<Option<f64>>,
     lifetime: Rc<()>,
     pub(super) changed: Rc<Cell<bool>>,
@@ -75,7 +76,6 @@ impl PluginGuiImpl for Main<'_> {
     }
 
     fn destroy(&self) {
-        self.gui.scale.set(None);
         #[cfg(target_os = "linux")]
         self.gui.child.destroy_with_timer(&self.host);
         #[cfg(not(target_os = "linux"))]
