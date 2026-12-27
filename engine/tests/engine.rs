@@ -217,3 +217,38 @@ fn retained_controls_survive_reconfiguration_but_not_preset_or_document_changes(
     assert_eq!(session.state(), saved);
     assert!(session.set_for_selection(session.selection(), 0, 0.3));
 }
+
+#[test]
+fn x3_tape_lamp_tracks_drive_before_the_muted_fader() {
+    for name in ["ConsoleX3", "ConsoleX3Mono"] {
+        for precision in [Precision::Single, Precision::Double] {
+            let entry = find(name).unwrap();
+            let session = Session::new(entry);
+            session.activate(96_000., Layout::Stereo).unwrap();
+            let mut reader = session.panel().reader;
+            let fader = entry.metadata.params.len() - 1;
+            session.set(fader, 0.);
+            let mut level = |drive, input| {
+                session.set(15, drive);
+                let mut reading = None;
+                for _ in 0..3 {
+                    let mut left = [input; 4096];
+                    let mut right = [input; 4096];
+                    session
+                        .block()
+                        .unwrap()
+                        .render(precision, &mut left, &mut right, 0);
+                    reader.drain(|value| reading = Some(value.lights[2]));
+                }
+                reading.expect("tape meter")
+            };
+            assert_eq!(level(0., 0.125), 0.);
+            assert_eq!(level(0.5, 0.), 0.);
+            let quiet = level(0.5, 0.0625);
+            let loud = level(0.5, 0.125);
+            assert!(quiet > 0. && loud > quiet, "{name}: {quiet} {loud}");
+            assert!(level(1., 0.125) > loud);
+            assert_eq!(level(0., 0.125), 0.);
+        }
+    }
+}

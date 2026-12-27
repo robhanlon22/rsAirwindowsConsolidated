@@ -56,6 +56,12 @@ type a number. Press Enter to accept or Escape to cancel. Use Tab to move
 between controls, arrow keys to adjust a value, and Home to return to its
 default.
 
+Console desks rearrange their controls as you resize the editor. Hide
+the browser to give the desk more room. On a Console desk, type values
+in the displayed units, for example `-6` for a 6 dB fader cut or `7.25k`
+for a frequency. The X3 tape lamp measures the signal entering the tape
+stage, independently of the fader. Host automation values are unchanged.
+
 **Input** and **Output** apply up to 18 dB of gain before and after
 processing. **Bypass** skips both trims and keeps the dry signal aligned
 with the reported delay. On a mono track with a mono output, click the

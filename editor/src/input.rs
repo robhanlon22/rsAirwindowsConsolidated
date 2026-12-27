@@ -141,10 +141,8 @@ impl View {
         self.release();
         if let Some(desk) = &mut self.desk {
             desk.cancel();
-            for edit in desk.edits() {
-                self.change(edit);
-            }
         }
+        self.drain_desk_edits();
         self.menu = None;
         self.menu_cursor = None;
         self.typing = None;
@@ -511,10 +509,16 @@ impl View {
             return false;
         };
         let handled = desk.event(event, scale, self.geometry.body);
-        for edit in desk.edits() {
-            self.change(edit);
-        }
+        self.drain_desk_edits();
         handled
+    }
+
+    pub(super) fn drain_desk_edits(&mut self) {
+        if let Some(desk) = &mut self.desk {
+            for edit in desk.edits() {
+                self.change(edit);
+            }
+        }
     }
 
     pub(super) fn event(&mut self, event: &Event, scale: f32) -> bool {

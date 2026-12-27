@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use clack_extensions::{
     audio_ports::{AudioPortFlags, AudioPortInfoBuffer, AudioPortType, PluginAudioPorts},
     audio_ports_config::{AudioPortsConfigBuffer, PluginAudioPortsConfig},
-    gui::{GuiSize, PluginGui},
+    gui::{AspectRatioStrategy, GuiSize, PluginGui},
     latency::PluginLatency,
     params::{ParamInfoBuffer, ParamInfoFlags, PluginParams},
     state::PluginState,
@@ -137,6 +137,44 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         };
         ensure!(editor.can_resize(&handle) && editor.adjust_size(&handle, small) == Some(small));
         editor.set_size(&handle, small)?;
+        let hints = editor.get_resize_hints(&handle).context("resize hints")?;
+        ensure!(hints.can_resize_horizontally && hints.can_resize_vertically);
+        ensure!(matches!(hints.strategy, AspectRatioStrategy::Disregard));
+        #[cfg(not(target_os = "macos"))]
+        {
+            editor.set_size(
+                &handle,
+                GuiSize {
+                    width: 1000,
+                    height: 600,
+                },
+            )?;
+            let scaled = GuiSize {
+                width: 1250,
+                height: 750,
+            };
+            for _ in 0..2 {
+                editor.set_scale(&handle, 1.25)?;
+                ensure!(editor.get_size(&handle) == Some(scaled));
+            }
+            // Destroying the native child does not discard the session's
+            // retained physical dimensions or the scale applied to them.
+            editor.destroy(&handle);
+            timers.verify(false)?;
+            editor.create(&handle, api)?;
+            timers.verify(true)?;
+            editor.set_scale(&handle, 1.25)?;
+            ensure!(editor.get_size(&handle) == Some(scaled));
+            editor.set_scale(&handle, 1.)?;
+            ensure!(
+                editor.get_size(&handle)
+                    == Some(GuiSize {
+                        width: 1000,
+                        height: 600
+                    })
+            );
+            editor.set_size(&handle, small)?;
+        }
         let mut bytes = Vec::new();
         state.save(&handle, &mut bytes)?;
         ensure!(bytes.len() == rs_consolidated::STATE_SIZE);

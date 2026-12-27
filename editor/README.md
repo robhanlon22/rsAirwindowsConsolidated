@@ -46,8 +46,17 @@ work offline.
 ## Console desks
 
 Choose **Console desks**. Use the three-line button to hide the browser
-and give the controls more room. Choose **Guide** for the notes. Each
-link below opens a full-size view of that desk.
+and give the controls more room. Resize the window to reflow the desk
+into a wider bank or taller arrangement. Consolidated keeps its browser
+and main window size limits; the tiny meter-only window is available in
+the individual ConsoleX3 and ConsoleX3Mono plug-ins. Choose **Guide**
+for the notes. Each link below opens a full-size view of that desk.
+
+Hover or tab to a control for its readout. Type `-6` for a 6 dB fader
+cut, `-inf` for mute, or `7.25k` on a frequency control, then press
+Enter. Append `%` for the original host percentage where available.
+The X3 tape lamp measures the signal feeding the tape stage, not the
+post-fader output.
 
 | Family | Desks |
 | --- | --- |
@@ -75,7 +84,7 @@ link below opens a full-size view of that desk.
 | Delete or Home | Restore the focused standard dial’s factory value. |
 
 Some hosts reserve function keys. On a Console desk, the
-[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/editor/README.md)
+[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/818fbac928eff22cbb0f095c6d0578d62406f2ca/editor/README.md)
 handle keyboard and pointer input within the desk.
 
 ## Favorites and listening notes
@@ -123,11 +132,12 @@ check the folder’s write permissions and the size of `browser.txt`.
 ## Editor integration
 
 The [GPUI scene](src/paint.rs) uses the suite’s
-[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/ae64d1b445b6cfdbfb3b369db180bd3d69662daa/gpui).
+[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/818fbac928eff22cbb0f095c6d0578d62406f2ca/gpui).
 Each desk reads controls and meters from its own [session](../engine/README.md).
 The [input handler](src/input.rs) queues edits until the view releases
-its borrow, then forwards them to the host. Drags keep receiving
-movement and release events outside the control. Losing focus or closing
+its borrow, then forwards them to the host. Painting a reflowed desk
+also drains pending edits before callbacks. Drags keep receiving movement
+and release events outside the control. Resizing, losing focus or closing
 the view ends the gesture.
 
 [Render a preview](../site/README.md#update-examples) ·

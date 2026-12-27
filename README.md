@@ -75,6 +75,8 @@ renderer writes a new stereo 32-bit float WAV at the input sample rate.
 
 Choose **Console desks** for the [13 custom editors](editor/README.md#console-desks).
 Hide the browser with the three-line button to give the desk more room.
+Resize the window to rearrange the controls; use calibrated readouts
+where available.
 
 ![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](https://robhanlon22.github.io/rsAirwindows/consolidated/screens/ConsoleX3.png)
 
