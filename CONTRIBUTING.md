@@ -83,6 +83,10 @@ and includes [installation instructions](INSTALL.txt) and notices.
 Add `--debug` for a development build in `dist/debug/`. Check the
 [app guide](app/README.md) for command-line examples.
 
+For a one-off Intel build of VST3 and AUv2, see the
+[macOS Sierra porting notes](docs/sierra.md). The standard packager
+targets newer macOS releases.
+
 The [Dock icon](xtask/src/macos/icon.rs) belongs to this app. The shared
 packager draws it at each size. Xcode 26 or later also builds the adaptive
 catalog for [light](app/icon-light.png) and [dark](app/icon-dark.png)
