@@ -6,6 +6,23 @@ use rs_consolidated::{
 };
 
 #[test]
+fn default_dimensions_are_a_preference_only_after_resize_or_recall() {
+    use rs_consolidated::EditorSize;
+    let session = Session::default();
+    let original = session.state();
+    session.activate(48_000., Layout::Stereo).unwrap();
+    session.select(find("PurestGain").unwrap());
+    assert_eq!(session.saved_size(), None);
+    assert_eq!(session.size(), EditorSize::default());
+    session.set_size(EditorSize::default());
+    assert_eq!(session.saved_size(), Some(EditorSize::default()));
+    let recalled = Session::default();
+    recalled.restore(&original).unwrap();
+    assert_eq!(recalled.saved_size(), Some(EditorSize::default()));
+    assert_eq!(recalled.state(), original);
+}
+
+#[test]
 fn factory_selection_and_levels_follow_the_original_processor() {
     let session = Session::default();
     assert_eq!(session.entry().metadata.name, "Galactic");

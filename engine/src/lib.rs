@@ -232,7 +232,8 @@ impl Session {
             rate: AtomicU64::new(0),
             layout: AtomicUsize::new(0),
             active_latency: AtomicU32::new(0),
-            size: AtomicU64::new(EditorSize::default().pack()),
+            // All supported sizes are nonzero. Zero means no view or recall yet.
+            size: AtomicU64::new(0),
             peaks: std::array::from_fn(|_| AtomicU32::new(0)),
         }))
     }
@@ -262,7 +263,9 @@ impl Session {
             .writer
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let size = s.size;
         self.publish(&mut writer, s, None);
+        self.set_size(size);
     }
     fn publish(&self, writer: &mut PresetWriter, s: Snapshot, selection: Option<u64>) {
         // Publish the identifiers with the prepared effect. Sampling a second
@@ -289,7 +292,6 @@ impl Session {
             bank.index.store(s.entry.index(), Release);
             Ok::<_, std::convert::Infallible>(())
         });
-        self.set_size(s.size);
     }
 
     /// Prepare for a fixed project clock, returning the current delay in frames.
@@ -425,9 +427,15 @@ impl Session {
         };
         bank.values[index].replace(Control::word(generation, rendered), value)
     }
-    /// Last accepted host window size.
+    /// Last accepted or restored size, including an explicit default size.
+    /// A new session has no preference until the host sets or restores one.
+    pub fn saved_size(&self) -> Option<EditorSize> {
+        let packed = self.0.size.load(Relaxed);
+        (packed != 0).then(|| EditorSize::unpack(packed))
+    }
+    /// Last accepted host window size, or the editor default on first use.
     pub fn size(&self) -> EditorSize {
-        EditorSize::unpack(self.0.size.load(Relaxed))
+        self.saved_size().unwrap_or_default()
     }
     /// Remember a host resize without reactivating the signal path.
     pub fn set_size(&self, size: EditorSize) {

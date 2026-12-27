@@ -151,13 +151,11 @@ fn create_view(unit: AudioUnit, preferred: NSSize) -> Option<Retained<NSView>> {
     let live = Arc::downgrade(SESSIONS.lock().ok()?.get(&unit.addr())?);
     let session = live.upgrade()?.as_ref().clone();
     let points = |size: EditorSize| NSSize::new(size.width.into(), size.height.into());
-    let natural = EditorSize::default();
-    let saved = session.size();
     let fitted = airwindows_au_core::opening_size(
         main,
-        points(natural),
+        points(EditorSize::default()),
         preferred,
-        (saved != natural).then(|| points(saved)),
+        session.saved_size().map(points),
     );
     let frame = NSRect::new(NSPoint::ZERO, points(editor_size(fitted)));
     let object = RSConsolidatedHostView::alloc(main).set_ivars(ViewState {
