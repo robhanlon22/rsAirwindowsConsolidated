@@ -1,7 +1,9 @@
 # Validation
 
-Use the [comparison guide](validation/README.md) to reproduce a check.
-Choose the reference according to the question you want to answer.
+Consolidated combines the original browser’s collections with the
+rsAirwindows processors. The tests compare each part with the project
+that supplies it. To repeat a check, use the
+[comparison guide](validation/README.md).
 
 | Question | Reference |
 | --- | --- |

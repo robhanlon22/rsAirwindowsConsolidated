@@ -1,8 +1,12 @@
-# Set up Consolidated
+# rsAirwindows Consolidated
 
-Switch effects on a track or [open a WAV](#app) in the app. Try the
-[listening tests](https://robhanlon22.github.io/rsAirwindows/start/#listen)
-or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#console).
+Consolidated is an audio plug-in that lets you switch between 568
+Airwindows effects on a track. You can compare reverbs, compressors,
+or tape sounds without replacing the plug-in. The standalone app lets
+you [listen to a WAV file](#app) through the same effects.
+
+Each copy runs one effect at a time. To chain effects, add another
+copy or use the [individual plug-ins](https://robhanlon22.github.io/rsAirwindows/start/).
 
 ![Galactic selected in the Recommended collection with five reverb controls and input and output meters](screens/Galactic.png)
 
@@ -10,14 +14,34 @@ or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#cons
 
 <h2 id="browser">Choose an effect</h2>
 
-The first window opens on [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/).
-Click **Recommended** to change collections. Choose **All effects** to see
-the whole [directory](https://robhanlon22.github.io/rsAirwindows/) or
+By default, Consolidated opens on [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/),
+a stereo reverb. The left side of the window lists effects. The right
+side shows the controls for the selected effect.
+
+Switching resets the effect controls and cuts off the previous sound,
+including any reverb or echoes. If you’ve already recorded automation,
+[check what the lanes control](#automation) before you switch.
+
+Keep [DCVoltage](https://robhanlon22.github.io/rsAirwindows/plugins/dcvoltage/)
+and [DitherFloat](https://robhanlon22.github.io/rsAirwindows/plugins/ditherfloat/)
+for offline tests. In a recording program, disconnect the test track
+from the master, sends, and hardware outputs before selecting either
+one. In the app, stop playback and input monitoring. Use the
+[offline renderer](#render) and inspect the samples without listening
+to the file.
+
+Click the collection name, initially **Recommended**, to change
+collections. Choose **All effects** for the full [directory](https://robhanlon22.github.io/rsAirwindows/),
+[Basic](https://robhanlon22.github.io/rsAirwindows/?category=basic)
+for a short list, or
 [Console desks](https://robhanlon22.github.io/rsAirwindows/?category=desks)
-for the custom editors. [Basic](https://robhanlon22.github.io/rsAirwindows/?category=basic)
-is a short list of essentials. [Latest](https://robhanlon22.github.io/rsAirwindows/?category=latest)
-follows the original collection. Hide the browser with the sidebar button
-at the top left. Click the current effect name to search again.
+for the custom editors. [Latest](https://robhanlon22.github.io/rsAirwindows/?category=latest)
+uses the selection from the original Airwindows collection. If a name
+is missing from **All effects**, check the **Mono-compatible only**
+filter in the three-dot menu.
+
+Use the sidebar button at the top left to hide the browser. Click the
+current effect name to open it again and search.
 
 - Press <kbd>/</kbd> or <kbd>⌘F</kbd> (<kbd>Ctrl+F</kbd> on Windows and
   Linux). Type an effect, category, or control name. Use ↑ and ↓ to move
@@ -32,10 +56,25 @@ Press F4 for collections, F6 for categories and F10 for options. Use the
 arrows and Enter to choose a menu item. If your DAW uses these keys,
 click the matching control in the editor.
 
+<h2 id="automation">What happens to automation</h2>
+
+Your recording software records each control by its position in the
+list. If you automate **Gain** in PurestGain, then switch to Galactic,
+the same lane moves **Replace**. To keep the original sound and its
+automation, put the second effect in another copy of Consolidated.
+
+Input and output trims, bypass, and the mono output setting stay with
+each copy. Stop playback before switching between effects with different
+delays. In CLAP, you may hear the dry signal at the old delay until
+your recording software restarts the plug-in.
+
 <h2 id="adjust">Adjust a control</h2>
 
-Drag a dial up or down. Hold Shift for finer changes. Double-click to
-reset. In the standard editor, click the value to choose a menu item or
+Drag a dial up or down. Hold Shift for finer changes. Double-click
+a dial to reset it. To restore all the effect’s defaults at once,
+choose **Reset effect controls** in the three-dot menu.
+
+In the standard editor, click the value to choose a menu item or
 type a number. Press Enter to accept or Escape to cancel. Use Tab to move
 between controls, arrow keys to adjust a value, and Home to return to its
 default. Shift+Tab moves back. Press Enter or Space to use a focused
@@ -66,6 +105,9 @@ Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and
 End jump to the top and bottom. Choose **Controls** or press Escape
 to return. The input and output meters keep running while you read.
 
+For more ways to listen, try the [listening tests](https://robhanlon22.github.io/rsAirwindows/start/#listen)
+or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#console).
+
 <h2 id="favorites">Keep favorites and notes</h2>
 
 Click the star beside an effect, then choose **Favorites** in the browser.
@@ -80,14 +122,15 @@ needed and keep the existing settings.
 - Linux `~/.config/rsAirwindowsConsolidated/` or the matching folder
   under `$XDG_CONFIG_HOME`
 
-For a private listening note, create `customDocs/Galactic.txt` in that
+To add a private listening note, create `customDocs/Galactic.txt` in that
 folder. Save it as UTF-8 and reopen **Guide** on Galactic. Look for
 **My notes**. For another effect, use the exact name at the top of
 its page.
 
 <h2 id="app">Run the app</h2>
 
-1. Open `dist/rsAirwindowsConsolidated.app` on macOS,
+1. [Build the app](https://robhanlon22.github.io/rsAirwindows/consolidated/start/#build),
+   then open `dist/rsAirwindowsConsolidated.app` on macOS,
    `dist/rsAirwindowsConsolidated.exe` on Windows, or
    `dist/rsAirwindowsConsolidated` on Linux.
 2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
@@ -158,15 +201,8 @@ and session format.
 The AUv2 editor fits the available screen on first use. Resize it in
 your host to keep that size when you reopen the window.
 
-The host records automation by slot. If you switch from PurestGain to
-Galactic, a lane for **Gain** now controls **Replace**. Switching resets
-the effect controls and ends the tail. Use separate instances to keep
-both sounds and their automation. The trims, bypass, and mono output
-choice stay with the instance.
-
-Stop playback before switching effects with different delays. In CLAP,
-a pending restart passes dry audio at the previous delay until the host
-reactivates the plug-in.
+Before recording automation, see
+[how switching effects changes a lane](https://robhanlon22.github.io/rsAirwindows/consolidated/#automation).
 
 <!-- i686 -->
 

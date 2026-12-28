@@ -1,9 +1,10 @@
 rsAirwindowsConsolidated 0
 ==========================
 
-Use the standalone app to hear a WAV or live input through an effect.
-Install a plug-in to use the same browser on a track. Each instance
-runs one of the 568 effects.
+Consolidated is an audio plug-in and a standalone app. Both let you
+choose from 568 effects and run one at a time. Install the plug-in to
+work on a track. Use the app to hear a WAV file or live input through
+an effect.
 
 Choose a build
 --------------

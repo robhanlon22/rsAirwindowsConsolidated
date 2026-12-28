@@ -1,11 +1,13 @@
 # Document Consolidated
 
-Edit the [Consolidated manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
-in [docs/manual](../docs/manual/). The shared site takes the guides,
-screenshots, and Audio Unit presets from a numbered source release.
-This repository publishes the
+The [Consolidated guide](https://robhanlon22.github.io/rsAirwindows/consolidated/)
+is part of the shared rsAirwindows manual. Edit the guide in
+[docs/manual](../docs/manual/). The manual picks up the text, screenshots,
+and Audio Unit presets from the next numbered source release.
+
+This folder publishes the
 [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/)
-and a [single entry page](index.html) that takes readers to the guide.
+and [routes readers to the shared guide](index.html).
 
 | Change | Where to edit |
 | --- | --- |

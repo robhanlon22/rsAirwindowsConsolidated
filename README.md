@@ -1,13 +1,15 @@
 # rsAirwindows Consolidated
 
-rsAirwindowsConsolidated puts **568 Airwindows effects in one plug-in**.
-Loop a phrase and search for `Reverb` to try different spaces on the
-same recording. Star the effects you want to hear again. Open **Guide**
-for listening notes and Chris Johnson’s Airwindopedia, even offline.
+rsAirwindows Consolidated is an audio effects plug-in and a standalone
+app for recording and mixing music. It puts 568 Airwindows effects in
+one window. You can try different reverbs, compressors, or tape sounds
+on the same track without replacing the plug-in.
 
-Each instance runs one effect. Insert it on a track, open a WAV in
-the standalone app, render a new file from the command line, or patch
-the module into VCV Rack 2.
+Consolidated runs one effect at a time. To hear several in a row,
+insert another copy on the track or use the
+[individual plug-ins](https://github.com/robhanlon22/rsAirwindows).
+The app lets you hear an effect on a WAV file or live input without
+opening your recording software.
 
 This is an experimental, independent Rust port of Paul Walker’s
 [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).
@@ -26,10 +28,14 @@ Chris Johnson created [Airwindows](https://www.airwindows.com/).
 
 ## Build
 
+Consolidated ships as source code. Build the app to listen to a file,
+or use the [plug-in build](#install-a-plug-in) to work on a track.
+Both use the same tools.
+
 Download `rsAirwindowsConsolidated-N.tar.gz` from the
 [latest source release](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/latest)
-and extract it, or clone the repository. `N` is the build number.
-A Git checkout or GitHub’s automatic source archive reports build `0`.
+and extract it. `N` is the build number. You can also clone the repository.
+A clone or GitHub’s automatic source archive reports build `0`.
 
 Install [rustup](https://rustup.rs/) and the tools for your platform.
 [The toolchain file](rust-toolchain.toml) selects Rust 1.101.0.
@@ -45,9 +51,8 @@ From the folder containing `Cargo.toml`, build the standalone app.
 cargo xtask package app
 ```
 
-The first build fetches the locked dependencies, including the pinned
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows) crates.
-It writes to `dist/` and leaves your plug-in folders alone.
+Cargo downloads the dependencies on the first build. The finished app
+is in `dist/`. You can open it there.
 
 ## Run the app
 
@@ -64,7 +69,22 @@ output devices to the same sample rate before choosing **Monitor input**.
 
 ## Choose an effect
 
-1. Choose **All effects**, press **/** and type `Slow Fade`. The browser
+Use **DCVoltage** and **DitherFloat** only for offline tests. Stop
+playback and input monitoring before selecting either. Use the
+[offline renderer](app/README.md) and inspect the samples without
+playing the file.
+
+The browser on the left lists the effects in the selected collection.
+Choosing a different effect loads its default settings and cuts off the
+previous sound, including any reverb tail. To reset the current effect,
+choose **Reset effect controls** in the three-dot menu.
+
+Click the star to save a favorite. Choose **Guide** or press F7 for
+listening notes and Chris Johnson’s Airwindopedia, even offline.
+
+To hear exactly what a control changes, try a level adjustment.
+
+1. Choose **All effects**, press **/**, and type `Slow Fade`. The browser
    searches control names as well as effect names and categories.
 2. Highlight **PurestGain** with the arrow keys and press Enter.
    Leave **Slow Fade**, its second control, at 100%.
@@ -78,8 +98,7 @@ renderer writes a new stereo 32-bit float WAV at the input sample rate.
 
 Choose **Console desks** for the [13 custom editors](editor/README.md#console-desks).
 Click the sidebar button at the top left to give the desk more room.
-Resize the window to rearrange the controls. Use calibrated readouts
-where available.
+Resize the window to rearrange the controls.
 
 ![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](docs/manual/screens/ConsoleX3.png)
 
@@ -103,12 +122,14 @@ For [VCV Rack 2](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
 on Apple silicon or x86-64 Linux, [build and patch the Rack module](rack/README.md)
 separately.
 
-In a DAW, look for **rsAirwindowsConsolidated** under **rsAirwindows**.
-Changing effects resets the effect controls and cuts off any tail.
-The trims, bypass, mono output choice, and automation lanes stay with
-the instance. A lane for **Gain** on PurestGain will control **Replace**
-if you switch to Galactic. Use separate instances to keep both sounds
-and their automation.
+Look for **rsAirwindowsConsolidated** under **rsAirwindows** in your
+recording software. It remembers your input and output levels, bypass,
+and mono output choice when you switch effects.
+
+If you’ve recorded automation, insert a second copy to try a different
+effect. Your recording software remembers the control’s position in the
+list. The first control is **Gain** in PurestGain and **Replace** in
+Galactic, so the same automation would change the reverb.
 
 ## Verify and contribute
 

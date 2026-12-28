@@ -1,5 +1,8 @@
 # Process audio with the Consolidated engine
 
+The Consolidated engine runs one Airwindows effect at a time in a Rust
+program. You can change the effect as the audio plays.
+
 A [`Session`](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/struct.Session.html)
 owns one effect’s controls, history, meters, and editor size. Clone its
 handle to connect a view to the same sound. Create a new session for a

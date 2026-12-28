@@ -1,9 +1,9 @@
 # Consolidated for developers
 
-The app and the CLAP, VST3, AUv2, AUv3, and LV2 plug-ins share a
-[Rust processing library](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/).
-Follow one adjustment from the editor to the samples, then check the
-same signal through the packaged plug-ins.
+Consolidated lets you change the effect on a track while audio is
+playing. The [Rust engine](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/)
+keeps the same control slots for each effect. The standalone app and
+the CLAP, VST3, AUv2, AUv3, and LV2 plug-ins all use this engine.
 
 <h2 id="signal-path">Follow the gain control</h2>
 
@@ -12,8 +12,8 @@ same signal through the packaged plug-ins.
    joins the original browser position to the
    [rsAirwindows control declaration](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/purest_gain/src/metadata.rs).
    **Gain** spans −40 to +40 dB. **Slow Fade** has its own slot.
-2. Type **−6** on the first dial. The
-   [editor](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/editor/src/input.rs)
+2. Click the value under **Gain**, type `-6`, and press Enter.
+   The [editor](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/editor/src/input.rs)
    uses the [display parser](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/trait.Parameters.html)
    to turn the text into 0.425 of the control’s travel. The host
    receives a begin, value, and end gesture for slot 0.
@@ -97,8 +97,8 @@ loads the staged module without adding it to your plug-in folder.
 
 - Use the [contributing guide](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/CONTRIBUTING.md)
   to update the catalog and preserve saved sessions.
-- Use the [upstream sync guide](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/.agents/skills/airwindows-consolidated-sync/SKILL.md)
-  to review changes in airwin2rack and the shared rsAirwindows crates.
+- [Compare upstream changes](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/CONTRIBUTING.md#sync-with-airwindows)
+  in airwin2rack and the shared rsAirwindows crates.
 - See the [editor reference](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated_editor/)
   for the host window and standalone transport.
 - Follow the [manual build instructions](https://github.com/robhanlon22/rsAirwindowsDocs)

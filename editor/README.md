@@ -1,8 +1,10 @@
 # Browse effects and edit controls
 
-The [standalone app](../app/README.md) and DAW plug-ins use the same
-browser. The app adds playback and monitoring controls. For the Rack
-module, see [the Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/).
+The Consolidated editor lets you choose an effect on the left and
+adjust it on the right. The plug-in and [standalone app](../app/README.md)
+share the same browser. The app adds playback and monitoring controls.
+The [Rack module](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
+has its own panel.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="Galactic-light.png">
@@ -11,14 +13,25 @@ module, see [the Rack guide](https://robhanlon22.github.io/rsAirwindows/consolid
 
 ## Find an effect
 
+Switching cuts off the previous effect’s tail. An automation lane can
+start moving a different control. To preserve a sound and its automation,
+insert another copy of Consolidated before trying a second effect.
+
+Use **DCVoltage** and **DitherFloat** only for offline measurements.
+[Disconnect the outputs or stop monitoring](https://robhanlon22.github.io/rsAirwindows/consolidated/#browser)
+before selecting either one.
+
 Choose **All effects** to search all 568 entries. Press **/** and type
 a name, category, or control. The search ignores case and looks for
 every word. For example, `reverb` finds Galactic by category and
 `slow fade` finds PurestGain by its second control.
 
 Click the effect name in the toolbar to reopen the browser and focus
-the search field. Use the arrow keys to highlight a result. Press Enter
-to hear it. The previous and next buttons step through the filtered list and wrap
+the search field. Highlight a result with the arrow keys and press
+Enter. Choosing a different effect loads its defaults. Selecting the
+current effect again keeps your settings.
+
+The previous and next buttons step through the filtered list and wrap
 at either end. Use the three-dot menu to choose **Chris’s order**
 within each category or turn it off for alphabetical order.
 
@@ -48,7 +61,7 @@ leaves the input and output trims, bypass, and mono output choice alone.
 Choose **Guide** or press F7. The guide replaces the dials or Console
 desk while you read. It includes your notes, a listening exercise,
 Chris Johnson’s Airwindopedia entry when available, and the signal path.
-All of it works offline. The trims, meters and bypass stay visible.
+All of it works offline. The trims, meters, and bypass stay visible.
 
 Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and End
 jump to either end. Choose **Controls**, press F7 again, or press Escape

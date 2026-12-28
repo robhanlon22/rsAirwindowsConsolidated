@@ -1,11 +1,10 @@
 # Porting Airwindows Consolidated
 
-A host loads one plug-in. The musician can switch among 568 processors
-while it runs. That choice drives two design decisions. The host sees
-a fixed bank of control slots, and the audio thread keeps its current
-processor until a callback ends. Selecting a new sound can change the
-meaning of a recorded lane, but it cannot change the effect midway
-through a block.
+Consolidated lets a musician switch among 568 effects while the host
+keeps one plug-in loaded. Each effect uses the same bank of control
+slots. A lane that automated gain can control reverb after a switch.
+The audio thread finishes the current block with the old effect before
+the new effect can take over.
 
 [Signal path](#from-one-callback-to-the-next) ·
 [Automation and state](#saved-sessions-and-automation) ·

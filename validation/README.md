@@ -1,7 +1,8 @@
 # Compare a change
 
-Start with the smallest test that exercises your change. If a problem
-appears only in a host, build and load that format next. See
+The engine tests run the effects directly. Use them to check a change
+to the sound or control values. If a problem appears only in one host,
+build and load that plug-in format next. See
 [validation results and limits](../VALIDATION.md) for the pass criteria.
 
 | What changed | Start here |

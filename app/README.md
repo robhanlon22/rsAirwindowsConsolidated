@@ -1,9 +1,13 @@
 # Play and render WAV files
 
-Use the [standalone app](../README.md#run-the-app) to adjust an effect
-while a phrase loops. Use `--render` to apply explicit settings to the
-whole file at its original sample rate. The command starts with the
-effect’s factory settings. It cannot see the dials in an open window.
+The [standalone app](../README.md#run-the-app) lets you listen to one
+effect on a WAV file or live input without opening a recording program.
+Loop a phrase to compare sounds at the same point in a song.
+
+To save the result, use `--render` and specify the effect and its settings
+on the command line. The renderer processes the whole file at its original
+sample rate. It starts from the factory settings, so you need to supply
+any changes you made in the window.
 
 ## Compare two effects
 
@@ -52,6 +56,13 @@ writes stereo 32-bit float samples, removes the latency reported by the
 processor, and preserves the input sample rate. A mono source feeds both
 sides. Listen with the output low when testing a high-gain setting.
 Float files can contain levels above digital full scale.
+
+**DCVoltage** and **DitherFloat** are offline tests. Stop playback and
+input monitoring first. Use the render commands in the
+[DCVoltage](https://robhanlon22.github.io/rsAirwindows/plugins/dcvoltage/#consolidated)
+and [DitherFloat](https://robhanlon22.github.io/rsAirwindows/plugins/ditherfloat/#consolidated)
+guides. Inspect the samples in an offline analyzer. Never play the
+output files.
 
 ### Enter control values
 

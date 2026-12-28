@@ -1,7 +1,7 @@
 # rsAirwindows Consolidated for VCV Rack 2
 
-Patch one module and switch between 568 effects without repatching
-the inputs. Rack supplies its own controls. The first ten effect
+Consolidated is a VCV Rack 2 module that lets you choose from 568
+audio effects without moving your cables. The first ten effect
 parameters have a knob, a depth control, and a control voltage (CV) input.
 
 ## Install the module
