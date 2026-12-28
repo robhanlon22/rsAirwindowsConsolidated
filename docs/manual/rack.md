@@ -20,8 +20,8 @@ The arrows step through the current collection. Right-click the face to
 change collections or use Chris’s order within each category. **Lock effect**
 protects the choice while you randomize controls.
 
-Click **Guide** in the upper right to read the listening notes, signal
-path and Chris’s Airwindopedia article. Scroll inside the guide. Click
+Click **Guide** in the upper right to read the listening notes, Chris
+Johnson’s Airwindopedia entry and the signal path. Scroll inside the guide. Click
 outside to return to the patch. The same text is available offline in the
 standalone app and DAW plug-ins.
 

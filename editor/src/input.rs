@@ -86,8 +86,7 @@ impl View {
                         };
                     }
                 }
-            }
-            if self.article().contains(point) {
+            } else if g.body.contains(point) {
                 return Target::Notes;
             }
         }
@@ -248,6 +247,16 @@ impl View {
             Target::Read => {
                 self.read = !self.read;
                 self.scroll = 0.;
+                if self.read {
+                    // Keep file I/O out of selection and paint. Reopening
+                    // the guide picks up edits made in a text editor.
+                    let custom =
+                        preferences::notes(self.config.as_deref(), self.entry.metadata.name);
+                    if self.custom != custom {
+                        self.custom = custom;
+                        self.notes = None;
+                    }
+                }
             }
             Target::Bypass => self.set(BYPASS, 1. - self.values[BYPASS]),
             Target::Mono => self.set(MONO, 1. - self.values[MONO]),
@@ -457,14 +466,15 @@ impl View {
                 || self.read
                 || self.focus != Focus::None)
         {
+            let mut owner = self.menu.map(Self::menu_owner);
             if self.focus == Focus::Search {
                 self.browser.query.clear();
                 self.filter(true);
-            } else if self.menu.is_none() && self.typing.is_none() {
+            } else if self.read && self.menu.is_none() && self.typing.is_none() {
                 self.read = false;
                 self.scroll = 0.;
+                owner = Some(Focus::Button(Target::Read));
             }
-            let owner = self.menu.map(Self::menu_owner);
             self.cancel();
             if let Some(owner) = owner {
                 self.focus = owner;
@@ -521,8 +531,9 @@ impl View {
                 }
                 if let Target::Menu(menu) = target {
                     self.open_menu(menu, true);
-                } else {
+                } else if !event.repeat {
                     self.click_target(target, false);
+                    self.focus = Focus::Button(target);
                 }
                 return true;
             }
@@ -631,12 +642,20 @@ impl View {
             return true;
         }
         match key {
+            Key::Named(ArrowDown | ArrowUp | PageDown | PageUp | Home | End) if self.read => {
+                let page = self.geometry.article().h - 24.;
+                self.scroll = match key {
+                    Key::Named(Home) => 0.,
+                    Key::Named(End) => self.max_scroll,
+                    Key::Named(ArrowDown) => self.scroll + ROW,
+                    Key::Named(ArrowUp) => self.scroll - ROW,
+                    Key::Named(PageDown) => self.scroll + page,
+                    _ => self.scroll - page,
+                }
+                .clamp(0., self.max_scroll);
+            }
             Key::Named(ArrowUp | ArrowLeft) => self.jog(Direction::Previous),
             Key::Named(ArrowDown | ArrowRight) => self.jog(Direction::Next),
-            Key::Named(PageDown) => {
-                self.scroll = (self.scroll + self.article().h - 24.).min(self.max_scroll)
-            }
-            Key::Named(PageUp) => self.scroll = (self.scroll - self.article().h + 24.).max(0.),
             _ => return false,
         }
         true

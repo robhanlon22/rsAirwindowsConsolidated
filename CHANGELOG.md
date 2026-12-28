@@ -7,6 +7,13 @@ version number from that checkout.
 
 ## Unreleased
 
+- New windows open at 1,200 × 500. The 16 Audio Unit starting presets
+  use this height and keep the same sound settings. Sessions remember
+  their own window sizes.
+- Choose **Guide** or press F7 to read personal notes, listening
+  exercises, Airwindopedia and the signal path offline. Escape returns
+  to the controls. DCVoltage and DitherFloat keep their warnings visible.
+
 - AUv2 accepts input callbacks and connections on global or input scope.
   The first editor window fits the screen. Smaller windows keep text
   larger by showing fewer browser rows and wrapping long summaries.

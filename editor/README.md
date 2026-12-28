@@ -6,7 +6,7 @@ module, see [the Rack guide](https://robhanlon22.github.io/rsAirwindows/consolid
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="Galactic-light.png">
-  <img alt="Galactic highlighted in the Recommended collection with its listening notes and signal path" src="../docs/manual/screens/Galactic.png">
+  <img alt="Galactic selected in the Recommended collection with five reverb controls and input and output meters" src="../docs/manual/screens/Galactic.png">
 </picture>
 
 ## Find an effect
@@ -43,9 +43,16 @@ Double-click a dial for its factory value. **Reset effect controls** in
 the three-dot menu resets the selected effect’s controls together. It
 leaves the input and output trims, bypass, and mono output choice alone.
 
-Use **Guide** to expand the notes and **Controls** to return. The
-listening exercise, signal path, and available Airwindopedia article
-work offline.
+## Read the guide
+
+Choose **Guide** or press F7. The guide replaces the dials or Console
+desk while you read. It includes your notes, a listening exercise,
+Chris Johnson’s Airwindopedia entry when available, and the signal path.
+All of it works offline. The trims, meters and bypass stay visible.
+
+Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and End
+jump to either end. Choose **Controls**, press F7 again, or press Escape
+to return to the effect.
 
 ## Console desks
 
@@ -113,8 +120,8 @@ AUv3 runs in its own sandbox, so it can have different preferences.
 - `browser.txt` stores the collection, order, mono filter, and one line
   per favorite. The category and search text stay in the current window.
 - `customDocs/<name>.txt` holds your listening notes. For example, create
-  `customDocs/ToTape7.txt`, enter a note, switch to another effect, and
-  return to ToTape7. Look for **My notes** above the listening exercise.
+  `customDocs/ToTape7.txt`, enter a note, and open **Guide** on ToTape7.
+  Reopen the guide to see edits under **My notes**.
 
 Use UTF-8, keep each file within 64 KiB, and match the capitalization
 in the [app’s list](../app/README.md#command-reference). A browser with

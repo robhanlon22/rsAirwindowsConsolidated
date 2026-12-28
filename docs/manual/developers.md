@@ -7,7 +7,7 @@ same signal through the packaged plug-ins.
 
 <h2 id="signal-path">Follow the gain control</h2>
 
-1. Choose [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/?product=consolidated).
+1. Choose [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/).
    Its [catalog entry](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/struct.Entry.html)
    joins the original browser position to the
    [rsAirwindows control declaration](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/purest_gain/src/metadata.rs).

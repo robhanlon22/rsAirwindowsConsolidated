@@ -1,34 +1,21 @@
 # Set up Consolidated
 
-Open a WAV in the app or load the plug-in on a track. Get to know the
-[effect browser](#browser), try the [listening tests](#listen), or
-[mix through Console8](#console).
+Switch effects on a track or [open a WAV](#app) in the app. Try the
+[listening tests](https://robhanlon22.github.io/rsAirwindows/start/#listen)
+or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#console).
 
-![Galactic in the Recommended collection, with the listening notes and Airwindopedia open](screens/Galactic.png)
+![Galactic selected in the Recommended collection with five reverb controls and input and output meters](screens/Galactic.png)
 
 <!-- downloads -->
 
-<h2 id="app">Run the app</h2>
-
-1. Open `dist/rsAirwindowsConsolidated.app` on macOS,
-   `dist/rsAirwindowsConsolidated.exe` on Windows, or
-   `dist/rsAirwindowsConsolidated` on Linux.
-2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
-   (<kbd>⌘O</kbd> on macOS, <kbd>Ctrl+O</kbd> elsewhere).
-3. Turn down your monitors and choose **Loop WAV**. Choose **Pause**
-   to hold your place or **Stop** to start the next loop at the beginning.
-
-Playback follows the default output device. For live sound, use
-headphones to prevent feedback. Set the default input and output to the
-same rate between 44.1 and 192 kHz, then choose **Monitor input**.
-
 <h2 id="browser">Choose an effect</h2>
 
-The first window opens on [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/?product=consolidated).
+The first window opens on [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/).
 Click **Recommended** to change collections. Choose **All effects** to see
-the whole directory or [Console desks](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=desks)
-for the custom editors. [Basic](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=basic)
-is a short list of essentials. [Latest](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=latest)
+the whole [directory](https://robhanlon22.github.io/rsAirwindows/) or
+[Console desks](https://robhanlon22.github.io/rsAirwindows/?category=desks)
+for the custom editors. [Basic](https://robhanlon22.github.io/rsAirwindows/?category=basic)
+is a short list of essentials. [Latest](https://robhanlon22.github.io/rsAirwindows/?category=latest)
 follows the original collection. Hide the browser with the sidebar button
 at the top left. Click the current effect name to search again.
 
@@ -38,17 +25,14 @@ at the top left. Click the current effect name to search again.
 - Choose a category, then use the arrows beside the effect name
   to step through the list. Click **A–Z** to switch to Chris’s order
   within each category.
-- Use **Guide** to expand the listening notes. Scroll to read the signal
-  path and Chris’s Airwindopedia entry where available. Choose **Controls**
-  to return.
 - Choose **Start with** in the three-dot menu to change the effect that
   opens in a new instance. A saved DAW session remembers its own choice.
 
-Press F4 for collections, F6 for categories, F7 for the guide and F10 for
-options. Use the arrows and Enter to choose a menu item. If your DAW uses
-these keys, click the matching control in the editor.
+Press F4 for collections, F6 for categories and F10 for options. Use the
+arrows and Enter to choose a menu item. If your DAW uses these keys,
+click the matching control in the editor.
 
-### Adjust a control
+<h2 id="adjust">Adjust a control</h2>
 
 Drag a dial up or down. Hold Shift for finer changes. Double-click to
 reset. In the standard editor, click the value to choose a menu item or
@@ -71,13 +55,25 @@ channel setting at the foot of the window to hear either the left channel
 or the average of both. The menu’s **Mono-compatible only** option filters
 the list.
 
-<h3 id="favorites">Keep favorites and notes</h3>
+<h2 id="guide">Read the effect guide</h2>
+
+Choose **Guide** or press F7. The text takes the place of the controls.
+You can read the listening notes, Chris Johnson’s Airwindopedia entry
+when available, and the signal path offline. For example, try
+[Galactic’s Airwindopedia entry](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/#airwindopedia).
+
+Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and
+End jump to the top and bottom. Choose **Controls** or press Escape
+to return. The input and output meters keep running while you read.
+
+<h2 id="favorites">Keep favorites and notes</h2>
 
 Click the star beside an effect, then choose **Favorites** in the browser.
-The manual’s [Saved](https://robhanlon22.github.io/rsAirwindows/consolidated/?category=saved)
-list lives in your web browser. To copy it to the app, close the plug-in
-windows and app and add the generated lines to `browser.txt` in the
-folder below. Create the file if needed and keep the existing settings.
+The manual’s [Saved](https://robhanlon22.github.io/rsAirwindows/?category=saved)
+list lives in your web browser. In **Saved**, open **Use in Consolidated**
+and copy the favorites. Close the app and plug-in windows, then append
+the lines to `browser.txt` in the folder below. Create the file if
+needed and keep the existing settings.
 
 - macOS `~/Library/Application Support/rsAirwindowsConsolidated/`
 - Windows `%APPDATA%\rsAirwindowsConsolidated\`
@@ -85,13 +81,28 @@ folder below. Create the file if needed and keep the existing settings.
   under `$XDG_CONFIG_HOME`
 
 For a private listening note, create `customDocs/Galactic.txt` in that
-folder. Save it as UTF-8 and reopen the effect. Use the name at the top
-of any other effect page to add notes for that effect.
+folder. Save it as UTF-8 and reopen **Guide** on Galactic. Look for
+**My notes**. For another effect, use the exact name at the top of
+its page.
+
+<h2 id="app">Run the app</h2>
+
+1. Open `dist/rsAirwindowsConsolidated.app` on macOS,
+   `dist/rsAirwindowsConsolidated.exe` on Windows, or
+   `dist/rsAirwindowsConsolidated` on Linux.
+2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
+   (<kbd>⌘O</kbd> on macOS, <kbd>Ctrl+O</kbd> elsewhere).
+3. Turn down your monitors and choose **Loop WAV**. Choose **Pause**
+   to hold your place or **Stop** to start the next loop at the beginning.
+
+Playback follows the default output device. For live sound, use
+headphones to prevent feedback. Set the default input and output to the
+same rate between 44.1 and 192 kHz, then choose **Monitor input**.
 
 <h2 id="check">Check the level</h2>
 
 Choose **All effects**, press <kbd>/</kbd>, and type `Slow Fade`.
-Highlight [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/?product=consolidated)
+Highlight [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/)
 and press Enter. You can also open the app directly on this effect.
 
 ```sh

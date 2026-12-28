@@ -186,7 +186,8 @@ pub(super) fn run(session: Session, path: Option<PathBuf>, check: bool) {
             ]),
         ]);
         cx.on_window_closed(|cx, _| cx.quit()).detach();
-        let mut initial = size(px(1200.), px(750.));
+        let editor = session.size();
+        let mut initial = size(px(editor.width as f32), px(editor.height as f32));
         if let Some(screen) = cx.primary_display() {
             let available = screen.visible_bounds().size;
             initial.width = initial.width.min(available.width * 0.95);

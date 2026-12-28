@@ -2,8 +2,8 @@
 
 rsAirwindowsConsolidated puts **568 Airwindows effects in one plug-in**.
 Loop a phrase and search for `Reverb` to try different spaces on the
-same recording. Read the listening notes and Chris Johnson’s Airwindopedia
-beside the controls. Star the effects you want to hear again.
+same recording. Star the effects you want to hear again. Open **Guide**
+for listening notes and Chris Johnson’s Airwindopedia, even offline.
 
 Each instance runs one effect. Insert it on a track, open a WAV in
 the standalone app, render a new file from the command line, or patch
@@ -21,7 +21,7 @@ Chris Johnson created [Airwindows](https://www.airwindows.com/).
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="editor/Galactic-light.png">
-  <img alt="Galactic selected in the browser, with five reverb controls above listening notes and the Airwindopedia article" src="docs/manual/screens/Galactic.png">
+  <img alt="Galactic selected in the Recommended collection with five reverb controls and input and output meters" src="docs/manual/screens/Galactic.png">
 </picture>
 
 ## Build
