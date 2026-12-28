@@ -1,7 +1,7 @@
 # rsAirwindows Consolidated for VCV Rack 2
 
-Patch one module and switch between 568 effects without repatching
-the inputs. Rack supplies its own controls. The first ten effect
+Consolidated is a VCV Rack 2 module that lets you choose from 568
+audio effects without moving your cables. The first ten effect
 parameters have a knob, a depth control, and a control voltage (CV) input.
 
 ## Install the module
@@ -15,29 +15,24 @@ file into the matching folder and relaunch Rack. Rack unpacks it for you.
 | Apple silicon | `-mac-arm64.vcvplugin` | `plugins-mac-arm64/` |
 | x86-64 Linux | `-lin-x64.vcvplugin` | `plugins-lin-x64/` |
 
-## Patch a reverb
+## Signal and control limits
 
-1. Set Rack to 44.1–192 kHz. Turn down your monitors. The module
-   treats ±5 V as digital full scale. Generators and high gain settings
-   can produce loud signals.
-2. Add **rsAirwindows → Consolidated**. Patch a short sound into **IN L**
-   and both outputs to a mixer. For a stereo source, connect **IN R** too.
-3. Leave **Galactic** selected. Turn the **Dry/Wet** knob down
-   to hear the original attack alongside the reverb. Center the small
-   depth knob to turn off modulation.
-4. Choose **Guide** to read the listening notes, Chris Johnson’s
-   Airwindopedia article and the signal path offline. Click outside the
-   guide to return.
+- The module runs at 44.1–192 kHz. Other rates silence it.
+  At the default input trim, ±5 V corresponds to digital full scale.
+  Start at low monitor levels. Generators and high gain settings can
+  produce loud signals.
+- Switching effects cuts off the old tail. CV cables and depth settings
+  stay in place, so check what each cable controls after a switch.
+- Keep **DCVoltage** and **DitherFloat** out of live patches. Disconnect
+  the outputs before stepping through **All effects** or **Latest**.
+  Leave **Include effect when randomizing** off. It can pick any of
+  the 568 effects, even outside the selected collection.
+- The default four-frame block adds three samples of delay on top of
+  the effect’s own latency.
 
-Click the effect name and type `PurestGain`. Press Enter to load the
-first match. Switching cuts off the old tail. For effects with more
-than ten controls, click the **+** count near the bottom for additional
-sliders. Right-click the panel for **Routing**, **Collection**, and
-**Lock effect**.
-
-The default four-frame block adds three samples of delay before any
-delay in the effect itself. The [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-covers larger blocks, the six routing modes, polyphonic CV, and MixMaster.
+The [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/#first-patch)
+covers the first patch, extra controls, block sizes, polyphonic CV,
+and the six routing modes including MixMaster.
 
 ## Build
 

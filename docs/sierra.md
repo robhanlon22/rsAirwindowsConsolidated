@@ -1,10 +1,15 @@
 # Build Consolidated for macOS Sierra
 
-This one-off port targets **64-bit Intel hosts on macOS 10.12**.
-For Ableton Live 9, build only the AUv2 component. The first build 431
-port passed under Rosetta on a newer Mac, but in Live 9 the editor opened
-with silent input and output meters for both Galactic and Madoggy.
-Audio on that setup remains unconfirmed.
+This one-off port adapts build 431 for **64-bit Intel hosts on macOS
+10.12**. For Ableton Live 9, build only the AUv2 component. For current
+Macs, use the [standard build](../README.md#build).
+
+The Live 9 test used a stereo track at 48 kHz with a 128-frame buffer.
+The first build opened with silent meters on Galactic and Madoggy. A
+test under Rosetta on a newer Mac missed this problem. In R2, the level
+stayed the same when the tester turned **Output** all the way down.
+The diagnostic showed `Render -10878`. The tester reported working audio
+in R3. That result applies to the one-off AU build.
 
 Work in a fresh directory on a recent Mac with Xcode. Keep the normal
 release build, plug-in IDs, parameter order, state format and DSP intact.
@@ -19,9 +24,10 @@ It carries the build number used by Cargo and the Audio Unit. GitHub's
 automatic source archive reports build 0. Use Rust 1.101.0 with
 `rustup target add x86_64-apple-darwin --toolchain 1.101.0`.
 
-If you have the local `rsAirwindowsConsolidated-431-Sierra-AU-R2-agent-kit.zip`,
-follow `port/README.md` with Python 3.12 or later. It includes the AU-only
-build, a pull-based test host and a diagnostic footer. The original
+The local `rsAirwindowsConsolidated-431-Sierra-AU-R2-agent-kit.zip`
+contains a pull-based test host and diagnostic footer. Its
+`port/README.md` needs Python 3.12 or later. Treat R2 as a way to
+reproduce the bypass problem. The earlier
 `rsAirwindowsConsolidated-431-Sierra-build-kit.zip` predates the Live 9
 report. The following notes cover a manual port.
 
@@ -146,8 +152,11 @@ Build 431’s `AudioUnitProcess` test supplies samples directly. Also test
 128 frames. Start with silence, then feed distinct left and right signals
 through PurestGain at unity. Check the samples and the silence flag.
 
-On the destination Mac, compare host bypass with PurestGain, then try
-Galactic and Madoggy. Check both meters during playback. Drag a control,
+On the destination Mac, play a steady signal through PurestGain. Leave
+**Slow Fade** at 100% and set **Gain** to −6 dB. Toggle bypass and
+check for a 6 dB difference after the level settles. If the level stays
+the same, check the render status and input callback. Try Galactic and
+Madoggy and watch both meters during playback. Drag a control,
 resize and reopen the editor, then save and reload the session. To
 exercise a console, select **All effects** and search for **ConsoleX3**.
 From **Recommended**, the first Return can widen the

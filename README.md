@@ -1,13 +1,15 @@
 # rsAirwindows Consolidated
 
-rsAirwindowsConsolidated puts **568 Airwindows effects in one plug-in**.
-Loop a phrase and search for `Reverb` to try different spaces on the
-same recording. Star the effects you want to hear again. Open **Guide**
-for listening notes and Chris Johnson’s Airwindopedia, even offline.
+rsAirwindows Consolidated is a plug-in that puts 568 Airwindows audio
+effects in one window. You can try different reverbs, compressors, or
+tape sounds on the same track without replacing the plug-in. The
+standalone app lets you hear the same effects on a WAV file or live
+input without opening your recording software.
 
-Each instance runs one effect. Insert it on a track, open a WAV in
-the standalone app, render a new file from the command line, or patch
-the module into VCV Rack 2.
+Search by effect or control name. The built-in **Guide** includes Chris
+Johnson’s Airwindopedia and works offline. Each instance runs one effect.
+To build a chain, use several copies or the
+[individual plug-ins](https://github.com/robhanlon22/rsAirwindows).
 
 This is an experimental, independent Rust port of Paul Walker’s
 [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).
@@ -34,94 +36,56 @@ A Git checkout or GitHub’s automatic source archive reports build `0`.
 Install [rustup](https://rustup.rs/) and the tools for your platform.
 [The toolchain file](rust-toolchain.toml) selects Rust 1.101.0.
 
-- **macOS 14 or later** — [Xcode Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/).
-- **Windows** — Visual Studio Build Tools with **Desktop development with C++**
-  and the Windows SDK.
-- **Linux** — a C++ compiler and the [Linux build dependencies](CONTRIBUTING.md#linux-build-dependencies).
+| Platform | Build tools | Desktop plug-ins |
+| --- | --- | --- |
+| macOS 14 or later | [Xcode Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools/) | CLAP, VST3, AUv2, experimental AUv3 |
+| Windows | Visual Studio Build Tools with **Desktop development with C++** and the Windows SDK | CLAP, VST3 |
+| Linux | C++ compiler and [Linux build dependencies](CONTRIBUTING.md#linux-build-dependencies) | CLAP, VST3, LV2 |
 
-From the folder containing `Cargo.toml`, build the standalone app.
+From the folder containing `Cargo.toml`, build the standalone app or
+skip to the [plug-in build](#install-a-plug-in).
 
 ```sh
 cargo xtask package app
 ```
 
-The first build fetches the locked dependencies, including the pinned
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows) crates.
-It writes to `dist/` and leaves your plug-in folders alone.
+Open `dist/rsAirwindowsConsolidated.app` on macOS,
+`dist/rsAirwindowsConsolidated.exe` on Windows, or
+`dist/rsAirwindowsConsolidated` on Linux. See the [app guide](https://robhanlon22.github.io/rsAirwindows/consolidated/#app)
+for WAV playback and live monitoring.
 
-## Run the app
-
-1. Open `dist/rsAirwindowsConsolidated.app` on macOS,
-   `dist/rsAirwindowsConsolidated.exe` on Windows, or
-   `dist/rsAirwindowsConsolidated` on Linux.
-2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
-   (⌘O on macOS, Ctrl+O elsewhere).
-3. Turn down your monitors and choose **Loop WAV**. Press **Pause**
-   to hold your place or **Stop** to return to the beginning.
-
-For live monitoring, use headphones and set the default input and
-output devices to the same sample rate before choosing **Monitor input**.
-
-## Choose an effect
-
-1. Choose **All effects**, press **/** and type `Slow Fade`. The browser
-   searches control names as well as effect names and categories.
-2. Highlight **PurestGain** with the arrow keys and press Enter.
-   Leave **Slow Fade**, its second control, at 100%.
-3. Click the value under **Gain**, type `-6` and press Enter. Toggle
-   **Bypass** to hear the original level. The processed signal should
-   settle 6 dB below it. Double-click the dial to reset it.
-
-To [render the same gain change](app/README.md#enter-control-values)
-without opening an audio device, use `1=-6` for the first control. The
-renderer writes a new stereo 32-bit float WAV at the input sample rate.
-
-Choose **Console desks** for the [13 custom editors](editor/README.md#console-desks).
-Click the sidebar button at the top left to give the desk more room.
-Resize the window to rearrange the controls. Use calibrated readouts
-where available.
-
-![ConsoleX3 with filters, EQ, dynamics, and output meters arranged as a mixing desk](docs/manual/screens/ConsoleX3.png)
+Keep **DCVoltage** and **DitherFloat** offline. Stop app playback and
+input monitoring. In a recording program, disconnect the test track
+from the master, sends, and hardware outputs. Use the
+[offline renderer](app/README.md) and inspect the samples without playback.
 
 ## Install a plug-in
 
 Run `cargo xtask package` to build the app and all desktop plug-ins for
-your platform. To build just one, see the [build commands](CONTRIBUTING.md#build-a-format).
-[INSTALL.txt](INSTALL.txt) lists the files to copy and where they go.
-
-| Platform | Desktop plug-ins |
-| --- | --- |
-| macOS 14 or later | CLAP, VST3, AUv2, and experimental AUv3 |
-| Windows | CLAP and VST3 |
-| Linux | CLAP, VST3, and LV2 |
+your platform, or [build one format](CONTRIBUTING.md#build-a-format).
+Copy the files listed in [INSTALL.txt](INSTALL.txt), then rescan for
+**rsAirwindowsConsolidated** under **rsAirwindows**.
 
 For a **32-bit x86 host** on Windows or Linux, use the
-[i686 build](CONTRIBUTING.md#32-bit-hosts). Match the host process even
-when a 64-bit host uses 32-bit samples.
+[i686 build](CONTRIBUTING.md#32-bit-hosts). Match the host’s architecture,
+regardless of the audio sample format.
 
 For [VCV Rack 2](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-on Apple silicon or x86-64 Linux, [build and patch the Rack module](rack/README.md)
+on Apple silicon or x86-64 Linux, [build the Rack package](rack/README.md)
 separately.
 
-In a DAW, look for **rsAirwindowsConsolidated** under **rsAirwindows**.
-Changing effects resets the effect controls and cuts off any tail.
-The trims, bypass, mono output choice, and automation lanes stay with
-the instance. A lane for **Gain** on PurestGain will control **Replace**
-if you switch to Galactic. Use separate instances to keep both sounds
-and their automation.
+If a track has automation, try other effects in a second instance.
+[Automation follows the control’s position](PORTING.md#saved-sessions-and-automation),
+so switching effects can change what a recorded move controls.
 
 ## Verify and contribute
 
-The [Rust engine](engine/README.md) runs the same processors as
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows), which also
-offers each effect as a separate plug-in. The app and DAW plug-ins
-share a [resizable editor](editor/README.md) built with [GPUI](https://gpui.rs).
-[rsMeter](https://github.com/robhanlon22/rsMeter) is the companion analyzer.
-
-See the [porting notes](PORTING.md) for sample rates, automation, and
-saved state. The [validation record](VALIDATION.md) explains the
-comparisons with the original C++. The [contributor guide](CONTRIBUTING.md)
-covers tests and native host checks.
+The app and desktop plug-ins share a [Rust engine](engine/README.md)
+and [resizable editor](editor/README.md). See the [porting notes](PORTING.md)
+for timing and saved state, the [validation record](VALIDATION.md) for
+comparisons with the original C++, and [Contributing](CONTRIBUTING.md)
+for host checks. [rsMeter](https://github.com/robhanlon22/rsMeter) is the
+companion analyzer.
 
 ## Credits
 

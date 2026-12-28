@@ -11,29 +11,32 @@
 //! - On a control thread, [change effects](Session::select), [save](Session::state)
 //!   or [restore](Session::restore) the settings, and release the last handle.
 //!
-//! # Lower the level by 6 dB
+//! # Change the reverb mix halfway through a block
 //!
-//! The first control of PurestGain uses decibels. Parse the displayed value
-//! once and store the normalized setting before processing 64 stereo frames.
+//! Galactic starts fully wet. Parse its fifth control on the control thread.
+//! The automation event brings the dry signal back in at frame 32. The
+//! processor smooths the change over the remaining frames.
 //!
 //! ```
 //! use airwindows_dsp::Precision;
 //! use airwindows_manual::find;
 //! use rs_consolidated::{Layout, Parameters, Session};
 //!
-//! let gain = find("PurestGain").expect("catalog entry");
-//! let session = Session::new(gain);
-//! let value = gain.parse(0, "-6 dB").expect("display value");
-//! assert_eq!(value, 0.425);
-//! assert!(session.set(0, value));
-//! assert_eq!(session.activate(48_000.0, Layout::Stereo), Some(0));
+//! let reverb = find("Galactic").expect("catalog entry");
+//! let session = Session::new(reverb);
+//! let mix = reverb.parse(4, "20%").expect("Dry/Wet");
+//! assert_eq!(mix, 0.2);
+//! assert_eq!(session.activate(44_100.0, Layout::Stereo), Some(0));
 //!
 //! let mut left = [0.25; 64];
 //! let mut right = [-0.25; 64];
-//! let mut block = session.block().expect("one active callback");
-//! block.render(Precision::Double, &mut left, &mut right, 0);
-//! assert!(left[63] > 0.0 && left[63] < 0.25);
-//! assert!(right[63] < 0.0 && right[63] > -0.25);
+//! {
+//!     let mut block = session.block().expect("one active callback");
+//!     block.automate(Precision::Double, &mut left, &mut right, [(32, 4, mix)]);
+//! }
+//! assert_eq!(session.value(4), mix);
+//! assert!(left[63] > left[31]);
+//! assert!(right[63] < right[31]);
 //! ```
 //!
 //! [`Session::activate`] returns the delay in host frames. Here `Some(0)`

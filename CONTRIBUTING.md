@@ -1,9 +1,10 @@
 # Contributing to rsAirwindowsConsolidated
 
-Start with the [build tools](README.md#build) and a full clone. The
-[reference comparisons](validation/README.md) read the original
-airwin2rack code from Git history. For the Rust tests alone, a numbered
-source release or shallow checkout is enough.
+You can test all 568 effects through the Rust engine without installing
+a plug-in. Install the [build tools](README.md#build) and use a full
+clone if you plan to [compare against airwin2rack](validation/README.md).
+Those tests read the original C++ from Git history. A numbered source
+release or shallow checkout is enough for the Rust tests alone.
 
 ```sh
 git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
@@ -11,10 +12,8 @@ cd rsAirwindowsConsolidated
 cargo test --locked -p rs-consolidated
 ```
 
-Run commands from the workspace root. The first test exercises the
-engine, including all 568 processors, without building an editor or
-loading a plug-in. The [source map](PORTING.md#where-the-behavior-lives)
-connects the Rust implementation to the original code.
+Run commands from the workspace root. The [source map](PORTING.md#where-the-behavior-lives)
+connects each Rust module to the original code.
 
 ## Check a change
 
@@ -168,9 +167,9 @@ The desktop `package` and `verify` commands omit Rack.
 
 ## Sync with Airwindows
 
-Use the [Consolidated sync skill](.agents/skills/airwindows-consolidated-sync/SKILL.md)
-to review both sources. From a full clone, run the inventory with
-Python 3.11 or later.
+Two projects supply the effect implementations and the reference
+browser. To see what changed in each one, run the inventory from a
+full clone with Python 3.11 or later.
 
 ```sh
 python3 -B .agents/skills/airwindows-consolidated-sync/scripts/upstream_delta.py --fetch
@@ -178,7 +177,9 @@ python3 -B .agents/skills/airwindows-consolidated-sync/scripts/upstream_delta.py
 
 The helper fetches both public tips, lists the changes since each pin,
 and compares the original menu with the [offline registry](https://github.com/robhanlon22/rsAirwindows/tree/main/manual).
-It leaves your branch, index, working files, and pins unchanged.
+It leaves your branch, index, working files, and pins unchanged. The
+[sync checklist](.agents/skills/airwindows-consolidated-sync/SKILL.md)
+covers the checks for each source.
 
 - [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) supplies
   Rust crates. Update their revision together in [Cargo.toml](Cargo.toml)

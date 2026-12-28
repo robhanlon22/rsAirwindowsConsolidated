@@ -1,7 +1,8 @@
 # Compare a change
 
-Start with the smallest test that exercises your change. If a problem
-appears only in a host, build and load that format next. See
+The engine tests run the effects directly. Use them to check a change
+to the sound or control values. If a problem appears only in one host,
+build and load that plug-in format next. See
 [validation results and limits](../VALIDATION.md) for the pass criteria.
 
 | What changed | Start here |
@@ -158,8 +159,8 @@ The module uses Rack’s own font at runtime.
 Reproduce a sound difference with the same effect, settings, layout,
 rate, precision, block size, and starting history.
 
-1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/7610ff1cf4af22aa638f627c0d660a331758a287/validation/provenance.csv)
-   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/7610ff1cf4af22aa638f627c0d660a331758a287/validation/PROVENANCE.md)
+1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/validation/provenance.csv)
+   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/validation/PROVENANCE.md)
    for calibration or intentional changes.
 2. Compare the direct processor with the [Consolidated session](../engine/README.md).
    If the first difference occurs here, inspect trims, mono folding,

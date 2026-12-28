@@ -1,87 +1,80 @@
 # Play and render WAV files
 
-Use the [standalone app](../README.md#run-the-app) to adjust an effect
-while a phrase loops. Use `--render` to apply explicit settings to the
-whole file at its original sample rate. The command starts with the
-effect’s factory settings. It cannot see the dials in an open window.
+The [standalone app](../README.md#build) runs one Airwindows effect on
+a looping WAV or live input. The command-line renderer processes a file
+without opening a window or audio device. See [the manual](https://robhanlon22.github.io/rsAirwindows/consolidated/#app)
+to try Galactic on a drum loop.
 
 ## Compare two effects
 
-1. Drop a mono or stereo WAV onto the app, or press **⌘O** on macOS or
-   **Ctrl+O** on Windows and Linux. Opening a file leaves playback stopped.
-2. Turn down your monitors. Choose **Loop WAV**. Use **Pause** to hold
-   your place and **Loop WAV** to continue. **Stop** closes the stream.
-   The next loop starts at the beginning.
-3. Choose **All effects**. Search for `Galactic` and press Enter. Listen
-   through the loop boundary to hear the reverb carry into the next pass.
-4. Choose **Galactic2** to try a different processor. Switching starts
-   a fresh history. To hear both tails, render each to its own file.
+**Open WAV** accepts a mono or stereo file and leaves playback stopped.
+Drop another file onto the window or press ⌘O on macOS or Ctrl+O on
+Windows and Linux to replace it. Start at a low monitor level.
 
-Press **⌘O** or **Ctrl+O** again to replace the loaded file. For search,
-favorites, and startup choices, see [the editor](../editor/README.md).
+| Control | Playback |
+| --- | --- |
+| **Loop WAV** | Start or resume. The effect keeps its history across loop boundaries. |
+| **Pause** | Hold the playback position and the effect’s history. |
+| **Stop** | Close the stream. The next loop starts at the beginning. |
+
+Switching effects cuts off the old tail. Render each effect to a
+separate file to compare both tails. The [editor reference](../editor/README.md)
+covers search, favorites, and startup choices.
 
 ## Monitor the default input
 
-Use headphones and begin with a low output level. A microphone close
-to a speaker can feed the processed signal back into the input.
-
-1. Set the system’s default input and output to the same sample rate
-   between 44.1 and 192 kHz.
-2. Choose **Monitor input**. Allow microphone access if prompted.
-   Check the device name in the transport.
-3. Choose **Stop** to release both devices.
+Check the startup effect before monitoring. Keep **DCVoltage** and
+**DitherFloat** offline. Use headphones and start at a low level to
+avoid microphone feedback.
+**Monitor input** requires the default input and output devices to run
+at the same rate between 44.1 and 192 kHz. The transport shows the
+input device name. **Stop** releases both devices.
 
 The app uses the first two channels, copies a mono input to both sides,
 and averages the two outputs for a mono device. Extra output channels
-stay silent. Playback uses the default output rate. If a WAV runs at a
-different rate, a worker converts the file before the effect sees it.
-Live monitoring requires matching device rates.
+stay silent. WAV playback follows the default output rate. If the rates
+differ, the app converts the file before applying the effect.
 
 ## Render a file
 
-From the [workspace root](../README.md#build), use an existing
-`input.wav` and a **new** output path. This example feeds eight seconds
-of silence through Galactic after the file ends so the reverb can decay.
+Use `--render NAME input.wav output.wav` with an existing input file and
+a **new** output path. See [the reverb example](https://robhanlon22.github.io/rsAirwindows/consolidated/#render)
+for a full command that keeps the tail after the file ends.
 
-```sh
-cargo run --locked --release -p rs-consolidated-app -- --render Galactic input.wav hall.wav --tail 8
-```
+Each render starts from factory settings. Supply any edits from the
+window as arguments. The renderer processes the file once at its
+original rate, removes the reported delay, and writes stereo 32-bit
+float samples. A mono source feeds both sides. Peaks can exceed digital
+full scale, so start playback at a low level.
 
-A ten-second input produces an eighteen-second file. The renderer
-writes stereo 32-bit float samples, removes the latency reported by the
-processor, and preserves the input sample rate. A mono source feeds both
-sides. Listen with the output low when testing a high-gain setting.
-Float files can contain levels above digital full scale.
+**DCVoltage** and **DitherFloat** are offline tests. Stop playback and
+input monitoring first. Use the render commands in the
+[DCVoltage](https://robhanlon22.github.io/rsAirwindows/plugins/dcvoltage/#consolidated)
+and [DitherFloat](https://robhanlon22.github.io/rsAirwindows/plugins/ditherfloat/#consolidated)
+guides. Inspect the samples in an offline analyzer. Never play the
+output files.
 
 ### Enter control values
 
-The [manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
-lists each effect’s controls in order. Count from **1** on the command
-line. Each setting is one argument. Quote the whole argument when a menu
-item or a path contains spaces.
+Count controls from **1** in the order on the
+[effect page](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/#controls).
+Each control takes one argument. Quote paths or arguments with spaces.
 
 | Argument | Result |
 | --- | --- |
-| `1=-6` | Set **Gain** on PurestGain to −6 dB. |
-| `1=@0.425` | Set the same gain using normalized travel from `0` to `1`. |
+| `5=20` | Set Galactic’s fifth control, **Dry/Wet**, to 20%. |
+| `5=@0.2` | Set the same value using normalized dial travel from `0` to `1`. |
 | `"4=Gain Match"` | Choose **Gain Match** for **Mode**, the fourth control on ADClip7. |
 | `in=-3 out=-3` | Reduce the level by 3 dB before the effect and another 3 dB after it. |
-| `--tail 0.25` | Add a quarter second, rounded to the nearest sample frame. |
-
-For example, compare the two gain settings on the same recording.
-The output samples should match.
-
-```sh
-cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav db.wav 1=-6
-cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav dial.wav 1=@0.425
-```
+| `--tail 8` | Feed the effect eight seconds of silence after the file ends to capture its decay. |
 
 ### Input and output limits
 
 - Use a nonempty mono or stereo WAV. The [reader](src/wave.rs) accepts
   integer PCM and 32-bit float. Offline renders require 44.1–192 kHz.
-- `--tail` defaults to zero and accepts 0 to 3,600 seconds. Include the
-  tail when checking the WAV size limit of 536,870,901 stereo frames.
+- `--tail` defaults to zero and accepts 0 to 3,600 seconds, including
+  fractions. The renderer rounds to the nearest frame. The WAV size
+  limit is 536,870,901 stereo frames including the tail.
 - Use a writable destination folder. The renderer finishes a temporary
   file there before publishing it under the requested name. If decoding
   fails or another process creates the output first, it leaves the

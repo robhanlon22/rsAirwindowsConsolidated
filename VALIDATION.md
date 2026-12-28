@@ -1,7 +1,9 @@
 # Validation
 
-Use the [comparison guide](validation/README.md) to reproduce a check.
-Choose the reference according to the question you want to answer.
+Consolidated combines the original browser’s collections with the
+rsAirwindows processors. The tests compare each part with the project
+that supplies it. To repeat a check, use the
+[comparison guide](validation/README.md).
 
 | Question | Reference |
 | --- | --- |
@@ -11,7 +13,7 @@ Choose the reference according to the question you want to answer.
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/7610ff1cf4af22aa638f627c0d660a331758a287/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 

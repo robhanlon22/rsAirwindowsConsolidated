@@ -5,7 +5,7 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
-## Unreleased
+## [v435](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v435) — 2026-12-28
 
 - New windows open at 1,200 × 500. The 16 Audio Unit starting presets
   use this height and keep the same sound settings. Sessions remember
@@ -14,9 +14,23 @@ version number from that checkout.
   exercises, Airwindopedia and the signal path offline. Escape returns
   to the controls. DCVoltage and DitherFloat keep their warnings visible.
 
+## [v434](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v434) — 2026-12-28
+
+- The editor skips redraws when the highlighted control, meter bars,
+  and clip indicators stay the same. The console histories keep moving.
+
+## [v433](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v433) — 2026-12-27
+
 - AUv2 accepts input callbacks and connections on global or input scope.
   The first editor window fits the screen. Smaller windows keep text
   larger by showing fewer browser rows and wrapping long summaries.
+
+## [v431](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v431) — 2026-12-27
+
+- Clicking an effect leaves the list in place. Keyboard navigation
+  scrolls only far enough to show the selection.
+
+## [v430](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v430) — 2026-12-27
 
 - The smaller toolbar leaves more room for the effect list and notes.
   Use the sidebar button to hide the browser or click the effect name
@@ -26,18 +40,22 @@ version number from that checkout.
   supplies its own stacked icon to the shared packager in
   [`664f576`](https://github.com/robhanlon22/rsAirwindows/tree/664f5762c80217279059a587407a2b4ff2d9a60c).
 
+## [v427](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v427) — 2026-12-27
+
 - The 13 Console desks reflow as the browser window changes shape. Their
   shared readouts and keyboard entry use dB, Hz and milliseconds where
-  calibrated; the X3 tape lamp now reads the signal entering the tape
+  calibrated. The X3 tape lamp reads the signal entering the tape
   stage. A resize finishes an active gesture without changing its value.
   CLAP monitor scaling preserves the chosen window shape. The suite pin
   advances to [`818fbac`](https://github.com/robhanlon22/rsAirwindows/tree/818fbac928eff22cbb0f095c6d0578d62406f2ca).
   The original processor controls, host IDs and catalog are unchanged.
 
-- Synchronize the shared rsAirwindows crates through
+## [v426](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v426) — 2026-12-26
+
+- Consolidated uses the shared rsAirwindows crates from
   [`ae64d1b4`](https://github.com/robhanlon22/rsAirwindows/tree/ae64d1b445b6cfdbfb3b369db180bd3d69662daa).
-  Consolidated continues to use its own presets and product guides;
-  the suite now builds its offline manual from crate-local data files.
+  Its offline guide uses the same text as the web manual. Consolidated
+  keeps its own presets and setup instructions.
   Effect kernels, registry, plug-in IDs and control mappings are unchanged.
 
 ## [v422](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v422) — 2026-12-26
