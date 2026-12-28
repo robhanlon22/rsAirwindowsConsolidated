@@ -8,6 +8,32 @@ use airwindows_gpui::gpui::{PlatformAtlas, Scene, WindowAppearance};
 use airwindows_manual::{Direction, Order};
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, Parameters};
 
+#[derive(PartialEq)]
+struct Level {
+    width: f32,
+    clip: bool,
+}
+
+// Snap the right edge in device pixels, including the trim's fractional
+// origin. The clip marker can light even if the bar already looks full.
+fn levels(peaks: [f32; 4], i: usize, r: Rect, scale: f32) -> [Level; 2] {
+    let start = if i == INPUT { 0 } else { 2 };
+    std::array::from_fn(|channel| {
+        let peak = peaks[start + channel];
+        let fraction = (1. + peak.log10() / 3.).clamp(0., 1.);
+        let end = ((r.x + r.w * fraction) * scale).round();
+        let width = if end <= (r.x * scale).round() {
+            0.
+        } else {
+            (end / scale - r.x).min(r.w)
+        };
+        Level {
+            width,
+            clip: peak >= 1.,
+        }
+    })
+}
+
 fn left(c: &mut Canvas<'_>, text: &str, x: f32, y: f32, size: f32, strong: bool, ink: u32) {
     let w = c.width(text, size, strong);
     c.label(text, [x + w / 2., y], size, strong, ink);
@@ -162,11 +188,11 @@ impl View {
         let colors = Palette::plum(appearance);
         let mut c = Canvas::new(root, scale, atlas, fonts, colors);
         c.rect(root, colors.surface);
-        let hover = self.target();
+        let hover = self.hover();
         if self.geometry.browse {
             self.sidebar(&mut c, hover);
         }
-        self.strip(&mut c, hover);
+        self.strip(&mut c, hover, scale);
         if let Some(desk) = self.desk.as_ref().filter(|_| self.console()) {
             desk.paint(&mut c, self.geometry.body);
             // Reflow can finish a drag during paint, before another event.
@@ -250,7 +276,13 @@ impl View {
         c.finish()
     }
 
-    fn strip(&self, c: &mut Canvas<'_>, hover: Target) {
+    pub(super) fn levels_changed(&self, before: [f32; 4], scale: f32) -> bool {
+        self.geometry.widgets().any(|(target, r)| {
+            matches!(target, Target::Knob(i) if levels(before, i, r, scale) != levels(self.peaks, i, r, scale))
+        })
+    }
+
+    fn strip(&self, c: &mut Canvas<'_>, hover: Target, scale: f32) {
         let colors = c.colors;
         let g = &self.geometry;
         let w = g.root.w;
@@ -329,7 +361,7 @@ impl View {
                         c.rect(Rect::new(x + i as f32 * 6. - 1.5, y - 1.5, 3., 3.), ink);
                     }
                 }
-                Target::Knob(i) => self.trim(c, i, r, active),
+                Target::Knob(i) => self.trim(c, i, r, active, scale),
                 Target::Bypass => {
                     let bypass = self.values[BYPASS] > 0.;
                     c.rect(
@@ -359,9 +391,8 @@ impl View {
         }
     }
 
-    fn trim(&self, c: &mut Canvas<'_>, i: usize, r: Rect, hover: bool) {
+    fn trim(&self, c: &mut Canvas<'_>, i: usize, r: Rect, hover: bool, scale: f32) {
         let colors = c.colors;
-        let start = if i == INPUT { 0 } else { 2 };
         let x = r.x;
         let active = hover || self.focus == Focus::Knob(i);
         left(
@@ -382,16 +413,18 @@ impl View {
             right(c, &text, x + r.w, r.y + 14., 14., true, color);
         });
         let width = r.w;
-        for channel in 0..2 {
-            let a = self.peaks[start + channel];
-            let f = (1. + a.log10() / 3.).clamp(0., 1.);
+        for (channel, level) in levels(self.peaks, i, r, scale).into_iter().enumerate() {
             let y = r.y + 29. + 5. * channel as f32;
             c.rect(Rect::new(x, y, width, 3.), colors.well);
             c.rect(
-                Rect::new(x, y, width * f, 3.),
-                if a >= 1. { colors.error } else { colors.fill },
+                Rect::new(x, y, level.width, 3.),
+                if level.clip {
+                    colors.error
+                } else {
+                    colors.fill
+                },
             );
-            if a >= 1. {
+            if level.clip {
                 c.rect(Rect::new(x + width + 3., y, 4., 3.), colors.ink);
             }
         }
@@ -669,9 +702,7 @@ impl View {
             let n = self.controls();
             for (i, p) in meta.params.iter().enumerate() {
                 let r = self.geometry.knob(i, n);
-                let active = hover == Target::Text(i)
-                    || hover == Target::Knob(i)
-                    || self.focus == Focus::Knob(i);
+                let active = hover == Target::Knob(i) || self.focus == Focus::Knob(i);
                 let (text, ink) = self.readout(i, colors);
                 let menu = meta.menu(i).is_some();
                 let width = r.w - 9.;
@@ -857,7 +888,7 @@ impl View {
             .as_ref()
             .map(|d| d.index)
             .or(match hover {
-                Target::Knob(i) | Target::Text(i) => Some(i),
+                Target::Knob(i) => Some(i),
                 _ => None,
             })
             .or(match self.focus {

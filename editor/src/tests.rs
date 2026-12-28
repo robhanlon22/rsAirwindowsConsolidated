@@ -9,34 +9,42 @@ fn view(name: &str) -> View {
     View::new(Session::new(find(name).unwrap()), None, None)
 }
 fn key(v: &mut View, k: Key) {
-    assert!(v.event(
-        &Event::Keyboard(KeyboardEvent {
-            key: k,
-            state: KeyState::Down,
-            ..Default::default()
-        }),
-        1.
-    ));
+    assert!(
+        v.event(
+            &Event::Keyboard(KeyboardEvent {
+                key: k,
+                state: KeyState::Down,
+                ..Default::default()
+            }),
+            1.
+        )
+        .handled
+    );
 }
 fn back_tab(v: &mut View) {
-    assert!(v.event(
-        &Event::Keyboard(KeyboardEvent {
-            key: Key::Named(NamedKey::Tab),
-            state: KeyState::Down,
-            modifiers: keyboard_types::Modifiers::SHIFT,
-            ..Default::default()
-        }),
-        1.
-    ));
+    assert!(
+        v.event(
+            &Event::Keyboard(KeyboardEvent {
+                key: Key::Named(NamedKey::Tab),
+                state: KeyState::Down,
+                modifiers: keyboard_types::Modifiers::SHIFT,
+                ..Default::default()
+            }),
+            1.
+        )
+        .handled
+    );
 }
-fn pointer(v: &mut View, x: f32, y: f32) {
-    v.event(
+fn pointer(v: &mut View, x: f32, y: f32) -> bool {
+    let response = v.event(
         &Event::Mouse(MouseEvent::CursorMoved {
             position: PhysicalPosition::new(x.into(), y.into()),
             modifiers: Default::default(),
         }),
         1.,
     );
+    assert!(response.handled);
+    response.redraw
 }
 fn down(v: &mut View) {
     v.event(
@@ -47,6 +55,119 @@ fn down(v: &mut View) {
         1.,
     );
 }
+#[test]
+fn motion_repaints_only_the_visible_highlight_and_keeps_the_latest_hit() {
+    let mut v = view("PurestGain");
+    let knob = v.geometry.knob(0, v.controls());
+    let [x, y] = knob.mid();
+    assert!(pointer(&mut v, x, y));
+    assert!(!pointer(&mut v, x + 1., y));
+    let [x, y] = airwindows_editor::Canvas::dial_value_center(knob);
+    assert!(!pointer(&mut v, x, y));
+    assert_eq!(v.target(), Target::Text(0));
+    down(&mut v);
+    assert!(v.typing.is_some());
+    v.cancel();
+
+    let [x, y] = v
+        .geometry
+        .widgets()
+        .find(|(t, _)| *t == Target::Search)
+        .unwrap()
+        .1
+        .mid();
+    assert!(pointer(&mut v, x, y));
+    let [x, y] = v.geometry.sidebar()[0].1.mid();
+    assert!(pointer(&mut v, x, y));
+    assert_eq!(v.target(), Target::Search);
+    assert!(!pointer(&mut v, x + 2., y));
+    key(&mut v, Key::Named(NamedKey::F10));
+    assert!(v.menu_cursor.is_some());
+    assert!(pointer(&mut v, x, y));
+    assert!(!pointer(&mut v, x + 2., y));
+    let [x, y] = v
+        .geometry
+        .menu_item(Menu::Options, 0, 4, v.controls())
+        .mid();
+    assert!(pointer(&mut v, x, y));
+    assert!(!pointer(&mut v, x + 1., y));
+    let leave = Event::Mouse(MouseEvent::CursorLeft);
+    assert!(v.event(&leave, 1.).redraw);
+    assert!(!v.event(&leave, 1.).redraw);
+    v.session.select(find("Galactic").unwrap());
+    assert!(v.event(&leave, 1.).redraw);
+}
+
+#[test]
+fn guide_drains_console_history_but_only_visible_levels_trigger_a_paint() {
+    let mut v = view("ConsoleX3");
+    v.session
+        .activate(48_000., rs_consolidated::Layout::Stereo)
+        .unwrap();
+    v.tick(1.);
+    click(&mut v, Target::Read);
+    assert!(v.read);
+    let mut witness = v.session.panel().reader;
+    let render = |session: &Session, level| {
+        let mut l = [level; 4096];
+        let mut r = l;
+        session
+            .block()
+            .unwrap()
+            .render(airwindows_dsp::Precision::Double, &mut l, &mut r, 0);
+    };
+    render(&v.session, 0.);
+    let mut frames = 0;
+    witness.drain(|_| frames += 1);
+    assert!(frames > 0);
+    assert!(!v.tick(1.));
+    assert!(!v.desk.as_mut().unwrap().refresh());
+
+    v.session.set(0, 0.37);
+    assert!(!v.tick(1.));
+    assert_eq!(v.values[0], v.session.value(0));
+    v.session.set(INPUT, 0.25);
+    assert!(v.tick(1.));
+    render(&v.session, 0.4);
+    assert!(v.tick(1.));
+    click(&mut v, Target::Read);
+    assert!(v.console());
+    render(&v.session, 0.);
+    assert!(v.desk.as_mut().unwrap().refresh());
+}
+
+#[test]
+fn peak_decay_survives_quiet_and_clipped_frames_and_follows_device_pixels() {
+    let mut v = view("Galactic");
+    v.peaks = [2.; 4];
+    assert!(!v.tick(1.));
+    assert_eq!(v.peaks, [1.72; 4]);
+    for _ in 0..3 {
+        assert!(!v.tick(1.));
+    }
+    assert!(v.tick(1.));
+    v.peaks = [0.0009; 4];
+    for _ in 0..5 {
+        assert!(!v.tick(1.));
+    }
+    assert_eq!(v.peaks, [0.; 4]);
+
+    // Move the right edge a third of a point. The default trims are 142
+    // points wide and start on integer coordinates.
+    let at = |edge: f32| 10_f32.powf(3. * (edge / 142. - 1.));
+    for channel in 0..4 {
+        let before = [at(71.); 4];
+        v.peaks = before;
+        v.peaks[channel] = at(71.333);
+        assert!(!v.levels_changed(before, 1.));
+        assert!(v.levels_changed(before, 2.));
+        v.peaks = [0.99999; 4];
+        let below = v.peaks;
+        v.peaks[channel] = 1.;
+        assert!(v.levels_changed(below, 1.));
+    }
+}
+
 #[test]
 fn keyboard_search_empty_results_and_selection() {
     let mut v = view("Galactic");
@@ -66,7 +187,7 @@ fn drags_end_on_blur_and_typed_values_use_display_units() {
     let [x, y] = v.geometry.knob(0, 2).mid();
     pointer(&mut v, x, y);
     down(&mut v);
-    pointer(&mut v, x, y - 43.);
+    assert!(pointer(&mut v, x, y - 43.));
     v.event(&Event::Window(WindowEvent::Unfocused), 1.);
     assert_eq!(
         v.changes,
@@ -117,7 +238,7 @@ fn previews() {
         if name.starts_with("ConsoleX3") {
             v.session.set(15, 1. / 3.);
         }
-        v.tick();
+        v.tick(1.);
         if name == "ConsoleXChannel" {
             v.geometry.browse = false;
             v.resize(v.session.size());
@@ -133,10 +254,10 @@ fn previews() {
                 .unwrap()
                 .render(Precision::Double, &mut l, &mut r, 0);
             if i % 6 == 0 {
-                v.tick();
+                v.tick(1.);
             }
         }
-        v.tick();
+        v.tick(1.);
         for (suffix, appearance) in [
             ("", WindowAppearance::Dark),
             ("-light", WindowAppearance::Light),
@@ -228,7 +349,7 @@ fn selecting_a_visible_result_keeps_it_under_the_pointer() {
             let [x, y] = v.geometry.row(slot).mid();
             pointer(&mut v, x, y);
             down(&mut v);
-            v.tick();
+            v.tick(1.);
             assert_eq!(v.entry.index(), entry.index());
             assert_eq!(v.row, top);
             assert_eq!(v.highlight, index);
@@ -256,10 +377,10 @@ fn keyboard_jog_and_host_changes_scroll_only_past_the_visible_edges() {
         click(&mut v, Target::Jog(Direction::Previous));
         assert_eq!((v.highlight, v.row), (rows, 2));
         v.session.select(v.list[1]);
-        v.tick();
+        v.tick(1.);
         assert_eq!((v.highlight, v.row), (1, 1));
         v.session.select(v.list[v.list.len() - 1]);
-        v.tick();
+        v.tick(1.);
         assert_eq!(v.row, v.last_row());
         click(&mut v, Target::Jog(Direction::Next));
         assert_eq!((v.highlight, v.row), (0, 0));
@@ -546,6 +667,8 @@ fn fader_drags_end_outside_each_reflowed_desk_or_on_focus_loss() {
             } else {
                 Event::Window(WindowEvent::Unfocused)
             };
+            assert!(view.event(&movement(x, y), scale).redraw);
+            assert!(!view.event(&movement(x + 0.5, y), scale).redraw);
             for event in [
                 movement(x, y),
                 Event::Mouse(MouseEvent::ButtonPressed {
@@ -557,7 +680,7 @@ fn fader_drags_end_outside_each_reflowed_desk_or_on_focus_loss() {
                 cancel,
             ] {
                 assert!(
-                    view.event(&event, scale),
+                    view.event(&event, scale).handled,
                     "{} {event:?}",
                     entry.metadata.name
                 );
@@ -661,15 +784,18 @@ fn keyboard_crosses_the_toolbar_and_returns_to_the_menu_button() {
     key(&mut v, Key::Named(NamedKey::Enter));
     assert_eq!(v.menu, Some(Menu::Options));
     assert!(v.menu_cursor.is_some());
-    assert!(v.event(
-        &Event::Keyboard(KeyboardEvent {
-            key: Key::Named(NamedKey::Enter),
-            state: KeyState::Down,
-            repeat: true,
-            ..Default::default()
-        }),
-        1.
-    ));
+    assert!(
+        v.event(
+            &Event::Keyboard(KeyboardEvent {
+                key: Key::Named(NamedKey::Enter),
+                state: KeyState::Down,
+                repeat: true,
+                ..Default::default()
+            }),
+            1.
+        )
+        .handled
+    );
     assert_eq!(v.menu, Some(Menu::Options));
     key(&mut v, Key::Named(NamedKey::Escape));
     assert_eq!(v.focus, options);

@@ -1,10 +1,10 @@
 //! Pointer, keyboard and gesture handling. Host callbacks run after this borrow ends.
 use super::{
     Change, Command, Drag, Focus, Menu, Target, View,
-    geometry::ROW,
+    geometry::{BAR, ROW},
     preferences::{self, Setting},
 };
-use airwindows_editor::Canvas;
+use airwindows_editor::{Canvas, Console, PointerState};
 use airwindows_gpui::baseview::{
     DropData, Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent,
 };
@@ -14,14 +14,25 @@ use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
 use rs_consolidated::{BYPASS, INPUT, Layout, MONO, OUTPUT, Parameters};
 use std::time::{Duration, Instant};
 
+pub(super) struct Response {
+    pub handled: bool,
+    pub redraw: bool,
+}
+
+#[derive(PartialEq)]
+struct Highlight {
+    hover: Target,
+    menu_cursor: Option<usize>,
+    console: Option<PointerState>,
+}
+
 impl View {
     pub(super) fn target(&self) -> Target {
         let g = &self.geometry;
         let point = self.cursor;
         if let Some(menu) = self.menu {
-            let items = self.menu_rows(menu);
-            for (i, (target, _, _)) in items.iter().enumerate() {
-                if g.menu_item(menu, i, items.len(), self.controls())
+            for (i, target) in self.menu_targets.iter().enumerate() {
+                if g.menu_item(menu, i, self.menu_targets.len(), self.controls())
                     .contains(point)
                 {
                     return *target;
@@ -81,6 +92,34 @@ impl View {
             }
         }
         Target::None
+    }
+
+    pub(super) fn hover(&self) -> Target {
+        match self.target() {
+            // The dial and its readout share a highlight. The title and
+            // search field share an action, but only the title lights up.
+            Target::Text(i) => Target::Knob(i),
+            Target::Search if self.cursor[1] >= BAR => Target::None,
+            Target::Notes => Target::None,
+            Target::Row(i)
+                if self.focus == Focus::Search || self.list[i].index() == self.entry.index() =>
+            {
+                Target::None
+            }
+            target => target,
+        }
+    }
+
+    fn pointer_state(&self) -> Highlight {
+        Highlight {
+            hover: self.hover(),
+            menu_cursor: self.menu_cursor,
+            console: self
+                .desk
+                .as_ref()
+                .filter(|_| self.console())
+                .map(Console::pointer_state),
+        }
     }
 
     fn change(&mut self, edit: Edit) {
@@ -195,7 +234,7 @@ impl View {
                 self.browser.query.clear();
                 self.search();
             }
-            Target::Menu(menu) => self.menu = Some(menu),
+            Target::Menu(menu) => self.open_menu(menu, false),
             Target::Browse => {
                 self.geometry.browse = !self.geometry.browse;
                 self.resize(self.session.size());
@@ -229,7 +268,7 @@ impl View {
                         })
                 {
                     if self.entry.metadata.menu(i).is_some() {
-                        self.menu = Some(Menu::Choices(i));
+                        self.open_menu(Menu::Choices(i), false);
                     } else {
                         self.typing = Some(String::new());
                     }
@@ -381,14 +420,18 @@ impl View {
         }
     }
 
-    // Mark the active item immediately, even when the mouse is over a
-    // different row. The next pointer motion returns navigation to the mouse.
-    fn keyboard_menu(&mut self, menu: Menu) {
-        self.cancel();
-        self.warning = None;
+    fn open_menu(&mut self, menu: Menu, keyboard: bool) {
+        if keyboard {
+            self.cancel();
+            self.warning = None;
+        }
         self.menu = Some(menu);
+        // The targets stay fixed until the menu closes. Hit tests need
+        // neither the labels nor the checkmarks that follow automation.
         let rows = self.menu_rows(menu);
-        self.menu_cursor = rows.iter().position(|row| row.2).or(Some(0));
+        self.menu_targets.clear();
+        self.menu_targets.extend(rows.iter().map(|row| row.0));
+        self.menu_cursor = keyboard.then(|| rows.iter().position(|row| row.2).unwrap_or(0));
     }
 
     fn key(&mut self, event: &KeyboardEvent) -> bool {
@@ -477,7 +520,7 @@ impl View {
                     self.resize(self.session.size());
                 }
                 if let Target::Menu(menu) = target {
-                    self.keyboard_menu(menu);
+                    self.open_menu(menu, true);
                 } else {
                     self.click_target(target, false);
                 }
@@ -539,7 +582,7 @@ impl View {
                 return true;
             }
             if let Target::Menu(menu) = target {
-                self.keyboard_menu(menu);
+                self.open_menu(menu, true);
             } else {
                 self.click_target(target, false);
                 if self.focus == Focus::None {
@@ -568,7 +611,7 @@ impl View {
                         }
                         self.typing = None;
                     } else if self.entry.metadata.menu(i).is_some() {
-                        self.keyboard_menu(Menu::Choices(i));
+                        self.open_menu(Menu::Choices(i), true);
                     } else {
                         self.typing = Some(String::new());
                     }
@@ -619,8 +662,24 @@ impl View {
         }
     }
 
-    pub(super) fn event(&mut self, event: &Event, scale: f32) -> bool {
-        self.refresh_selection();
+    pub(super) fn event(&mut self, event: &Event, scale: f32) -> Response {
+        let selected = self.refresh_selection();
+        let motion = matches!(
+            event,
+            Event::Mouse(MouseEvent::CursorMoved { .. } | MouseEvent::CursorLeft)
+        );
+        let before = motion.then(|| self.pointer_state());
+        // Even an unchanged highlight can carry a new click location or
+        // a fractional drag. Always route the event and deliver its edits.
+        let pending = self.changes.len();
+        let handled = self.handle(event, scale);
+        let redraw = selected
+            || self.changes.len() != pending
+            || (handled && before.is_none_or(|old| old != self.pointer_state()));
+        Response { handled, redraw }
+    }
+
+    fn handle(&mut self, event: &Event, scale: f32) -> bool {
         match event {
             Event::Window(WindowEvent::Unfocused | WindowEvent::WillClose) => self.cancel(),
             Event::Window(WindowEvent::Focused) => {
