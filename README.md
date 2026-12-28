@@ -1,15 +1,14 @@
 # rsAirwindows Consolidated
 
-rsAirwindows Consolidated is an audio effects plug-in and a standalone
-app for recording and mixing music. It puts 568 Airwindows effects in
-one window. You can try different reverbs, compressors, or tape sounds
-on the same track without replacing the plug-in.
+rsAirwindows Consolidated is a plug-in that puts 568 Airwindows audio
+effects in one window. You can try different reverbs, compressors, or
+tape sounds on the same track without replacing the plug-in. The
+standalone app lets you hear the same effects on a WAV file or live
+input without opening your recording software.
 
-Consolidated runs one effect at a time. To hear several in a row,
-insert another copy on the track or use the
+Each copy of Consolidated runs one effect at a time. To hear several in
+a row, insert another copy on the track or use the
 [individual plug-ins](https://github.com/robhanlon22/rsAirwindows).
-The app lets you hear an effect on a WAV file or live input without
-opening your recording software.
 
 This is an experimental, independent Rust port of Paul Walker’s
 [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).

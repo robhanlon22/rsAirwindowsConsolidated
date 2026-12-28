@@ -74,11 +74,16 @@ Drag a dial up or down. Hold Shift for finer changes. Double-click
 a dial to reset it. To restore all the effect’s defaults at once,
 choose **Reset effect controls** in the three-dot menu.
 
-In the standard editor, click the value to choose a menu item or
-type a number. Press Enter to accept or Escape to cancel. Use Tab to move
-between controls, arrow keys to adjust a value, and Home to return to its
-default. Shift+Tab moves back. Press Enter or Space to use a focused
-button. Escape closes a menu and returns focus to its control.
+In the standard editor, click a value to choose a menu item or
+type a number. Use the displayed unit and omit thousands separators.
+For example, type `2500` in [Biquad](https://robhanlon22.github.io/rsAirwindows/plugins/biquad/)’s
+**Frequency** field for 2.5 kHz. Press Enter to accept or Escape to
+cancel.
+
+Use Tab and Shift+Tab to move between controls, arrow keys to adjust
+a value, and Home to return to its default. Press Enter or Space to
+use a focused button. Escape closes a menu and returns focus to its
+control.
 
 At smaller sizes the browser shows fewer rows so the names stay legible.
 Console desks rearrange their controls as you resize the editor. Hide
