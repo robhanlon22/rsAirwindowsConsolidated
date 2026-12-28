@@ -25,8 +25,9 @@ file into the matching folder and relaunch Rack. Rack unpacks it for you.
 3. Leave **Galactic** selected. Turn the **Dry/Wet** knob down
    to hear the original attack alongside the reverb. Center the small
    depth knob to turn off modulation.
-4. Choose **Guide** to read the listening notes, signal path, and
-   Airwindopedia article offline. Click outside the guide to return.
+4. Choose **Guide** to read the listening notes, Chris Johnson’s
+   Airwindopedia article and the signal path offline. Click outside the
+   guide to return.
 
 Click the effect name and type `PurestGain`. Press Enter to load the
 first match. Switching cuts off the old tail. For effects with more

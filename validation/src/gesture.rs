@@ -8,8 +8,8 @@ pub(super) fn enabled() -> bool {
 }
 
 // Galactic's Replace dial at the host's 960 × 600 test size.
-pub(super) const REPLACE: (i16, i16) = (326, 151);
-pub(super) const RAISED: (i16, i16) = (326, 119);
+pub(super) const REPLACE: (i16, i16) = (329, 343);
+pub(super) const RAISED: (i16, i16) = (329, 311);
 
 /// The host owns this log. The VST3 handler and LV2 controller append their
 /// actual callbacks on the UI thread, independently of the plug-in session.

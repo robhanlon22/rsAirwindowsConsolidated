@@ -10,7 +10,7 @@ mod tests;
 mod window;
 pub use window::Editor;
 
-use airwindows_editor::{Console, Rect};
+use airwindows_editor::Console;
 use airwindows_manual::{Browser, Collection, Entry, Order};
 use airwindows_panel::Edit;
 use geometry::{Geometry, Menu, Target};
@@ -171,7 +171,8 @@ impl View {
             .then(|| Console::new(self.session.panel()))
             .flatten();
         self.notes = None;
-        self.custom = preferences::notes(self.config.as_deref(), self.entry.metadata.name);
+        self.custom.clear();
+        self.max_scroll = 0.;
         self.scroll = 0.;
         self.read = false;
     }
@@ -271,10 +272,6 @@ impl View {
     }
     fn console(&self) -> bool {
         self.desk.is_some() && !self.read
-    }
-    fn article(&self) -> Rect {
-        self.geometry
-            .article(if self.read { 0 } else { self.controls() })
     }
     fn menu_rows(&self, menu: Menu) -> Vec<(Target, String, bool)> {
         match menu {

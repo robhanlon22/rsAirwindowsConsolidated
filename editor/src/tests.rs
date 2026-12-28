@@ -1,6 +1,6 @@
 use super::*;
 use airwindows_gpui::baseview::{
-    Event, MouseButton, MouseEvent, WindowEvent, dpi::PhysicalPosition,
+    Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent, dpi::PhysicalPosition,
 };
 use airwindows_gpui::gpui::WindowAppearance;
 use airwindows_manual::find;
@@ -217,6 +217,8 @@ fn previews() {
     std::fs::create_dir_all(&dir).unwrap();
     for name in [
         "Galactic",
+        "DCVoltage",
+        "DitherFloat",
         "ToTape9",
         "PurestGain",
         "CStrip",
@@ -232,6 +234,17 @@ fn previews() {
             .map(|e| e.metadata.name),
     ) {
         let mut v = view(name);
+        let mut window = v.session.size();
+        if v.entry.console {
+            // The manual compares the desks at a common size.
+            window.height = 750;
+            v.session.set_size(window);
+            v.resize(window);
+        }
+        let pixels = size(
+            DevicePixels(window.width as i32),
+            DevicePixels(window.height as i32),
+        );
         v.session
             .activate(48_000., rs_consolidated::Layout::Stereo)
             .unwrap();
@@ -262,11 +275,24 @@ fn previews() {
             ("", WindowAppearance::Dark),
             ("-light", WindowAppearance::Light),
         ] {
-            let scene = v.scene(1., renderer.sprite_atlas().as_ref(), &mut fonts, appearance);
-            let frame = renderer
-                .render_scene_to_image(&scene, size(DevicePixels(1200), DevicePixels(750)))
-                .unwrap();
-            frame.save(dir.join(format!("{name}{suffix}.png"))).unwrap();
+            let mut capture = |v: &mut View, mode: &str| {
+                let scene = v.scene(1., renderer.sprite_atlas().as_ref(), &mut fonts, appearance);
+                let frame = renderer.render_scene_to_image(&scene, pixels).unwrap();
+                frame
+                    .save(dir.join(format!("{name}{mode}{suffix}.png")))
+                    .unwrap();
+            };
+            capture(&mut v, "");
+            if name == "Galactic" {
+                if suffix.is_empty() {
+                    assert!(v.notes.is_none());
+                }
+                key(&mut v, Key::Named(NamedKey::F7));
+                capture(&mut v, "-guide");
+                assert!(v.max_scroll > 0.);
+                key(&mut v, Key::Named(NamedKey::Escape));
+                v.cancel();
+            }
         }
     }
 }
@@ -392,6 +418,11 @@ fn compact_layout_keeps_the_highlight_visible_without_recentering() {
     use rs_consolidated::EditorSize;
 
     let mut v = view("Galactic");
+    let large = EditorSize {
+        width: 1200,
+        height: 750,
+    };
+    v.resize(large);
     let full = v.geometry.rows();
     assert_eq!(v.geometry.root.w, 1200.);
     v.row = 3;
@@ -401,7 +432,7 @@ fn compact_layout_keeps_the_highlight_visible_without_recentering() {
     assert!(v.geometry.rows() < full);
     assert_eq!(v.row + v.geometry.rows() - 1, v.highlight);
     let top = v.row;
-    v.resize(EditorSize::default());
+    v.resize(large);
     assert_eq!(v.row, top);
     // Scrolling past the selection is deliberate. Keep those results in view.
     v.highlight = 0;
@@ -467,29 +498,121 @@ fn toolbar_and_readouts_follow_the_visible_controls() {
 }
 
 #[test]
-fn each_standard_control_fits_above_the_notes_with_playback_visible() {
-    let g = Geometry::new(rs_consolidated::EditorSize::MIN, true, true);
-    for entry in airwindows_manual::entries().filter(|e| !e.console) {
-        let count = entry.metadata.params.len();
-        let article = g.article(count);
-        assert!(article.h > 0., "{}", entry.metadata.name);
-        for i in 0..count {
-            let dial = g.knob(i, count);
-            if let Some(menu) = entry.metadata.menu(i) {
-                let n = menu.labels.len();
-                for row in 0..n {
-                    let item = g.menu_item(Menu::Choices(i), row, n, count);
-                    assert!(item.y >= g.body.y && item.y + item.h <= g.bottom);
-                    assert!(item.x >= 0. && item.x + item.w <= g.root.w);
+fn controls_and_menus_fit_with_the_browser_and_playback_visible() {
+    use rs_consolidated::EditorSize;
+    for size in [
+        EditorSize::MIN,
+        EditorSize {
+            width: 1024,
+            height: 500,
+        },
+        EditorSize::default(),
+        EditorSize {
+            width: 1200,
+            height: 750,
+        },
+        EditorSize::MAX,
+    ] {
+        for app in [true, false] {
+            let g = Geometry::new(size, true, app);
+            assert!(g.rows() >= 9);
+            for entry in airwindows_manual::entries().filter(|e| !e.console) {
+                let count = entry.metadata.params.len();
+                let summary = g.summary_y(count);
+                assert!(summary - 20. >= g.body.y && summary + 40. < g.bottom);
+                for i in 0..count {
+                    let dial = g.knob(i, count);
+                    if let Some(menu) = entry.metadata.menu(i) {
+                        let n = menu.labels.len();
+                        for row in 0..n {
+                            let item = g.menu_item(Menu::Choices(i), row, n, count);
+                            assert!(item.y >= g.body.y && item.y + item.h <= g.bottom);
+                            assert!(item.x >= 0. && item.x + item.w <= g.root.w);
+                        }
+                    }
+                    assert!(
+                        dial.y >= summary + 40.
+                            && dial.y + dial.h <= g.bottom
+                            && dial.x >= g.body.x
+                            && dial.x + dial.w <= g.root.w,
+                        "{} {i}",
+                        entry.metadata.name
+                    );
                 }
             }
-            assert!(
-                dial.y >= g.body.y && dial.y + dial.h <= article.y,
-                "{} {i}",
-                entry.metadata.name
-            );
         }
     }
+}
+
+#[test]
+fn reading_scrolls_instead_of_adjusting_hidden_controls_or_switching_effects() {
+    for name in ["Galactic", "ClipOnly", "ConsoleX3"] {
+        let mut v = view(name);
+        let [x, y] = v.geometry.body.mid();
+        pointer(&mut v, x, y);
+        assert_ne!(v.target(), Target::Notes);
+        key(&mut v, Key::Named(NamedKey::F7));
+        assert_eq!(v.target(), Target::Notes);
+        let repeat = KeyboardEvent {
+            key: Key::Named(NamedKey::F7),
+            state: KeyState::Down,
+            repeat: true,
+            ..Default::default()
+        };
+        assert!(v.event(&Event::Keyboard(repeat), 1.).handled);
+        assert!(v.read);
+        v.max_scroll = 2400.;
+        let wheel = MouseEvent::WheelScrolled {
+            delta: ScrollDelta::Lines { x: 0., y: -1. },
+            modifiers: Default::default(),
+        };
+        assert!(v.event(&Event::Mouse(wheel), 1.).handled);
+        assert!(v.scroll > 0.);
+        key(&mut v, Key::Named(NamedKey::Home));
+        key(&mut v, Key::Named(NamedKey::ArrowDown));
+        assert!(v.scroll > 0.);
+        key(&mut v, Key::Named(NamedKey::ArrowUp));
+        assert_eq!(v.scroll, 0.);
+        key(&mut v, Key::Named(NamedKey::PageDown));
+        assert_eq!(v.scroll, v.geometry.article().h - 24.);
+        key(&mut v, Key::Named(NamedKey::End));
+        assert_eq!(v.scroll, 2400.);
+        key(&mut v, Key::Named(NamedKey::Home));
+        assert_eq!(v.scroll, 0.);
+        key(&mut v, Key::Named(NamedKey::Escape));
+        assert_eq!(v.focus, Focus::Button(Target::Read));
+        assert!(!v.read);
+        assert_ne!(v.target(), Target::Notes);
+        assert!(v.changes.is_empty());
+        assert_eq!(v.entry.metadata.name, name);
+    }
+}
+
+#[test]
+fn x11_drag_starts_on_replace_at_the_host_size() {
+    let mut v = view("Galactic");
+    v.resize(rs_consolidated::EditorSize {
+        width: 960,
+        height: 600,
+    });
+    let scale = 960. / v.geometry.root.w;
+    pointer(&mut v, 329. / scale, 343. / scale);
+    assert_eq!(v.target(), Target::Knob(0));
+}
+
+#[test]
+fn offline_test_signals_keep_a_visible_warning() {
+    assert!(
+        paint::offline_warning("DCVoltage")
+            .unwrap()
+            .contains("Disconnect")
+    );
+    assert!(
+        paint::offline_warning("DitherFloat")
+            .unwrap()
+            .contains("Mute monitoring")
+    );
+    assert!(paint::offline_warning("Galactic").is_none());
 }
 
 #[test]
@@ -578,7 +701,7 @@ fn browser_saves_preserve_other_lines_and_leave_unreadable_or_busy_files_alone()
 }
 
 #[test]
-fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
+fn guide_reads_personal_notes_on_demand_from_its_own_directory() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path();
     let notes = path.join("customDocs");
@@ -586,8 +709,18 @@ fn new_window_reads_the_startup_effect_and_notes_from_its_own_directory() {
     std::fs::write(notes.join("ToTape7.txt"), "Use gently on the return.").unwrap();
     preferences::remember(Some(path), "ToTape7").unwrap();
     let entry = preferences::startup_in(Some(path));
-    let view = View::new(Session::new(entry), None, Some(path.to_owned()));
+    let mut view = View::new(Session::new(entry), None, Some(path.to_owned()));
+    assert_eq!(view.entry.metadata.name, "ToTape7");
+    assert!(view.custom.is_empty());
+    key(&mut view, Key::Named(NamedKey::F7));
     assert_eq!(view.custom, "Use gently on the return.");
+    key(&mut view, Key::Named(NamedKey::Escape));
+    std::fs::write(notes.join("ToTape7.txt"), "Check the return in mono.").unwrap();
+    key(&mut view, Key::Named(NamedKey::F7));
+    assert_eq!(view.custom, "Check the return in mono.");
+    view.session.select(find("Galactic").unwrap());
+    view.tick(1.);
+    assert!(!view.read && view.custom.is_empty() && view.notes.is_none());
 }
 
 #[test]

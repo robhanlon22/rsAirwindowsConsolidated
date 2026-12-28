@@ -368,11 +368,14 @@ struct Guide : widget::Widget
             }
             y += 8;
         };
-        add(text(id, Name), 21, &PanelColors::ink);
+        const auto name = text(id, Name);
+        add(name, 21, &PanelColors::ink);
         add(text(id, Summary), 15, &PanelColors::soft);
+        const bool offline = name == "DCVoltage" || name == "DitherFloat";
         for (auto section :
-             {std::make_pair("LISTENING NOTES", Notes), std::make_pair("SIGNAL PATH", SignalPath),
-              std::make_pair("AIRWINDOPEDIA", Article)})
+             {std::make_pair(offline ? "OFFLINE TEST" : "WHAT TO LISTEN FOR", Notes),
+              std::make_pair("AIRWINDOPEDIA BY CHRIS JOHNSON", Article),
+              std::make_pair("HOW IT WORKS", SignalPath)})
         {
             auto body = text(id, section.second);
             if (body.empty())

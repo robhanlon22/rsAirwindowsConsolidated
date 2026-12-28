@@ -34,6 +34,16 @@ fn levels(peaks: [f32; 4], i: usize, r: Rect, scale: f32) -> [Level; 2] {
     })
 }
 
+pub(super) fn offline_warning(name: &str) -> Option<&'static str> {
+    match name {
+        "DCVoltage" => {
+            Some("Offline only. Disconnect this track from the master, sends and hardware outputs.")
+        }
+        "DitherFloat" => Some("Mute monitoring. Even silence can produce extreme levels."),
+        _ => None,
+    }
+}
+
 fn left(c: &mut Canvas<'_>, text: &str, x: f32, y: f32, size: f32, strong: bool, ink: u32) {
     let w = c.width(text, size, strong);
     c.label(text, [x + w / 2., y], size, strong, ink);
@@ -75,39 +85,32 @@ fn star(c: &mut Canvas<'_>, [x, y]: [f32; 2], radius: f32, ink: u32) {
 // is wrapped once per width and only its visible lines enter the scene.
 pub(super) struct Notes {
     width: f32,
-    full: bool,
     lines: Vec<Line>,
     height: f32,
 }
 struct Line {
     text: String,
-    x: f32,
     y: f32,
-    secondary: bool,
     heading: bool,
 }
 impl Notes {
     fn layout(view: &View, c: &mut Canvas<'_>, width: f32) -> Self {
         let mut notes = Self {
             width,
-            full: view.read,
             lines: Vec::new(),
             height: 0.,
         };
-        let mut x = 0.;
         let mut y = 18.;
-        let mut add = |title: &str, text: &str, x: f32, y: &mut f32, secondary| {
+        let mut add = |title: &str, text: &str| {
             if text.trim().is_empty() {
                 return;
             }
             notes.lines.push(Line {
                 text: title.into(),
-                x,
-                y: *y,
-                secondary: false,
+                y,
                 heading: true,
             });
-            *y += 32.;
+            y += 32.;
             let mut line = String::new();
             for p in text.lines().map(str::trim).filter(|p| !p.is_empty()) {
                 for word in p.trim_start_matches("# ").split_whitespace() {
@@ -120,12 +123,10 @@ impl Notes {
                         line.truncate(saved);
                         notes.lines.push(Line {
                             text: std::mem::take(&mut line),
-                            x,
-                            y: *y,
-                            secondary,
+                            y,
                             heading: false,
                         });
-                        *y += 23.;
+                        y += 23.;
                         line.push_str(word);
                     }
                     if c.width(&line, 16., false) > width {
@@ -137,12 +138,10 @@ impl Notes {
                                 segment.pop();
                                 notes.lines.push(Line {
                                     text: std::mem::take(&mut segment),
-                                    x,
-                                    y: *y,
-                                    secondary,
+                                    y,
                                     heading: false,
                                 });
-                                *y += 23.;
+                                y += 23.;
                                 segment.push(ch);
                             }
                         }
@@ -152,26 +151,24 @@ impl Notes {
                 if !line.is_empty() {
                     notes.lines.push(Line {
                         text: std::mem::take(&mut line),
-                        x,
-                        y: *y,
-                        secondary,
+                        y,
                         heading: false,
                     });
-                    *y += 35.;
+                    y += 35.;
                 }
             }
-            *y += 16.;
+            y += 16.;
         };
-        add("My notes", &view.custom, x, &mut y, false);
-        add("Listening notes", view.entry.guide, x, &mut y, false);
-        add("Signal path", view.entry.signal_path, x, &mut y, true);
-        let bottom = y;
-        if !view.read {
-            y = 18.;
-            x += width + 46.;
+        if offline_warning(view.entry.metadata.name).is_some() {
+            add("Offline test", view.entry.guide);
+            add("My notes", &view.custom);
+        } else {
+            add("My notes", &view.custom);
+            add("What to listen for", view.entry.guide);
         }
-        add("Airwindopedia", view.entry.article, x, &mut y, true);
-        notes.height = bottom.max(y) - 13.;
+        add("Airwindopedia by Chris Johnson", view.entry.article);
+        add("How it works", view.entry.signal_path);
+        notes.height = y - 13.;
         notes
     }
 }
@@ -193,7 +190,9 @@ impl View {
             self.sidebar(&mut c, hover);
         }
         self.strip(&mut c, hover, scale);
-        if let Some(desk) = self.desk.as_ref().filter(|_| self.console()) {
+        if self.read {
+            self.notes(&mut c);
+        } else if let Some(desk) = self.desk.as_ref() {
             desk.paint(&mut c, self.geometry.body);
             // Reflow can finish a drag during paint, before another event.
             self.drain_desk_edits();
@@ -675,103 +674,92 @@ impl View {
         (self.entry.display(i, self.values[i]), colors.ink)
     }
 
-    fn standard(&mut self, c: &mut Canvas<'_>, hover: Target) {
+    fn standard(&self, c: &mut Canvas<'_>, hover: Target) {
         let colors = c.colors;
         let body = self.geometry.body;
-        let x = body.x + 25.;
-        let y = body.y;
         let meta = self.entry.metadata;
         let summary = self.entry.summary;
+        let n = self.controls();
+        let x = body.mid()[0];
+        let y = self.geometry.summary_y(n);
         let width = body.w - 50.;
         if c.width(summary, 16., false) <= width {
-            left(c, summary, x, y + 24., 16., false, colors.secondary);
+            c.label(summary, [x, y], 16., false, colors.secondary);
         } else {
-            // Wrap inside the existing gap above the first row of controls.
             let split = summary
                 .match_indices(' ')
                 .map(|(i, _)| i)
                 .min_by_key(|&i| i.abs_diff(summary.len() / 2))
                 .unwrap_or(summary.len());
             let (first, last) = summary.split_at(split);
-            for (line, dy) in [(first, 14.), (last.trim_start(), 32.)] {
+            for (line, dy) in [(first, -10.), (last.trim_start(), 10.)] {
                 let text = fit(c, line, width, 15., false);
-                left(c, &text, x, y + dy, 15., false, colors.secondary);
+                c.label(&text, [x, y + dy], 15., false, colors.secondary);
             }
         }
-        if !self.read {
-            let n = self.controls();
-            for (i, p) in meta.params.iter().enumerate() {
-                let r = self.geometry.knob(i, n);
-                let active = hover == Target::Knob(i) || self.focus == Focus::Knob(i);
-                let (text, ink) = self.readout(i, colors);
-                let menu = meta.menu(i).is_some();
-                let width = r.w - 9.;
-                let label = if c.width(p.name, 13., true) > width {
-                    p.short_name
-                } else {
-                    p.name
-                };
-                let label = fit(c, label, width, 13., true);
-                let editing = self.typing.is_some() && self.focus == Focus::Knob(i);
-                let value = if editing {
-                    // Keep the latest digit and the caret visible while typing.
-                    let mut visible = text;
-                    while !visible.is_empty() && c.width(&visible, 14., true) > width {
-                        visible.remove(0);
-                    }
-                    visible
-                } else {
-                    fit(c, &text, if menu { width - 32. } else { width }, 14., true)
-                };
-                c.dial(
-                    r,
-                    &label,
-                    if editing { "" } else { &value },
-                    self.values[i],
-                    active,
+        // These two test signals must carry their warning even with the guide closed.
+        if let Some(warning) = offline_warning(meta.name) {
+            c.label(warning, [x, y + 32.], 14., true, colors.error);
+        } else if n == 0 {
+            c.label("No effect controls", [x, y + 32.], 14., true, colors.ink);
+        }
+        for (i, p) in meta.params.iter().enumerate() {
+            let r = self.geometry.knob(i, n);
+            let active = hover == Target::Knob(i) || self.focus == Focus::Knob(i);
+            let (text, ink) = self.readout(i, colors);
+            let menu = meta.menu(i).is_some();
+            let width = r.w - 9.;
+            let label = if c.width(p.name, 13., true) > width {
+                p.short_name
+            } else {
+                p.name
+            };
+            let label = fit(c, label, width, 13., true);
+            let editing = self.typing.is_some() && self.focus == Focus::Knob(i);
+            let value = if editing {
+                // Keep the latest digit and the caret visible while typing.
+                let mut visible = text;
+                while !visible.is_empty() && c.width(&visible, 14., true) > width {
+                    visible.remove(0);
+                }
+                visible
+            } else {
+                fit(c, &text, if menu { width - 32. } else { width }, 14., true)
+            };
+            c.dial(
+                r,
+                &label,
+                if editing { "" } else { &value },
+                self.values[i],
+                active,
+            );
+            let [cx, cy] = Canvas::dial_value_center(r);
+            if editing {
+                c.label(&value, [cx, cy], 14., true, ink);
+            }
+            if active {
+                let focused = self.focus == Focus::Knob(i);
+                let w = if focused { 52. } else { 28. };
+                c.line(
+                    [cx - w / 2., cy + 12.],
+                    [cx + w / 2., cy + 12.],
+                    if focused { 3. } else { 1.5 },
+                    colors.focus,
                 );
-                let [cx, cy] = Canvas::dial_value_center(r);
-                if editing {
-                    c.label(&value, [cx, cy], 14., true, ink);
-                }
-                if active {
-                    let focused = self.focus == Focus::Knob(i);
-                    let w = if focused { 52. } else { 28. };
-                    c.line(
-                        [cx - w / 2., cy + 12.],
-                        [cx + w / 2., cy + 12.],
-                        if focused { 3. } else { 1.5 },
-                        colors.focus,
-                    );
-                }
-                if menu {
-                    let dx = c.width(&value, 14., true) / 2. + 10.;
-                    caret(c, cx + dx, cy, colors.muted);
-                }
+            }
+            if menu {
+                let dx = c.width(&value, 14., true) / 2. + 10.;
+                caret(c, cx + dx, cy, colors.muted);
             }
         }
-        self.notes(c);
     }
 
     fn notes(&mut self, c: &mut Canvas<'_>) {
         let colors = c.colors;
-        let area = self.article();
-        let full = self.read;
-        let col = if full {
-            (area.w - 80.).min(750.)
-        } else {
-            (area.w - 46.) * 0.5
-        };
-        let x = if full {
-            area.mid()[0] - col / 2.
-        } else {
-            area.x
-        };
-        if self
-            .notes
-            .as_ref()
-            .is_none_or(|n| n.width != col || n.full != full)
-        {
+        let area = self.geometry.article();
+        let col = area.w.min(720.);
+        let x = area.mid()[0] - col / 2.;
+        if self.notes.as_ref().is_none_or(|n| n.width != col) {
             self.notes = Some(Notes::layout(self, c, col));
         }
         let Some(notes) = &self.notes else {
@@ -785,23 +773,7 @@ impl View {
                 if y < area.y - 12. || y > area.y + area.h + 12. {
                     continue;
                 }
-                if line.heading {
-                    left(c, &line.text, x + line.x, y, 15., true, colors.ink);
-                } else {
-                    left(
-                        c,
-                        &line.text,
-                        x + line.x,
-                        y,
-                        16.,
-                        false,
-                        if line.secondary {
-                            colors.secondary
-                        } else {
-                            colors.ink
-                        },
-                    );
-                }
+                left(c, &line.text, x, y, 16., line.heading, colors.ink);
             }
         });
         if self.max_scroll > 0. {
@@ -906,16 +878,6 @@ impl View {
             left(c, &text, g.rail + 22., y, 14., true, colors.accent);
         } else if let Some(text) = self.warning {
             left(c, text, g.rail + 22., y, 14., false, colors.error);
-        } else if self.controls() == 0 {
-            left(
-                c,
-                "No effect controls",
-                g.rail + 22.,
-                y,
-                13.,
-                false,
-                colors.secondary,
-            );
         }
         let mode = match self.session.layout() {
             Layout::Stereo => "Stereo".into(),

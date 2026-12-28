@@ -36,8 +36,14 @@ int main(int argc, char **argv)
         assert(test.rows.size() >= 4);
         assert(test.rows.front().text == text(id, Name));
         assert(test.rows.back().y > 0);
-        assert(std::any_of(test.rows.begin(), test.rows.end(),
-                           [](const auto &row) { return row.text == "SIGNAL PATH"; }));
+        auto heading = [&](const char *title) {
+            return std::find_if(test.rows.begin(), test.rows.end(),
+                                [&](const auto &row) { return row.text == title; });
+        };
+        const auto path = heading("HOW IT WORKS");
+        const auto article = heading("AIRWINDOPEDIA BY CHRIS JOHNSON");
+        assert(path != test.rows.end());
+        assert(text(id, Article).empty() ? article == test.rows.end() : article < path);
         float y = 0;
         for (auto &r : test.rows)
         {

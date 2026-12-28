@@ -43,7 +43,7 @@ impl Default for EditorSize {
     fn default() -> Self {
         Self {
             width: 1200,
-            height: 750,
+            height: 500,
         }
     }
 }

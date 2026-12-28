@@ -17,8 +17,10 @@ and a [single entry page](index.html) that takes readers to the guide.
 | Editor images and Audio Unit downloads | [Screenshots](../docs/manual/screens/) and [presets](../docs/manual/presets/) |
 
 Keep the heading IDs and standalone HTML comments in the Markdown.
-They mark link targets and where the shared site inserts instructions
-such as installation paths. Use `sh` code fences for commands readers
+The manual uses the sections between `<!-- downloads -->` and
+`<h2 id="install">` in `start.md` for the editor guide. Installation
+starts at that heading. Shared instructions fill in the build commands
+and plug-in folders. Use `sh` code fences for commands readers
 can copy. To preview the complete manual, follow the
 [rsAirwindowsDocs instructions](https://github.com/robhanlon22/rsAirwindowsDocs).
 
@@ -50,14 +52,15 @@ cargo test --locked -p rs-consolidated-editor previews -- --ignored
 ```
 
 The renderer feeds a deterministic stereo signal to each processor at
-48 kHz. It writes light and dark images for 21 effects to
-`target/previews/` under the source root. Inspect Galactic and the
-13 Console desks at 1,200 × 750 in both modes. Check label spacing,
-control values, meters, and the build number. Check live menus and
-search separately in the app.
+48 kHz. It writes light and dark images to `target/previews/` under
+the source root. Check Galactic’s controls and guide at 1,200 × 500,
+the offline warnings on DCVoltage and DitherFloat, and all 13 Console
+desks at 1,200 × 750. Check label spacing, values, meters, and the
+build number. Try live menus and search separately in the app.
 
-Copy the 14 dark images to [screens](../docs/manual/screens/) with
-their existing names. Copy `Galactic-light.png` to [editor](../editor/)
+Copy the dark Galactic controls and 13 desk images to
+[screens](../docs/manual/screens/) with their existing names.
+Copy `Galactic-light.png` to [editor](../editor/)
 for the light README preview.
 
 ## Audio Unit presets

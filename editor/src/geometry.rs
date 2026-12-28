@@ -57,9 +57,9 @@ impl Geometry {
         let w = size.width.max(1) as f32;
         let h = size.height.max(1) as f32;
         // Reflow at native text size until the controls need scaling.
-        // Keep the original zoom above the default window size.
+        // Keep the existing zoom for larger saved windows.
         let scale = (w / 1024.)
-            .min(h / 640.)
+            .min(h / EditorSize::MIN.height as f32)
             .min(1.)
             .max((w / 1200.).min(h / 750.));
         let root = Rect::new(0., 0., w / scale, h / scale);
@@ -176,7 +176,7 @@ impl Geometry {
             29.,
         )
     }
-    fn grid(&self, n: usize) -> (usize, f32, f32) {
+    fn grid(&self, n: usize) -> (usize, f32, f32, f32) {
         let columns = if n <= 6 {
             n.max(1)
         } else {
@@ -184,27 +184,31 @@ impl Geometry {
         };
         let pitch = ((self.body.w - 44.) / columns as f32).min(179.);
         let h = if n <= 6 { 162. } else { 126. };
-        (columns, pitch, h)
+        // Center the summary and dials as one group. The space above the
+        // first row holds a wrapped description and an offline warning.
+        let top = self.body.mid()[1] + (72. - h * n.div_ceil(columns) as f32) * 0.5;
+        (columns, pitch, h, top)
+    }
+    pub(super) fn summary_y(&self, n: usize) -> f32 {
+        self.grid(n).3 - 44.
     }
     pub(super) fn knob(&self, i: usize, n: usize) -> Rect {
-        let (columns, pitch, h) = self.grid(n);
+        let (columns, pitch, h, top) = self.grid(n);
         let row = i / columns;
         let cells = (n - row * columns).min(columns);
         Rect::new(
             self.body.mid()[0] + (i % columns) as f32 * pitch - pitch * cells as f32 / 2.,
-            self.body.y + 44. + row as f32 * h,
+            top + row as f32 * h,
             pitch,
             h,
         )
     }
-    pub(super) fn article(&self, n: usize) -> Rect {
-        let (cols, _, h) = self.grid(n);
-        let y = self.body.y + 52. + h * n.div_ceil(cols) as f32;
+    pub(super) fn article(&self) -> Rect {
         Rect::new(
             self.body.x + 25.,
-            y,
+            self.body.y + 6.,
             self.body.w - 50.,
-            self.bottom - y - 12.,
+            self.body.h - 12.,
         )
     }
 }
