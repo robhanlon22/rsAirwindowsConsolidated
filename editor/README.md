@@ -110,7 +110,7 @@ stage, independently of the fader.
 | Delete or Home | Restore the focused standard dial’s factory value. |
 
 Some hosts reserve function keys. Tab also reaches each menu. On a Console desk, the
-[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/editor/README.md)
+[shared controls](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/editor/README.md)
 handle keyboard and pointer input within the desk.
 
 ## Favorites and listening notes
@@ -158,7 +158,7 @@ check the folder’s write permissions and the size of `browser.txt`.
 ## Editor integration
 
 The [GPUI scene](src/paint.rs) uses the suite’s
-[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/gpui).
+[native window bridge](https://github.com/robhanlon22/rsAirwindows/tree/de714850e3161960cc59b0e36ce574217e330a28/gpui).
 Each desk reads controls and meters from its own [session](../engine/README.md).
 While **Guide** covers a console, the editor keeps its history current.
 The input and output bars repaint when an edge crosses a device pixel or

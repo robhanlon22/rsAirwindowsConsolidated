@@ -16,19 +16,19 @@ the new effect can take over.
 
 Paul Walker’s [airwin2rack at `3117e4a`](https://github.com/baconpaul/airwin2rack/tree/3117e4ac6f89dea46070b18054a5388c2239dc4f)
 defines the original host behavior. The
-[pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe)
+[pinned rsAirwindows revision](https://github.com/robhanlon22/rsAirwindows/tree/de714850e3161960cc59b0e36ce574217e330a28)
 supplies the Rust processors, editors, and shared adapters. The
 [comparison tools](validation/README.md) read the original C++ directly
 from Git. Desktop builds use the locked Cargo sources.
 
 | Reference | Implementation | Responsibility |
 | --- | --- | --- |
-| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/manual/build.rs) | Collections, mono flags, original order, names, and guides |
-| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
+| [ModuleAdd.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/ModuleAdd.h) | [Registry](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/manual/registry.tsv), [catalog builder](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/manual/build.rs) | Collections, mono flags, original order, names, and guides |
+| [AirwinRegistry.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src/AirwinRegistry.cpp) | [Browser](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/manual/src/browser.rs) | Filtering, ordering and wrapping within a list |
 | [AWConsolidatedProcessor.h](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.h) | [Controls](engine/src/controls.rs) | Names, menus, text entry, bipolar controls, and cubic trims |
 | [AWConsolidatedProcessor.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-juce/AWConsolidatedProcessor.cpp) | [Session](engine/src/lib.rs), [rendering](engine/src/render.rs), [automation](engine/src/automation.rs) | Selection, gain staging, channel layout, bypass, and sample offsets |
 | [DAW interface](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/doc/manualdaw.md) | [Editor](editor/README.md), [app](app/src/standalone.rs) | GPUI scene, controls, help, user notes, and transport |
-| [Module.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-rack/Module.cpp) | [Rack selection](rack/src/lib.rs), [voice banks](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/rack/core/src/lib.rs), [routing](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/rack/core/src/routing.rs), [SDK bridge](rack/src/bridge.cpp) | CV, voltage scaling, block buffering, and polyphony |
+| [Module.cpp](https://github.com/baconpaul/airwin2rack/blob/3117e4ac6f89dea46070b18054a5388c2239dc4f/src-rack/Module.cpp) | [Rack selection](rack/src/lib.rs), [voice banks](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/rack/core/src/lib.rs), [routing](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/rack/core/src/routing.rs), [SDK bridge](rack/src/bridge.cpp) | CV, voltage scaling, block buffering, and polyphony |
 
 ## Catalog and sound
 
@@ -40,7 +40,7 @@ entries the directory uses the family or a category from the suite
 manual. The [browser](editor/README.md) adds favorites, Console desks,
 and a mono filter.
 
-The [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/validation/PROVENANCE.md)
+The [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/validation/PROVENANCE.md)
 records calibration, numerical fixes, and deliberate changes to each
 effect. ClipOnly3Mod, Madoggy, and Slew4Mod have distinct keys and their
 own comparison notes. Consolidated preserves the suite’s single and
@@ -203,7 +203,7 @@ from the session, and ignores edits from retired trees. Parameter
 addresses stay stable. Rate and layout changes reuse the tree. The
 two subtypes need [separate presets](site/README.md#audio-unit-presets).
 
-The suite’s [AUv3 adapter](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/auv3/core/src/lib.rs)
+The suite’s [AUv3 adapter](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/auv3/core/src/lib.rs)
 reads the SDK’s four-byte-aligned event lists.
 [Consolidated](auv3/src/parameters.rs) keeps setup edits on the control
 thread. Menus and switches accept steps and ignore ramps. A continuous

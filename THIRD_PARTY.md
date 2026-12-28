@@ -11,9 +11,9 @@ text, effect selection, level controls, and Rack routing. See the
 
 ## Shared code
 
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe)
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/de714850e3161960cc59b0e36ce574217e330a28)
 provides the processors, control metadata, meters, native GPUI bridge,
-and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/editor/README.md)
+and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/editor/README.md)
 for the 13 desks and standard dials. It also supplies the offline catalog,
 articles, plug-in adapters, validation hosts, packaging, and release tools.
 The [Consolidated guides](docs/manual/), screenshots, and Audio Unit

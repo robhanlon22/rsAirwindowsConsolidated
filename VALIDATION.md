@@ -13,7 +13,7 @@ that supplies it. To repeat a check, use the
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/1fa9f92cb850609ac5f64ccafd5792a70fa87cfe/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/de714850e3161960cc59b0e36ce574217e330a28/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 
