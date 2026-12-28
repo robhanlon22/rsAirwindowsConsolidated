@@ -68,10 +68,11 @@ output devices to the same sample rate before choosing **Monitor input**.
 
 ## Choose an effect
 
-Use **DCVoltage** and **DitherFloat** only for offline tests. Stop
-playback and input monitoring before selecting either. Use the
-[offline renderer](app/README.md) and inspect the samples without
-playing the file.
+Keep **DCVoltage** and **DitherFloat** offline. Before selecting either,
+stop playback and input monitoring in the app. In a recording program,
+disconnect the test track from the master, sends, and hardware outputs.
+Use the [offline renderer](app/README.md) and inspect the samples
+without playing the file.
 
 The browser on the left lists the effects in the selected collection.
 Choosing a different effect loads its default settings and cuts off the

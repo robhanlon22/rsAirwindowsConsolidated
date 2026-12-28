@@ -18,8 +18,10 @@ start moving a different control. To preserve a sound and its automation,
 insert another copy of Consolidated before trying a second effect.
 
 Use **DCVoltage** and **DitherFloat** only for offline measurements.
-[Disconnect the outputs or stop monitoring](https://robhanlon22.github.io/rsAirwindows/consolidated/#browser)
-before selecting either one.
+Before selecting either one, disconnect the test track from the master,
+sends, and hardware outputs. In the app, stop both playback and input
+monitoring. [Render to a file](https://robhanlon22.github.io/rsAirwindows/consolidated/#render)
+and inspect the samples without playing it.
 
 Choose **All effects** to search all 568 entries. Press **/** and type
 a name, category, or control. The search ignores case and looks for

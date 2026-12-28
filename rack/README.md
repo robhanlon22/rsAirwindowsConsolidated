@@ -29,11 +29,16 @@ file into the matching folder and relaunch Rack. Rack unpacks it for you.
    Airwindopedia article and the signal path offline. Click outside the
    guide to return.
 
-Click the effect name and type `PurestGain`. Press Enter to load the
-first match. Switching cuts off the old tail. For effects with more
-than ten controls, click the **+** count near the bottom for additional
-sliders. Right-click the panel for **Routing**, **Collection**, and
-**Lock effect**.
+Click the effect name, type `PurestGain`, and press Enter. Switching
+cuts off the old tail. The CV cables and depth settings stay in place,
+so check what they control after a switch. For effects with more than
+ten controls, click the **+** count near the bottom for more sliders.
+Right-click the panel for **Routing**, **Collection**, and **Lock effect**.
+
+Keep **DCVoltage** and **DitherFloat** out of live patches. Disconnect
+the outputs before stepping through **All effects** or **Latest**.
+Leave **Include effect when randomizing** off. It can pick any of
+the 568 effects, even if you’ve selected a smaller collection.
 
 The default four-frame block adds three samples of delay before any
 delay in the effect itself. The [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
