@@ -14,7 +14,7 @@ use airwindows_editor::{Console, Rect};
 use airwindows_manual::{Browser, Collection, Entry, Order};
 use airwindows_panel::Edit;
 use geometry::{Geometry, Menu, Target};
-use rs_consolidated::{COUNT, Session};
+use rs_consolidated::{COUNT, INPUT, Session};
 use std::{path::PathBuf, time::Instant};
 
 /// Messages to the host UI thread, after the editor releases its mutable borrow.
@@ -87,6 +87,7 @@ struct View {
     row: usize,
     highlight: usize,
     menu: Option<Menu>,
+    menu_targets: Vec<Target>,
     menu_cursor: Option<usize>,
     focus: Focus,
     cursor: [f32; 2],
@@ -128,6 +129,7 @@ impl View {
             row: 0,
             highlight: 0,
             menu: None,
+            menu_targets: Vec::new(),
             menu_cursor: None,
             focus: Focus::None,
             cursor: [-1.; 2],
@@ -172,7 +174,6 @@ impl View {
         self.custom = preferences::notes(self.config.as_deref(), self.entry.metadata.name);
         self.scroll = 0.;
         self.read = false;
-        self.menu = None;
     }
 
     fn selected_row(&self) -> Option<usize> {
@@ -227,23 +228,26 @@ impl View {
         }
         true
     }
-    fn tick(&mut self) -> bool {
-        let changed = self.refresh_selection();
-        let mut dirty = self.desk.as_mut().is_some_and(Console::refresh) || changed;
+    fn tick(&mut self, scale: f32) -> bool {
+        let mut dirty = self.refresh_selection();
+        // Drain every reading behind the Guide so reopening Controls
+        // immediately shows the current history without replaying a backlog.
+        let desk_changed = self.desk.as_mut().is_some_and(Console::refresh);
+        dirty |= desk_changed && !self.read;
         for (i, value) in self.values.iter_mut().enumerate() {
             let x = self.session.value(i);
             if *value != x {
                 *value = x;
-                dirty = true;
+                dirty |= !self.read || i >= INPUT;
             }
         }
+        let before = self.peaks;
         for (value, instant) in self.peaks.iter_mut().zip(self.session.take_peaks()) {
             let x = instant.max(*value * 0.86);
             let x = if x < 0.000_5 { 0. } else { x };
-            dirty |= *value != x;
             *value = x;
         }
-        dirty
+        dirty || (before != self.peaks && scale > 0. && self.levels_changed(before, scale))
     }
     fn resize(&mut self, size: rs_consolidated::EditorSize) {
         let visible = (self.row..self.row + self.geometry.rows()).contains(&self.highlight);

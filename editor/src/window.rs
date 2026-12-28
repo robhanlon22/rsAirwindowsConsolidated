@@ -128,24 +128,28 @@ impl WindowHandler for Handler {
         if scale <= 0. {
             return EventStatus::Ignored;
         }
-        let handled = c.view.event(&event, scale);
+        let response = c.view.event(&event, scale);
         let changes = std::mem::take(&mut c.view.changes);
         drop(c);
         self.deliver(changes);
-        if !handled {
-            return EventStatus::Ignored;
-        }
-        if matches!(event, Event::Mouse(MouseEvent::ButtonPressed { .. })) {
+        if response.handled && matches!(event, Event::Mouse(MouseEvent::ButtonPressed { .. })) {
             let _ = self.surface.context().focus();
         }
-        self.surface.context().request_redraw();
-        EventStatus::Captured
+        if response.redraw {
+            self.surface.context().request_redraw();
+        }
+        if response.handled {
+            EventStatus::Captured
+        } else {
+            EventStatus::Ignored
+        }
     }
     fn on_timer(&self, _: &TimerHandle) {
         let Ok(mut c) = self.contents.try_borrow_mut() else {
             return;
         };
-        let mut dirty = c.view.tick();
+        let scale = c.scale;
+        let mut dirty = c.view.tick(scale);
         if let Some(status) = &self.status
             && let Ok(state) = status.try_lock()
             && c.view.player.as_ref() != Some(&state)
