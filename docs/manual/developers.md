@@ -5,30 +5,36 @@ playing. The [Rust engine](https://robhanlon22.github.io/rsAirwindowsConsolidate
 keeps the same control slots for each effect. The standalone app and
 the CLAP, VST3, AUv2, AUv3, and LV2 plug-ins all use this engine.
 
-<h2 id="signal-path">Follow the gain control</h2>
+<h2 id="signal-path">What happens to automation when you switch effects?</h2>
 
-1. Choose [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/).
-   Its [catalog entry](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/struct.Entry.html)
-   joins the original browser position to the
-   [rsAirwindows control declaration](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/purest_gain/src/metadata.rs).
-   **Gain** spans −40 to +40 dB. **Slow Fade** has its own slot.
-2. Click the value under **Gain**, type `-6`, and press Enter.
-   The [editor](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/editor/src/input.rs)
-   uses the [display parser](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/trait.Parameters.html)
-   to turn the text into 0.425 of the control’s travel. The host
-   receives a begin, value, and end gesture for slot 0.
-3. Each host callback borrows a
-   [Block](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/struct.Block.html)
-   from the [Session](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/struct.Session.html).
-   It applies the input trim, runs the
-   [selected processor](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/purest_gain/src/lib.rs),
-   folds stereo to mono if requested, and applies the output trim. The
-   [gain processor](https://github.com/robhanlon22/rsAirwindows/blob/main/dsp/src/purest.rs)
-   smooths the multiplier separately from Slow Fade.
-4. Change to Galactic. The control thread prepares the reverb and
-   publishes its settings together. The audio thread picks it up at a
-   buffer boundary. The first slot now controls **Replace**. The four
-   global controls keep their positions.
+A recording program saves automation against a numbered control slot.
+The name you see for that slot depends on the current effect.
+
+1. In [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/),
+   **Dry/Wet** is the fifth control. Its
+   [catalog entry](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/struct.Entry.html)
+   uses the order in the
+   [control declaration](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/galactic/src/metadata.rs).
+   The engine counts from zero, so the mix is in slot 4.
+2. Enter `20` under **Dry/Wet**. The
+   [editor](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/editor/src/input.rs)
+   asks the [display parser](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/trait.Parameters.html)
+   to convert 20% to `0.2`. It sends the host a begin gesture, the
+   normalized value, and an end gesture for slot 4.
+3. Switch to [TapeDelay2](https://robhanlon22.github.io/rsAirwindows/plugins/tapedelay2/).
+   The control thread prepares the new processor and its defaults.
+   The audio thread picks them up together at a buffer boundary.
+   Slot 4 now controls [**Flutter**](https://github.com/robhanlon22/rsAirwindows/blob/main/plugins/tape_delay2/src/metadata.rs).
+   Replaying the same automation changes the tape speed modulation.
+   **Dry/Wet** has moved to slot 5.
+
+Each callback borrows a [Block](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/struct.Block.html)
+from the [Session](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/struct.Session.html).
+The block keeps its processor until the callback ends. Input and output
+trim, bypass, and mono output keep their slots and values across a switch.
+The [render path](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/engine/src/render.rs)
+applies input trim, runs the effect, folds stereo to mono if requested,
+and applies output trim.
 
 <h2 id="local-checks">Check a change</h2>
 

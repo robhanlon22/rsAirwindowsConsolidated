@@ -81,7 +81,7 @@ history, so use separate instances for independent tails.
 ## Saved sessions and automation
 
 The same 41 normalized slots serve every effect. For example,
-PurestGain’s **Gain** and Galactic’s **Replace** both use slot 0.
+Galactic’s **Brightness** and Galactic2’s **Sustain** both use slot 1.
 A change of effect resets slots 0–36 to the new defaults. The other
 four stay with the instance.
 
@@ -237,8 +237,8 @@ The [Rack processor](rack/src/lib.rs) samples CV on the last frame of
 each block, as the original callback does. Changed targets follow the
 suite processor’s own smoothing. For a block of `N` frames the first
 result is ready at frame `N − 1`. The [Rack guide](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-shows the layouts and delays. See [the first patch](rack/README.md) for
-a local example.
+shows the layouts and delays. See [the first patch](docs/manual/rack.md#first-patch)
+for a local example.
 
 ## Unsafe boundaries
 

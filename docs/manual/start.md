@@ -12,14 +12,71 @@ copy or use the [individual plug-ins](https://robhanlon22.github.io/rsAirwindows
 
 <!-- downloads -->
 
+<h2 id="app">Play a drum loop</h2>
+
+Start with a beat that leaves some space between snare hits. In your
+recording software, stop playback and mute the track before inserting
+Consolidated. Check that the effect above the dials is [Galactic](#browser).
+Turn down your monitors, unmute the track, and [try the reverb](#check)
+on a loop.
+
+For the standalone app, use a mono or stereo WAV.
+
+1. [Build the app](https://robhanlon22.github.io/rsAirwindows/consolidated/start/#build),
+   then open `dist/rsAirwindowsConsolidated.app` on macOS,
+   `dist/rsAirwindowsConsolidated.exe` on Windows, or
+   `dist/rsAirwindowsConsolidated` on Linux.
+2. Drop the file onto the window or choose **Open WAV**
+   (<kbd>⌘O</kbd> on macOS, <kbd>Ctrl+O</kbd> elsewhere).
+3. Check the name above the dials. If you changed the startup effect,
+   [choose Galactic](#browser). Turn down your monitors and choose
+   **Loop WAV**.
+
+**Pause** holds your place. Choose **Loop WAV** to resume or **Stop**
+to start the next loop at the beginning. Playback follows the default
+output device. For a microphone or instrument, see
+[Monitor live input](#monitor).
+
+<h2 id="check">Keep the snap of the snare</h2>
+
+[Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/),
+the default effect, starts with **Dry/Wet** at 100%. You hear only
+the stereo reverb. Listen for the tail of the last hit as the loop
+comes back around.
+
+Click the value under **Dry/Wet**, type `20`, and press Enter.
+The crack of the snare comes back, with the reverb still spreading
+out between hits. At 20%, Galactic gives the original sound and the
+reverb nearly equal weight. Click **Bypass** to hear the beat alone,
+then **Bypassed** to bring the reverb back.
+
+<h3 id="render">Render a WAV with the reverb tail</h3>
+
+Put a mono or stereo `input.wav` at 44.1–192 kHz in the source folder.
+Run this command there. Choose a different name if `hall.wav` already
+exists. Each render starts from factory settings, so include any
+changes you made in the window.
+
+```sh
+cargo run --locked --release -p rs-consolidated-app -- --render Galactic input.wav hall.wav 5=20 --tail 8
+```
+
+`5=20` sets **Dry/Wet**, the fifth control, to 20%. The renderer
+processes the file once. `--tail 8` feeds Galactic eight seconds of
+silence after the last sample. A ten-second loop gives you an
+eighteen-second `hall.wav`.
+
+The renderer opens no audio device. It removes the reported delay and
+writes a stereo 32-bit float WAV at the input rate. See the
+[command reference](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/app/README.md#enter-control-values)
+for normalized values, input and output trims, and file limits.
+
 <h2 id="browser">Choose an effect</h2>
 
-By default, Consolidated opens on [Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/),
-a stereo reverb. The left side of the window lists effects. The right
-side shows the controls for the selected effect.
-
-Switching resets the effect controls and cuts off the previous sound,
-including any reverb or echoes. If you’ve already recorded automation,
+The browser on the left lists effects. The right side shows the
+selected effect’s controls. Switching loads the new effect’s defaults
+and cuts off the previous reverb or echoes. To compare tails, render
+each effect to its own file. If you’ve recorded automation,
 [check what the lanes control](#automation) before you switch.
 
 Keep [DCVoltage](https://robhanlon22.github.io/rsAirwindows/plugins/dcvoltage/)
@@ -40,6 +97,12 @@ uses the selection from the original Airwindows collection. If a name
 is missing from **All effects**, check the **Mono-compatible only**
 filter in the three-dot menu.
 
+Search for `Galactic` in **All effects**. Under **Reverb**, choose
+**Galactic**. The first match can be **GalacticVibe**, a different
+effect. To compare reverbs, try
+[Galactic2](https://robhanlon22.github.io/rsAirwindows/plugins/galactic2/)
+on the same loop.
+
 Use the sidebar button at the top left to hide the browser. Click the
 current effect name to open it again and search.
 
@@ -58,10 +121,11 @@ click the matching control in the editor.
 
 <h2 id="automation">What happens to automation</h2>
 
-Your recording software records each control by its position in the
-list. If you automate **Gain** in PurestGain, then switch to Galactic,
-the same lane moves **Replace**. To keep the original sound and its
-automation, put the second effect in another copy of Consolidated.
+Your recording software remembers each control’s position in the
+list. Galactic’s second control is **Brightness**. If you automate it
+and switch to Galactic2, the same lane now moves **Sustain**. Use
+another copy of Consolidated to keep the first sound and its automation
+intact.
 
 Input and output trims, bypass, and the mono output setting stay with
 each copy. Stop playback before switching between effects with different
@@ -87,10 +151,10 @@ control.
 
 At smaller sizes the browser shows fewer rows so the names stay legible.
 Console desks rearrange their controls as you resize the editor. Hide
-the browser to give the desk more room. On a Console desk, type values
-in the displayed units, for example `-6` for a 6 dB fader cut or `7.25k`
-for a frequency. The X3 tape lamp measures the signal entering the tape
-stage, independently of the fader. Host automation values are unchanged.
+the browser to give the desk more room. Enter fader values in dB.
+On a frequency control, `7.25k` means 7.25 kHz. The X3 tape lamp
+measures the signal entering the tape stage, independently of the
+fader. Host automation values are unchanged.
 
 **Input** and **Output** apply up to 18 dB of gain before and after
 processing. **Bypass** skips both trims and keeps the dry signal aligned
@@ -110,7 +174,7 @@ Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and
 End jump to the top and bottom. Choose **Controls** or press Escape
 to return. The input and output meters keep running while you read.
 
-For more ways to listen, try the [listening tests](https://robhanlon22.github.io/rsAirwindows/start/#listen)
+You can also [try other effects on a loop](https://robhanlon22.github.io/rsAirwindows/start/#listen)
 or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#console).
 
 <h2 id="favorites">Keep favorites and notes</h2>
@@ -132,53 +196,15 @@ folder. Save it as UTF-8 and reopen **Guide** on Galactic. Look for
 **My notes**. For another effect, use the exact name at the top of
 its page.
 
-<h2 id="app">Run the app</h2>
+<h2 id="monitor">Monitor live input</h2>
 
-1. [Build the app](https://robhanlon22.github.io/rsAirwindows/consolidated/start/#build),
-   then open `dist/rsAirwindowsConsolidated.app` on macOS,
-   `dist/rsAirwindowsConsolidated.exe` on Windows, or
-   `dist/rsAirwindowsConsolidated` on Linux.
-2. Drop a mono or stereo WAV onto the window or choose **Open WAV**
-   (<kbd>⌘O</kbd> on macOS, <kbd>Ctrl+O</kbd> elsewhere).
-3. Turn down your monitors and choose **Loop WAV**. Choose **Pause**
-   to hold your place or **Stop** to start the next loop at the beginning.
-
-Playback follows the default output device. For live sound, use
-headphones to prevent feedback. Set the default input and output to the
-same rate between 44.1 and 192 kHz, then choose **Monitor input**.
-
-<h2 id="check">Check the level</h2>
-
-Choose **All effects**, press <kbd>/</kbd>, and type `Slow Fade`.
-Highlight [PurestGain](https://robhanlon22.github.io/rsAirwindows/plugins/purestgain/)
-and press Enter. You can also open the app directly on this effect.
-
-```sh
-cargo run --locked --release -p rs-consolidated-app -- --effect PurestGain
-```
-
-Play a steady signal. Leave **Slow Fade** at 100%. Click the value under
-**Gain**, type `-6`, and press Enter. Toggle **Bypass**. The processed
-level should settle 6 dB below the original.
-
-<h3 id="render">Render the same change to a WAV</h3>
-
-Put a mono or stereo `input.wav` at 44.1–192 kHz in the source folder.
-This command creates a new stereo 32-bit float file at the input rate
-without opening an audio device. Choose an output name that doesn’t
-exist yet.
-
-```sh
-cargo run --locked --release -p rs-consolidated-app -- --render PurestGain input.wav quieter.wav 1=-6
-```
-
-The renderer starts from the factory settings and removes the reported
-delay. Count controls from 1 in the order on each effect page. Use the
-displayed value or normalized travel. For PurestGain, `1=-6` and `1=@0.425`
-set the same gain. Set the trims with `in=-3` and `out=-3`. For a reverb,
-add `--tail 8` to keep eight seconds of decay. See the
-[WAV guide](https://github.com/robhanlon22/rsAirwindowsConsolidated/blob/main/app/README.md)
-for file limits and examples.
+Use headphones and start at a low level to prevent feedback. Set the
+default input and output devices to the same rate between 44.1 and
+192 kHz. Check the startup effect before you choose **Monitor input**.
+If it’s **DCVoltage** or **DitherFloat**, switch to an audio effect
+such as [Galactic](#browser) first. Allow microphone access if prompted.
+The transport shows the input device name.
+Choose **Stop** to release both devices.
 
 <h2 id="install">Install a plug-in</h2>
 

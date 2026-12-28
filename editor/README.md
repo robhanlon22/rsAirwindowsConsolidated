@@ -23,14 +23,13 @@ sends, and hardware outputs. In the app, stop both playback and input
 monitoring. [Render to a file](https://robhanlon22.github.io/rsAirwindows/consolidated/#render)
 and inspect the samples without playing it.
 
-Choose **All effects** to search all 568 entries. Press **/** and type
-a name, category, or control. The search ignores case and looks for
-every word. For example, `reverb` finds Galactic by category and
-`slow fade` finds PurestGain by its second control.
+The search checks effect names, categories, and controls. It ignores
+case and looks for every word. For example, `reverb detune` matches
+Galactic’s category and its **Detune** control. To search the whole
+catalog, choose **All effects** and turn off **Mono-compatible only**.
 
 Click the effect name in the toolbar to reopen the browser and focus
-the search field. Highlight a result with the arrow keys and press
-Enter. Choosing a different effect loads its defaults. Selecting the
+search. Choosing a different effect loads its defaults. Selecting the
 current effect again keeps your settings.
 
 The previous and next buttons step through the filtered list and wrap
@@ -50,39 +49,39 @@ whole catalog.
 
 ## Adjust a control
 
-On a standard dial, drag vertically or use the wheel. Hold Shift for
-fine changes. Click the value to type a number in the displayed units
-or choose a menu item. Press Enter to apply a number or Escape to cancel.
+| Action | Standard dial |
+| --- | --- |
+| Change the value | Drag vertically or use the wheel. Hold Shift for finer steps. |
+| Enter a value | Click the readout and type a number in the displayed units, or choose a menu item. Enter applies a number and Escape cancels it. |
+| Restore the default | Double-click the dial. |
 
-Double-click a dial for its factory value. **Reset effect controls** in
-the three-dot menu resets the selected effect’s controls together. It
-leaves the input and output trims, bypass, and mono output choice alone.
+**Reset effect controls** in the three-dot menu restores all the
+selected effect’s defaults. It leaves input and output trims, bypass,
+and the mono output choice alone.
 
 ## Read the guide
 
-Choose **Guide** or press F7. The guide replaces the dials or Console
-desk while you read. It includes your notes, a listening exercise,
-Chris Johnson’s Airwindopedia entry when available, and the signal path.
-All of it works offline. The trims, meters, and bypass stay visible.
+**Guide** replaces the dials or Console desk with your notes, tips on
+what to listen for, Chris Johnson’s Airwindopedia entry when available,
+and the signal path. The guide works offline. The trims, meters, and
+bypass stay visible.
 
 Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and End
-jump to either end. Choose **Controls**, press F7 again, or press Escape
-to return to the effect.
+jump to either end. Choose **Controls** or press Escape to return.
 
 ## Console desks
 
-Choose **Console desks**. Use the sidebar button at the top left to hide
-the browser and give the controls more room. Resize the window to reflow
-the desk into a wider bank or taller arrangement. Consolidated keeps its
-browser and main window size limits. The tiny meter-only window is available
-in the individual ConsoleX3 and ConsoleX3Mono plug-ins. Choose **Guide**
-for the notes. Each link below opens a full-size view of that desk.
+The **Console desks** collection has 13 custom editors. Hiding the
+browser with the top-left sidebar button gives the desk more room.
+The controls rearrange as the window changes shape. Consolidated keeps
+its own window size limits. Only the individual ConsoleX3 and
+ConsoleX3Mono plug-ins offer a meter-only window.
 
-Hover or tab to a control for its readout. Type `-6` for a 6 dB fader
-cut, `-inf` for mute, or `7.25k` on a frequency control, then press
-Enter. Append `%` for the original host percentage where available.
-The X3 tape lamp measures the signal feeding the tape stage, not the
-post-fader output.
+Hover or tab to a control for its readout. Type a value in the displayed
+unit and press Enter. A fader accepts `-inf` for mute. Frequency controls
+accept entries such as `7.25k`. Append `%` for the original host percentage
+where available. The X3 tape lamp measures the signal entering the tape
+stage, independently of the fader.
 
 | Family | Desks |
 | --- | --- |
@@ -116,10 +115,10 @@ handle keyboard and pointer input within the desk.
 
 ## Favorites and listening notes
 
-To open new instances on PurestGain, select it and choose
-**Start with PurestGain** in the three-dot menu. This saves the effect
-name. A DAW project recalls its own [saved session](../PORTING.md#saved-sessions-and-automation),
-including its own controls.
+The three-dot menu’s **Start with** option saves the current effect’s
+name for new instances. A DAW project recalls its own
+[saved session](../PORTING.md#saved-sessions-and-automation), including
+its control values.
 
 The [preference files](src/preferences.rs) live in the folder below.
 AUv3 runs in its own sandbox, so it can have different preferences.
@@ -134,9 +133,9 @@ AUv3 runs in its own sandbox, so it can have different preferences.
   starts Galactic.
 - `browser.txt` stores the collection, order, mono filter, and one line
   per favorite. The category and search text stay in the current window.
-- `customDocs/<name>.txt` holds your listening notes. For example, create
-  `customDocs/ToTape7.txt`, enter a note, and open **Guide** on ToTape7.
-  Reopen the guide to see edits under **My notes**.
+- `customDocs/<name>.txt` holds your listening notes. For example,
+  `customDocs/Galactic.txt` appears under **My notes** in Galactic’s
+  **Guide**. Reopening the guide picks up edits.
 
 Use UTF-8, keep each file within 64 KiB, and match the capitalization
 in the [app’s list](../app/README.md#command-reference). A browser with
@@ -146,8 +145,8 @@ two favorites might store these lines.
 collection=Favorites
 order=chris
 mono=true
-favorite=PurestGain
-favorite=BitShiftGain
+favorite=Chamber
+favorite=Biquad
 ```
 
 Each window reloads favorites when it regains focus. An editor saves

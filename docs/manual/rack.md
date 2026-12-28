@@ -9,39 +9,56 @@ The panel follows Rack’s light or dark panel preference.
 
 <!-- patch -->
 
-<h2 id="first-patch">First patch</h2>
+<h2 id="first-patch">Give a snare a reverb tail</h2>
 
-Turn down your monitors and insert **rsAirwindows → Consolidated**.
-Patch a drum loop into **IN L** for mono or connect both inputs for
-stereo. A 5 V signal corresponds to digital full scale. Connect both
-outputs to your mixer. Turn down **Dry/Wet** on the default Galactic
-reverb to hear the original drum hit more clearly.
+1. Set Rack to 44.1–192 kHz and turn down your monitors. Add
+   **rsAirwindows → Consolidated**. A new module opens on **Galactic**.
+2. Patch a snare into **IN L**. For a stereo source, connect **IN R**
+   too. The module treats ±5 V as digital full scale. Connect **OUT L**
+   and **OUT R** to your mixer.
+3. At **Dry/Wet** 100%, you hear the reverb alone. Turn the large
+   **Dry/Wet** knob down to about 20% to bring back the snap of
+   each hit.
+
+To vary the mix, patch a slow sine wave into the CV jack beside
+**Dry/Wet**. Turn the small depth knob a little clockwise from center.
+Listen for the snare to move forward as the reverb recedes. Return
+the depth knob to center to stop the modulation.
+
+### Switch effects safely
 
 Keep **DCVoltage** and **DitherFloat** out of live patches. Use the
 [offline renderer](https://robhanlon22.github.io/rsAirwindows/consolidated/#render)
-for those tests. With the outputs connected, choose effects by name.
+for those tests. Disconnect the outputs before stepping through
+**All effects** or **Latest** with the arrows. Both include **DCVoltage**.
 Generators and high gain settings can be loud.
 
-Click the effect name, type `PurestGain`, and press Enter. If there’s
-no exact match in the collection, Enter loads the first result. To search
-by control, type its name and open **Search results**. Changing effects
-keeps your CV cables and depth settings, so check what each cable controls.
+Changing effects cuts off the old tail. The CV cables and depth
+settings stay in place, so check what each cable controls before
+reconnecting the outputs.
 
-Disconnect the outputs before using the arrows to step through
-**All effects** or **Latest**. Both include **DCVoltage**.
+Click the effect name to browse by category. To search, type an effect
+or control name and open **Search results**. With the outputs connected,
+choose an effect by name from the list. Enter loads an exact match
+in the current collection. If there’s no exact match, it loads the
+first result.
 
-Right-click the panel to change collections or use Chris’s order within
-each category. Leave **Include effect when randomizing** off. It can
-pick any of the 568 effects, even outside your collection. **Lock effect**
-keeps the selected effect while you randomize its controls.
+Right-click the panel to change **Collection** or **Routing**. Select
+**Chris’s order** to sort effects within each category. Leave
+**Include effect when randomizing** off. It can pick any of the 568
+effects, even outside your collection. **Lock effect** keeps the
+selected effect while you randomize its controls. Turn it off to
+browse again.
+
+### Find controls and notes
+
+The first ten controls each have a large knob, a small depth knob,
+and a CV jack. Click the **+** count near the bottom for additional
+sliders, including those on the ConsoleX desks. Rack uses its own
+controls and ports for every effect. The custom desks appear in the
+standalone app and DAW plug-ins.
 
 Click **Guide** in the upper right to read the listening notes, Chris
 Johnson’s Airwindopedia entry when available, and the signal path.
 Scroll inside the guide. Click outside to return to the patch. You can
 read the same text offline in the standalone app and plug-ins.
-
-The ten large knobs follow the first ten controls of the effect. Each
-has a smaller depth control and CV jack. Click the **+** count near the
-bottom for more controls, including those on the ConsoleX desks. Rack
-uses its own controls and ports on every effect. The custom desks
-appear in the standalone app and DAW plug-ins.

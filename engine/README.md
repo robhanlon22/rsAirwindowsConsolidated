@@ -10,42 +10,18 @@ second track. If you only need to search the catalog, use
 [`airwindows-manual`](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/)
 without allocating a processor.
 
-## Apply a change halfway through a block
+## Use the engine
 
 The engine is the `rs-consolidated` package in this workspace. Use the
 same [pinned dependencies](../Cargo.toml) for `airwindows-dsp` and
 `airwindows-manual` so the entry and precision types match.
 
-This example renders 64 stereo frames. The first 32 use PurestGain’s
-factory settings. At frame 32 its **Gain** control starts moving toward
-−6 dB. The change is timed to a sample. The processor still applies its
-own gain smoothing.
-
-```rust
-use airwindows_dsp::Precision;
-use airwindows_manual::find;
-use rs_consolidated::{Layout, Parameters, Session};
-
-let gain = find("PurestGain").expect("catalog entry");
-let session = Session::new(gain);
-let target = gain.parse(0, "-6 dB").expect("display value");
-assert_eq!(target, 0.425);
-assert_eq!(session.activate(48_000.0, Layout::Stereo), Some(0));
-
-let mut left = [0.25; 64];
-let mut right = [-0.25; 64];
-{
-    let mut block = session.block().expect("one active callback");
-    block.automate(Precision::Double, &mut left, &mut right, [(32, 0, target)]);
-}
-assert_eq!(session.value(0), target);
-assert!(left[63] > 0.0 && left[63] < left[0]);
-```
-
-The [`Parameters` trait](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/trait.Parameters.html)
-parses displayed units. Slot `0` in Rust is control `1` on the
+The [Rust example](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/#change-the-reverb-mix-halfway-through-a-block)
+changes Galactic’s reverb mix halfway through a block. Run it with
+`cargo test --locked -p rs-consolidated --doc`. The
+[`Parameters` trait](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/trait.Parameters.html)
+parses displayed units. Slot `4` in Rust is control `5` on the
 [command line](../app/README.md#enter-control-values).
-For the constant-setting example, run `cargo test --locked -p rs-consolidated --doc`.
 
 ## Set up the session
 

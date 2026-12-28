@@ -66,16 +66,19 @@ directory. The editor needs a host that can embed an X11 view and
 provide access to the plug-in instance. The 568 factory presets need
 state support and URI mapping. Audio works without a mapper.
 
-Check the installation
-----------------------
+First use
+---------
 
-Turn down your monitors. In the app, drop a WAV onto the window and
-choose Loop WAV. In a host, start playback on the track. Select
-PurestGain, set Gain to -6 dB and toggle Bypass. The level should
-return to the original when bypassed. Choose Stop in the app when done.
+Turn down your monitors. For a WAV file or a track, see the Galactic
+example at https://robhanlon22.github.io/rsAirwindows/consolidated/#app
 
-Use headphones before choosing Monitor input to avoid feedback. Set
-the default input and output devices to the same sample rate.
+Use headphones to prevent feedback when monitoring live input. Set the
+default input and output devices to the same rate between 44.1 and 192 kHz.
+
+Keep DCVoltage and DitherFloat offline. Before selecting either test,
+stop playback and input monitoring in the app. In a recording program,
+disconnect the test track from the master, sends, and hardware outputs.
+Inspect rendered samples without playing the file.
 
 VCV Rack 2 uses a separate .vcvplugin file. For installation and a
 first patch, see https://robhanlon22.github.io/rsAirwindows/consolidated/rack/

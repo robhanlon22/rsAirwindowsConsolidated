@@ -2,8 +2,8 @@
 
 The [Consolidated guide](https://robhanlon22.github.io/rsAirwindows/consolidated/)
 is part of the shared rsAirwindows manual. Edit the guide in
-[docs/manual](../docs/manual/). The manual picks up the text, screenshots,
-and Audio Unit presets from the next numbered source release.
+[docs/manual](../docs/manual/). The shared site uses the text, screenshots,
+and Audio Unit presets from a numbered source release.
 
 This folder publishes the
 [Rust API](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_consolidated/)
@@ -14,7 +14,7 @@ and [routes readers to the shared guide](index.html).
 | App, browser, and plug-in setup | [Get started](../docs/manual/start.md) |
 | How the processor works and how to test it | [Developers](../docs/manual/developers.md) |
 | First Rack patch, browser, and CV controls | [Rack](../docs/manual/rack.md) |
-| Effect descriptions, listening exercises, and signal paths | [`airwindows-manual`](https://github.com/robhanlon22/rsAirwindows/tree/main/manual) supplies the shared catalog. Update the [pinned revision](../CONTRIBUTING.md#sync-with-airwindows) to ship changes in the offline browser. |
+| Effect descriptions, listening notes, and signal paths | [`airwindows-manual`](https://github.com/robhanlon22/rsAirwindows/tree/main/manual) supplies the shared catalog. Update the [pinned revision](../CONTRIBUTING.md#sync-with-airwindows) to ship changes in the offline browser. |
 | Engine behavior, parameters, or host examples | [Engine Rustdoc](../engine/src/lib.rs), [engine guide](../engine/README.md), and [porting notes](../PORTING.md) |
 | Editor images and Audio Unit downloads | [Screenshots](../docs/manual/screens/) and [presets](../docs/manual/presets/) |
 
