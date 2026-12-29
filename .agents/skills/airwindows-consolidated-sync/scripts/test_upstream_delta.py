@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from upstream_delta import ORIGINAL, SUITE
+from upstream_delta import ORIGINAL, PLUS, SUITE
 
 ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = Path(__file__).with_name("upstream_delta.py").resolve().relative_to(ROOT)
@@ -141,6 +141,22 @@ class Inventory(TestCase):
         with (self.port / "Cargo.toml").open("a") as manifest:
             manifest.write(f'airwindows-panel = {{ git = "{SUITE}", rev = "{self.cpp}" }}\n')
         self.assertIn("Cargo.toml", self.run_tool("--fetch", success=False).stderr)
+
+    def test_plus_crates_have_a_separate_pin_without_weakening_the_suite_check(self):
+        with (self.port / "Cargo.toml").open("a") as manifest:
+            manifest.write(f'airwindows-plus = {{ git = "{PLUS}", rev = "{self.cpp}" }}\n')
+        lock = self.port / "Cargo.lock"
+        self.assertIn("Cargo.lock", self.run_tool("--fetch", success=False).stderr)
+        source = f"git+{PLUS}?rev={self.cpp}#{self.cpp}"
+        with lock.open("a") as f:
+            for name in ("airwindows-plus", "airwindows-texture"):
+                f.write(f'[[package]]\nname = "{name}"\nsource = "{source}"\n')
+        self.run_tool("--fetch")
+        valid = lock.read_text()
+        lock.write_text(valid.replace(source, source[:-40] + self.rust, 1))
+        self.assertIn("Cargo.lock", self.run_tool("--fetch", success=False).stderr)
+        lock.write_text(valid + f'[[package]]\nname = "airwindows-dsp"\nsource = "{source}"\n')
+        self.assertIn("Cargo.lock", self.run_tool("--fetch", success=False).stderr)
 
     def test_generated_processors_and_build_changes_remain_visible(self):
         self.commit(

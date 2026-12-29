@@ -115,6 +115,10 @@ jobs:
           cache-workspace-crates: "true"
       - name: Compare the registry and reference renders, then test the workspace
         run: cargo xtask test
+      - name: Load Plus builds and compare all desktop presets
+        run: |
+          cargo xtask-plus package --debug
+          cargo xtask-plus verify --debug --lv2-info
 
   build:
     needs: changes
@@ -205,7 +209,7 @@ jobs:
         run: |
           cargo xtask release --stamp
           cargo xtask package --i686
-      - name: Compare all 568 effects and exercise the 1 MiB host stack in x86 processes
+      - name: Compare all effects and exercise the 1 MiB host stack in x86 processes
         shell: bash
         env:
           TARGET: ${{ runner.os == 'Linux' && 'i686-unknown-linux-gnu' || 'i686-pc-windows-msvc' }}

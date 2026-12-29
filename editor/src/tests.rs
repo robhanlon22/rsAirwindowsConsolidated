@@ -225,6 +225,7 @@ fn previews() {
         "Pafnuty",
         "ClipOnly",
         "Ditherbox",
+        #[cfg(feature = "plus")]
         "Madoggy",
     ]
     .into_iter()
@@ -316,7 +317,7 @@ fn search_can_expand_to_desks_and_recover_from_no_matches() {
     pointer(&mut v, x, y);
     down(&mut v);
     assert!(v.browser.query.is_empty());
-    assert_eq!(v.list.len(), rs_consolidated::catalog::entries().len());
+    assert_eq!(v.list.len(), rs_consolidated::catalog::entries().count());
 }
 
 #[test]
@@ -950,4 +951,31 @@ fn keyboard_crosses_the_toolbar_and_returns_to_the_menu_button() {
     key(&mut v, Key::Named(NamedKey::Enter));
     assert_eq!(v.focus, Focus::Search);
     assert!(v.geometry.browse);
+}
+
+#[test]
+fn texture_search_and_jog_follow_the_linked_catalog() {
+    let mut v = view("Galactic");
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("rstexture".into()));
+    assert!(
+        v.list.is_empty(),
+        "Recommended retains the original membership"
+    );
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.browser.collection, Collection::All);
+    if !cfg!(feature = "plus") {
+        assert!(v.list.is_empty());
+        return;
+    }
+    assert_eq!(v.list.len(), 2);
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.entry.metadata.name, "TextureKalman");
+    assert_eq!(v.controls(), 4);
+    click(&mut v, Target::Jog(airwindows_manual::Direction::Next));
+    assert_eq!(v.entry.metadata.name, "TexturePhase");
+    assert_eq!(v.session.entry().metadata.name, "TexturePhase");
+    key(&mut v, Key::Named(NamedKey::F7));
+    assert!(v.read);
+    assert!(v.entry.guide.contains("Memory"));
 }

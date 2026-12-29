@@ -227,7 +227,12 @@ impl Default for Session {
 
 impl Session {
     /// Create an inactive session. No effect is allocated until activation.
+    ///
+    /// # Panics
+    /// Panics if the supplied page is absent from this build. Use
+    /// [catalog::find] to check an effect name before creating the session.
     pub fn new(entry: &Entry) -> Self {
+        let entry = catalog::linked(entry).expect("effect missing from this build");
         Self(Arc::new(Shared {
             slots: PresetSlots::new(|| Bank::new(entry)),
             writer: Mutex::default(),
@@ -339,7 +344,11 @@ impl Session {
     ///
     /// Input and output trims, bypass, mono output, and editor size survive a
     /// selection. The old processor's tail ends when audio adopts the new one.
+    /// A page absent from this build leaves the session unchanged.
     pub fn select(&self, entry: &'static Entry) {
+        let Some(entry) = catalog::linked(entry) else {
+            return;
+        };
         let mut writer = self
             .0
             .writer

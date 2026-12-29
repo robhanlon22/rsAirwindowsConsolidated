@@ -105,9 +105,10 @@ fn rendering_and_hot_swap_use_no_heap_and_match_native_kernels() {
         s.activate(rate, Layout::Stereo).unwrap();
         for e in entries() {
             s.select(e);
-            let d = airwindows_processors::find(e.metadata.name)
-                .unwrap()
-                .descriptor();
+            let processor = airwindows_processors::find(e.metadata.name);
+            #[cfg(feature = "plus")]
+            let processor = processor.or_else(|| airwindows_plus::find(e.metadata.name));
+            let d = processor.expect("named processor").descriptor();
             assert_eq!(e.metadata.key, d.key);
             let mut reference = (d.activate)(rate);
             let p: Vec<_> = d.params.iter().map(|p| p.default).collect();
@@ -266,6 +267,49 @@ fn x3_tape_lamp_tracks_drive_before_the_muted_fader() {
             assert!(quiet > 0. && loud > quiet, "{name}: {quiet} {loud}");
             assert!(level(1., 0.125) > loud);
             assert_eq!(level(0., 0.125), 0.);
+        }
+    }
+}
+
+#[cfg(feature = "plus")]
+#[test]
+fn texture_controls_process_past_startup_and_reset_without_allocating() {
+    for name in ["TexturePhase", "TextureKalman"] {
+        let entry = find(name).expect("linked processor");
+        let session = Session::new(entry);
+        for (rate, delay) in [
+            (44_100., 1024),
+            (48_000., 1024),
+            (96_000., 2048),
+            (192_000., 4096),
+        ] {
+            assert_eq!(session.activate(rate, Layout::Stereo), Some(delay));
+            let delay = delay as usize;
+            let input: Vec<_> = (0..delay * 4)
+                .map(|i| (i as f64 * 0.27).sin() * 0.25)
+                .collect();
+            for precision in [Precision::Single, Precision::Double] {
+                let mut left = input.clone();
+                let mut right: Vec<_> = input.iter().map(|x| -x).collect();
+                let report = allocation_counter::measure(|| {
+                    let mut block = session.block().unwrap();
+                    block.reset();
+                    block.set(1, 0.125);
+                    for (l, r) in left.chunks_mut(127).zip(right.chunks_mut(127)) {
+                        block.render(precision, l, r, 0);
+                    }
+                });
+                assert_eq!((report.count_total, report.count_current), (0, 0));
+                assert!(left.iter().chain(&right).all(|x| x.is_finite()));
+                assert!(left[delay..].iter().any(|x| x.abs() > 0.001));
+                assert!(
+                    left[delay..]
+                        .iter()
+                        .zip(&input)
+                        .any(|(x, y)| (x - y).abs() > 0.01)
+                );
+                assert!(left.iter().zip(&right).all(|(l, r)| (l + r).abs() < 1e-6));
+            }
         }
     }
 }

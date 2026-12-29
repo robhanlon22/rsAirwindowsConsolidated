@@ -200,7 +200,7 @@ impl View {
     }
 
     fn filter(&mut self, reveal: bool) {
-        self.list = self.browser.results();
+        self.list = self.browser.results_in(rs_consolidated::catalog::entries());
         self.highlight = if reveal {
             self.selected_row().unwrap_or(0)
         } else {

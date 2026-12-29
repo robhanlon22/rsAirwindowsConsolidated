@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "validation"))
 from registry import BASE, registry
 
 SUITE = "https://github.com/robhanlon22/rsAirwindows"
+PLUS = "https://github.com/robhanlon22/rsAirwindowsPlus"
 ORIGINAL = "https://github.com/baconpaul/airwin2rack"
 
 
@@ -36,6 +37,17 @@ def fetch(url):
 def suite_pin():
     deps = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["dependencies"]
     direct = {name: dep for name, dep in deps.items() if name.startswith("airwindows-")}
+    # Plus and its detector crate share one satellite revision. The shared
+    # DSP and manual must still come from the suite's single pinned source.
+    satellite = direct.pop("airwindows-plus", None)
+    plus_source = None
+    if satellite is not None:
+        if not isinstance(satellite, dict) or satellite.get("git") != PLUS:
+            raise ValueError("Expected rsAirwindowsPlus in Cargo.toml")
+        plus_rev = satellite.get("rev")
+        if not isinstance(plus_rev, str) or not re.fullmatch("[0-9a-f]{40}", plus_rev):
+            raise ValueError("Pin rsAirwindowsPlus to a full commit in Cargo.toml")
+        plus_source = f"git+{PLUS}?rev={plus_rev}#{plus_rev}"
     revisions = {dep.get("rev") for dep in direct.values() if isinstance(dep, dict)}
     if len(revisions) != 1 or any(
         not isinstance(dep, dict) or dep.get("git") != SUITE for dep in direct.values()
@@ -47,10 +59,16 @@ def suite_pin():
     packages = tomllib.loads(Path("Cargo.lock").read_text())["package"]
     locked = [p for p in packages if p["name"].startswith("airwindows-")]
     expected = f"git+{SUITE}?rev={rev}#{rev}"
-    if not direct.keys() <= {p["name"] for p in locked} or any(
-        p.get("source") != expected for p in locked
+    required = set(direct)
+    if satellite is not None:
+        required.add("airwindows-plus")
+    plus_crates = {"airwindows-plus", "airwindows-texture"}
+    if not required <= {p["name"] for p in locked} or any(
+        not p.get("source")
+        or p["source"] != (plus_source if p["name"] in plus_crates else expected)
+        for p in locked
     ):
-        raise ValueError("Cargo.lock disagrees with the rsAirwindows pin in Cargo.toml")
+        raise ValueError("Cargo.lock disagrees with the source pins in Cargo.toml")
     return rev
 
 

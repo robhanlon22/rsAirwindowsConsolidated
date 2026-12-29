@@ -34,6 +34,14 @@ fn previously_saved_sessions_keep_their_controls_and_delay() {
         ("Slew4Mod", 0x92d5_f78a_cc76_bf60, &[0.875], 94),
     ] {
         let bytes = v437(key, controls);
+        if name != "PurestGain" && !cfg!(feature = "plus") {
+            let previous = session.state();
+            let generation = session.generation();
+            assert!(session.restore(&bytes).is_none(), "{name}");
+            assert_eq!(session.state(), previous);
+            assert_eq!(session.generation(), generation);
+            continue;
+        }
         session.restore(&bytes).expect("saved effect");
         assert_eq!(session.entry().metadata.name, name);
         assert_eq!(session.value(INPUT), 0.3125);

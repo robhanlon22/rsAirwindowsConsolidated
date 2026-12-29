@@ -204,6 +204,7 @@ fn dense_edits_reset_and_bypass_need_no_heap_or_stale_audio() {
     }
 }
 
+#[cfg(feature = "plus")]
 #[test]
 fn reactivation_checks_internal_latency_even_if_host_frames_round_the_same() {
     let session = activate("Madoggy", 1_000., Layout::Stereo);
@@ -224,6 +225,11 @@ fn reactivation_checks_internal_latency_even_if_host_frames_round_the_same() {
         Some(latency)
     );
     assert!(!session.latency_changed());
+}
+
+#[test]
+fn unsupported_clocks_do_not_replace_the_session() {
+    let session = activate("Galactic", 1_000., Layout::Stereo);
     let generation = session.generation();
     for invalid in [f64::NAN, f64::INFINITY, -1., 0., 999.9, 1_000_001.] {
         assert_eq!(

@@ -35,7 +35,7 @@ Inspect `git log --oneline "$base..$tip"` and `git diff --no-renames "$base" "$t
 
 ## Reconcile the catalog
 
-The [registry comparison](../../../engine/tests/registry.rs) checks the original rows from `src/ModuleAdd.h` against the suite’s `manual/registry.tsv`. Compare name, category, order, mono flag, and collections. The suite also ships effects outside that table. Check all catalog entries separately, including fork variants.
+The [registry comparison](../../../engine/tests/registry.rs) checks the original rows from `src/ModuleAdd.h` against the suite’s `manual/registry.tsv`. Compare name, category, order, mono flag, and collections. The suite also ships effects outside that table. Check all catalog entries separately. Verify that the optional `plus` feature appends the rsAirwindowsPlus effects and restores old fork sessions. Its separate revision must depend on the same rsAirwindows commit as Consolidated.
 
 A mismatch prints a diff and exits unsuccessfully. Check the extractor against the new C++ syntax first. For a real upstream change, coordinate any missing processors, registry rows, controls, or manual updates in rsAirwindows. Use the reviewed public suite commit and repeat the comparison before advancing the pair. Treat changes in `src/autogen_airwin/` as evidence for the suite’s processors. Avoid copying kernels here or generating expected data from the code under test.
 

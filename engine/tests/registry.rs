@@ -20,7 +20,10 @@ fn host_identities_survive_release_and_catalog_updates() {
 #[test]
 fn registry_and_added_effects_are_unique_and_documented() {
     let all = entries();
-    assert_eq!(all.len(), 568);
+    assert_eq!(
+        entries().count(),
+        if cfg!(feature = "plus") { 570 } else { 565 }
+    );
     assert_eq!(AU_SUBTYPE, "Z3OG");
     assert_ne!(AU_SUBTYPE, AUV3_SUBTYPE);
     let mut keys = HashSet::new();
@@ -63,36 +66,47 @@ fn membership_search_and_empty_favorites() {
         (Collection::Recommended, 134),
         (Collection::Basic, 39),
         (Collection::Latest, 311),
-        (Collection::All, 568),
+        (Collection::All, entries().count()),
         (Collection::Desks, 13),
         (Collection::Favorites, 0),
     ] {
         browser.collection = collection;
-        assert_eq!(browser.results().len(), expected, "{collection:?}");
+        assert_eq!(
+            browser.results_in(entries()).len(),
+            expected,
+            "{collection:?}"
+        );
     }
     let current = find("Galactic").unwrap();
-    assert!(browser.neighbor(current, Direction::Next).is_none());
+    assert!(
+        browser
+            .neighbor_in(current, Direction::Next, entries())
+            .is_none()
+    );
     browser.favorites.insert("Galactic".to_owned());
-    assert_eq!(browser.results()[0].metadata.name, "Galactic");
+    assert_eq!(browser.results_in(entries())[0].metadata.name, "Galactic");
     browser.collection = Collection::All;
     browser.query = "rEvErB".into();
     assert!(
         browser
-            .results()
+            .results_in(entries())
             .iter()
             .any(|e| e.metadata.name == "Galactic")
     );
     browser.query = "rscOnSoLeX3 mono".into();
-    assert_eq!(browser.results()[0].metadata.name, "ConsoleX3Mono");
+    assert_eq!(
+        browser.results_in(entries())[0].metadata.name,
+        "ConsoleX3Mono"
+    );
     browser.query = "Slow Fade".into();
     assert!(
         browser
-            .results()
+            .results_in(entries())
             .iter()
             .any(|e| e.metadata.name == "PurestGain")
     );
     browser.query = "no such effect".into();
-    assert!(browser.results().is_empty());
+    assert!(browser.results_in(entries()).is_empty());
 }
 
 #[test]
@@ -100,15 +114,19 @@ fn jog_wraps_inside_current_collection_in_either_order() {
     let mut b = Browser::default();
     for order in [Order::Alphabetical, Order::Chris] {
         b.order = order;
-        let results = b.results();
+        let results = b.results_in(entries());
         let first = results[0];
         let last = *results.last().unwrap();
         assert_eq!(
-            b.neighbor(first, Direction::Previous).unwrap().index(),
+            b.neighbor_in(first, Direction::Previous, entries())
+                .unwrap()
+                .index(),
             last.index()
         );
         assert_eq!(
-            b.neighbor(last, Direction::Next).unwrap().index(),
+            b.neighbor_in(last, Direction::Next, entries())
+                .unwrap()
+                .index(),
             first.index()
         );
     }
@@ -116,7 +134,7 @@ fn jog_wraps_inside_current_collection_in_either_order() {
     b.category = Some("Reverb");
     b.order = Order::Chris;
     let next = b
-        .neighbor(find("Galactic").unwrap(), Direction::Next)
+        .neighbor_in(find("Galactic").unwrap(), Direction::Next, entries())
         .unwrap();
     assert_eq!(next.metadata.name, "Galactic2");
 }
@@ -139,4 +157,56 @@ fn registry_matches_upstream() {
         airwindows_manual::REGISTRY_TSV.lines().collect::<Vec<_>>(),
         original.lines().collect::<Vec<_>>()
     );
+}
+
+#[test]
+fn plus_is_opt_in_and_preserves_the_suite_directory() {
+    let suite = airwindows_manual::entries();
+    assert_eq!(suite.len(), 565);
+    assert!(
+        suite
+            .zip(entries())
+            .all(|(base, linked)| std::ptr::eq(base, linked))
+    );
+    let added: Vec<_> = entries().skip(565).map(|e| e.metadata.name).collect();
+    let names = [
+        "ClipOnly3Mod",
+        "Madoggy",
+        "Slew4Mod",
+        "TexturePhase",
+        "TextureKalman",
+    ];
+    if cfg!(feature = "plus") {
+        assert_eq!(added, names);
+    } else {
+        assert!(added.is_empty());
+    }
+    for name in names {
+        assert!(airwindows_manual::find(name).is_none());
+        assert_eq!(find(name).is_some(), cfg!(feature = "plus"));
+    }
+    assert!(at(entries().count()).is_none());
+    assert!(at(usize::MAX).is_none());
+}
+
+#[test]
+fn unrelated_extension_at_the_same_offset_cannot_change_the_session() {
+    use airwindows_dsp::Metadata;
+    use rs_consolidated::{Session, catalog::Entry};
+    static UNLINKED: Entry = Entry::extension(
+        0,
+        &Metadata::stereo("OtherExtension", &[]),
+        "other",
+        "Other",
+        "Summary",
+        "Guide",
+        "Path",
+    );
+    let session = Session::default();
+    let generation = session.generation();
+    let before = session.state();
+    assert!(descriptor(&UNLINKED).is_none());
+    session.select(&UNLINKED);
+    assert_eq!(session.generation(), generation);
+    assert_eq!(session.state(), before);
 }

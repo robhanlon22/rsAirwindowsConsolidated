@@ -3,11 +3,13 @@
 #include <rack.hpp>
 #include <atomic>
 #include <map>
+#include <mutex>
 
 using namespace rack;
 namespace
 {
 constexpr unsigned Channels = 16, Panel = 10, Controls = 37;
+constexpr uint32_t MissingEffect = UINT32_MAX;
 static_assert(engine::PORT_MAX_CHANNELS == Channels);
 
 struct Core;
@@ -86,6 +88,19 @@ struct Consolidated : engine::Module
     std::atomic<unsigned> id{awc_find("Galactic")}, mode{0}, size{4}, collection{0};
     std::atomic<float> rate{0.f};
     std::atomic<bool> locked{false}, randomizeEffect{false}, ranked{false}, ready{true};
+
+    // Keep an unavailable patch name through save/reload. Only control and
+    // UI operations touch the string. Audio receives a silent Rust bank.
+    std::mutex missingMutex;
+    std::string missingName;
+    std::string selectedName()
+    {
+        const auto current = id.load();
+        if (current != MissingEffect)
+            return text(current, Name);
+        std::lock_guard<std::mutex> lock(missingMutex);
+        return missingName;
+    }
 
     Consolidated()
     {
@@ -178,7 +193,7 @@ struct Consolidated : engine::Module
     json_t *dataToJson() override
     {
         auto state = json_object();
-        json_object_set_new(state, "airwindowSelectedFX", json_string(text(id, Name).c_str()));
+        json_object_set_new(state, "airwindowSelectedFX", json_string(selectedName().c_str()));
         json_object_set_new(state, "polyphonyMode", json_integer(mode));
         json_object_set_new(state, "lockedType", json_boolean(locked));
         json_object_set_new(state, "randomizeFX", json_boolean(randomizeEffect));
@@ -200,7 +215,14 @@ struct Consolidated : engine::Module
         locked = json_is_true(get("lockedType"));
         randomizeEffect = json_is_true(get("randomizeFX"));
         ranked = json_is_true(get("ranked"));
-        select(awc_find(json_string_value(get("airwindowSelectedFX"))), false);
+        const auto *name = json_string_value(get("airwindowSelectedFX"));
+        const auto next = awc_find(name);
+        if (next == MissingEffect && name)
+        {
+            std::lock_guard<std::mutex> lock(missingMutex);
+            missingName = name;
+        }
+        select(next, false);
     }
     std::vector<uint32_t> results(const std::string &query = "")
     {
@@ -508,11 +530,15 @@ struct Face : app::ModuleWidget
         fill(vg, 0, 0, Width, box.size.y, colors.face);
         fill(vg, 0, 0, Width, 70, colors.rail);
         label(vg, 66, 15, "Consolidated", 13, colors.soft, 108);
-        label(vg, 250, 15, text(id, Category), 12, colors.soft, 91);
-        label(vg, 327, 15, "Guide", 13, colors.cv, 46);
+        label(vg, 250, 15, id == MissingEffect ? "Unavailable" : text(id, Category), 12,
+              colors.soft, 91);
+        if (id != MissingEffect)
+            label(vg, 327, 15, "Guide", 13, colors.cv, 46);
         fill(vg, 12, 29, Width - 24, 1, colors.rule);
-        label(vg, Width / 2, 49, fx && !fx->ready ? "Set Rack to 44.1–192 kHz" : text(id, Name), 23,
-              colors.ink, 246);
+        const auto title = fx && id == MissingEffect ? fx->selectedName()
+                           : fx && !fx->ready         ? "Set Rack to 44.1–192 kHz"
+                                                     : text(id, Name);
+        label(vg, Width / 2, 49, title, 23, colors.ink, 246);
         if (!fx || !fx->locked)
         {
             label(vg, 25, 49, "‹", 26, colors.accent, 20);
@@ -551,7 +577,7 @@ struct Face : app::ModuleWidget
     {
         if (fx && e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS)
         {
-            if (e.pos.y <= 29 && e.pos.x >= 300)
+            if (e.pos.y <= 29 && e.pos.x >= 300 && fx->id != MissingEffect)
             {
                 guide(createMenu(), fx->id);
                 e.consume(this);
@@ -583,9 +609,11 @@ struct Face : app::ModuleWidget
         if (!m)
             return;
         menu->addChild(new ui::MenuSeparator);
-        menu->addChild(createMenuLabel(text(m->id, Name)));
-        menu->addChild(
-            createSubmenuItem("Guide", "", [id = m->id.load()](ui::Menu *sub) { guide(sub, id); }));
+        menu->addChild(createMenuLabel(m->selectedName()));
+        if (m->id != MissingEffect)
+            menu->addChild(createSubmenuItem("Guide", "", [id = m->id.load()](ui::Menu *sub) {
+                guide(sub, id);
+            }));
         menu->addChild(createSubmenuItem(
             "Choose effect", "", [m](ui::Menu *sub) { choose(sub, m); }, m->locked));
         if (awc_params(m->id) > Panel)

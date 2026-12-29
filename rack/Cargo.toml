@@ -10,6 +10,9 @@ publish = false
 [lib]
 crate-type = ["staticlib", "rlib"]
 
+[features]
+plus = ["rs-consolidated/plus"]
+
 [lints]
 workspace = true
 

@@ -5,7 +5,7 @@ mod au_presets;
 #[cfg(target_os = "macos")]
 #[path = "../../validation/src/input.rs"]
 mod input;
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "plus"))]
 #[path = "auv3_host/latency.rs"]
 mod latency;
 
@@ -87,7 +87,7 @@ fn main() -> anyhow::Result<()> {
     // while querying it and setting the preset through the public API.
     unsafe {
         let factory = unit.factoryPresets().context("missing presets")?;
-        ensure!(factory.count() == rs_consolidated::catalog::entries().len());
+        ensure!(factory.count() == rs_consolidated::catalog::entries().count());
         let select = |name: &str| -> anyhow::Result<()> {
             let entry = rs_consolidated::catalog::find(name).context("effect")?;
             let preset = factory.objectAtIndex(entry.index());
@@ -96,8 +96,11 @@ fn main() -> anyhow::Result<()> {
             ensure!(unit.currentPreset().context("preset")?.number() == preset.number());
             Ok(())
         };
-        select("Madoggy")?;
-        latency::check(&unit)?;
+        #[cfg(feature = "plus")]
+        {
+            select("Madoggy")?;
+            latency::check(&unit)?;
+        }
         select("ConsoleXPre")?;
         let tree = unit.parameterTree().context("no parameter tree")?;
         let fader = tree
