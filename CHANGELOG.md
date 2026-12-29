@@ -11,8 +11,9 @@ version number from that checkout.
   **Before opening projects that use ClipOnly3Mod, Madoggy, or Slew4Mod**,
   [build with Plus](README.md#include-plus). Those effects keep their
   original settings and IDs in the Plus build.
-- Plus also includes TexturePhase and TextureKalman. Compare how each
-  separates the body, attack, and texture of a sound.
+- Plus also includes TexturePhase and TextureKalman. They share an
+  attack detector and use different methods to separate sustained
+  sound from texture.
 - Rack shows an unavailable effect by name and keeps the module silent.
   Saving the patch preserves the missing selection.
 

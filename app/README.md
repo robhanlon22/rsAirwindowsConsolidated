@@ -97,9 +97,10 @@ from `--list`.
 | `--help` or `-h` | Show command syntax. |
 
 For the optional effects, build with `cargo xtask-plus package app`.
-Try `--render TexturePhase input.wav phase.wav 3=-6` to turn the
-attack down 6 dB. Repeat with `TextureKalman` and a new output path
-to compare the two detectors.
+Try `--render TexturePhase input.wav phase.wav 4=-6` to turn
+**Texture** down 6 dB. Repeat with `TextureKalman` and a new output
+path to compare the two detectors. Changing only **Attack** sounds
+the same because the two effects share that detector.
 
 If **Stream stopped** appears, check that the selected devices are still
 available and that the file is readable. For an **Unknown display value**

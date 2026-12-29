@@ -71,8 +71,10 @@ cargo xtask-plus package
 ```
 
 In **All effects**, search for **TexturePhase** or **TextureKalman**.
-Both split audio into body, attack, and texture. To hear the difference
-between them, change one of those gains from 0 dB.
+Try turning **Texture** down 6 dB on the same drum loop in each effect.
+They share the attack detector. Listen for how each separates sustained
+sound from texture. At 0 dB on all three gains, both pass the input
+through with the same delay.
 
 The Plus build also includes **ClipOnly3Mod**, **Madoggy**, and
 **Slew4Mod**. Install it before opening projects that use those effects,
