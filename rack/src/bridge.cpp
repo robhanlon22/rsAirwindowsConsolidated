@@ -536,7 +536,7 @@ struct Face : app::ModuleWidget
             label(vg, 327, 15, "Guide", 13, colors.cv, 46);
         fill(vg, 12, 29, Width - 24, 1, colors.rule);
         const auto title = fx && id == MissingEffect ? fx->selectedName()
-                           : fx && !fx->ready         ? "Set Rack to 44.1–192 kHz"
+                           : fx && !fx->ready        ? "Set Rack to 44.1–192 kHz"
                                                      : text(id, Name);
         label(vg, Width / 2, 49, title, 23, colors.ink, 246);
         if (!fx || !fx->locked)
@@ -611,9 +611,8 @@ struct Face : app::ModuleWidget
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuLabel(m->selectedName()));
         if (m->id != MissingEffect)
-            menu->addChild(createSubmenuItem("Guide", "", [id = m->id.load()](ui::Menu *sub) {
-                guide(sub, id);
-            }));
+            menu->addChild(createSubmenuItem(
+                "Guide", "", [id = m->id.load()](ui::Menu *sub) { guide(sub, id); }));
         menu->addChild(createSubmenuItem(
             "Choose effect", "", [m](ui::Menu *sub) { choose(sub, m); }, m->locked));
         if (awc_params(m->id) > Panel)

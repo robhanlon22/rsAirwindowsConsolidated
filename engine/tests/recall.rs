@@ -10,7 +10,7 @@ fn v437(key: u64, controls: &[f32]) -> [u8; 188] {
     bytes[12..16].copy_from_slice(&(controls.len() as u32).to_le_bytes());
     bytes[16..20].copy_from_slice(&500_u32.to_le_bytes());
     bytes[20..24].copy_from_slice(&1200_u32.to_le_bytes());
-    for (slot, value) in bytes[24..].chunks_exact_mut(4).zip(controls) {
+    for (slot, value) in bytes[24..].as_chunks_mut::<4>().0.iter_mut().zip(controls) {
         slot.copy_from_slice(&value.to_le_bytes());
     }
     bytes[172..176].copy_from_slice(&0.3125_f32.to_le_bytes());
