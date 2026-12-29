@@ -140,9 +140,10 @@ choose **Reset effect controls** in the three-dot menu.
 
 In the standard editor, click a value to choose a menu item or
 type a number. Use the displayed unit and omit thousands separators.
-For example, type `2500` in [Biquad](https://robhanlon22.github.io/rsAirwindows/plugins/biquad/)’s
-**Frequency** field for 2.5 kHz. Press Enter to accept or Escape to
-cancel.
+For example, [Biquad](https://robhanlon22.github.io/rsAirwindows/plugins/biquad/)
+shows **Frequency** as a percentage of Nyquist, half the project sample
+rate. In a 48 kHz project, type `25` for 6 kHz. Press Enter to accept or
+Escape to cancel.
 
 Use Tab and Shift+Tab to move between controls, arrow keys to adjust
 a value, and Home to return to its default. Press Enter or Space to
