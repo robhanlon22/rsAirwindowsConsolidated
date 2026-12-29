@@ -106,9 +106,18 @@ fn points<'a>(
 
 #[test]
 fn latency_takes_precedence_over_menu_automation() {
-    let entry = airwindows_manual::find("Madoggy").expect("Madoggy");
-    let session = Session::new(entry);
-    let source = Source::new(entry.metadata, |i| session.value(i));
+    use airwindows_dsp::{Menu, Parameter};
+    const SETUP: Metadata = Metadata::stereo(
+        "SetupTest",
+        &[
+            Parameter::new("Drive", 0.5),
+            Parameter::new("Output", 1.),
+            Parameter::new("Quality", 2. / 3.).menu(Menu::indexed(&["1×", "2×", "4×", "8×"])),
+            Parameter::new("Circuit", 1.).menu(Menu::indexed(&["A", "B"])),
+        ],
+    )
+    .with_setup_latency(2, |quality| (quality * 3.).round() as u32, 2);
+    let source = Source::new(&SETUP, |i| SETUP.params.get(i).map_or(0., |p| p.default));
     assert_eq!(source.mode(2), Some(Mode::Setup));
     assert_eq!(source.normalized(2), 2. / 3.);
     assert_eq!(source.mode(3), Some(Mode::Discrete));

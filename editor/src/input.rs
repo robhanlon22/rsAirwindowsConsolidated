@@ -197,7 +197,10 @@ impl View {
         self.reveal_selection();
     }
     fn jog(&mut self, d: Direction) {
-        if let Some(e) = self.browser.neighbor(self.entry, d) {
+        if let Some(e) =
+            self.browser
+                .neighbor_in(self.entry, d, rs_consolidated::catalog::entries())
+        {
             self.choose(e);
         }
     }

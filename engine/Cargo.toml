@@ -7,11 +7,15 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+plus = ["dep:airwindows-plus"]
+
 [lints]
 workspace = true
 
 [dependencies]
 airwindows-manual.workspace = true
+airwindows-plus = { workspace = true, optional = true }
 airwindows-dsp = { workspace = true, features = ["process-tables"] }
 airwindows-processors.workspace = true
 airwindows-panel.workspace = true

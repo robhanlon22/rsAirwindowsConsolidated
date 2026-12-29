@@ -1,8 +1,8 @@
 //! Drive the standalone renderer without opening a window or an audio device.
 #![forbid(unsafe_code)]
-use airwindows_manual::entries;
 use anyhow::Result;
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
+use rs_consolidated::catalog::entries;
 use std::{fs, path::Path, process::Command};
 
 fn app() -> Command {
@@ -124,5 +124,38 @@ fn unusable_sources_invalid_controls_and_existing_files_leave_no_partial_export(
     assert!(!run("1=-6")?.status.success());
     assert!(!output.exists());
     assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+    Ok(())
+}
+
+#[test]
+fn texture_renders_require_plus_and_skip_the_full_analysis_delay() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    source(&dir.path().join("in.wav"))?;
+    for name in ["TexturePhase", "TextureKalman"] {
+        let output = format!("{name}.wav");
+        let render = app()
+            .current_dir(dir.path())
+            .args(["--render", name, "in.wav", &output])
+            .output()?;
+        let path = dir.path().join(output);
+        if !cfg!(feature = "plus") {
+            assert!(!render.status.success());
+            assert!(!path.exists());
+            continue;
+        }
+        assert!(
+            render.status.success(),
+            "{}",
+            String::from_utf8_lossy(&render.stderr)
+        );
+        let mut file = WavReader::open(&path)?;
+        assert_eq!(file.duration(), 2673);
+        let mut samples = file.samples::<f32>();
+        for i in 0..2673_i32 {
+            let expected = (1331 - i) as f32 / 4096.;
+            assert_eq!(samples.next().unwrap()?, expected);
+            assert_eq!(samples.next().unwrap()?, -expected * 0.5);
+        }
+    }
     Ok(())
 }

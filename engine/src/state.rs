@@ -1,6 +1,6 @@
 //! Fixed-size, versioned state shared by the DAW plug-ins.
 use super::{BYPASS, COUNT, MONO, Parameters, Session};
-use airwindows_manual::{Entry, entries};
+use crate::catalog::{Entry, entries};
 
 /// Host units. AppKit uses points, Win32 and X11 use physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

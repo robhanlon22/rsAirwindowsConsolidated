@@ -1,7 +1,8 @@
 //! The complete ABI is internal to the Rack binary. See bridge.cpp for callers.
 use super::prepare;
-use airwindows_manual::{Browser, Collection, GALACTIC, Order, at, entries, find};
+use airwindows_manual::{Browser, Collection, Order};
 use airwindows_rack_core::{Engine, Frame, Routing};
+use rs_consolidated::catalog::{GALACTIC, at, entries, find};
 use rs_consolidated::{Parameters, SLOTS};
 use std::{
     ffi::{CStr, c_char},
@@ -37,6 +38,9 @@ unsafe extern "C" fn awc_prepare(
             return false;
         };
         let (Some(entry), Some(routing)) = (at(index as usize), Routing::from_id(mode)) else {
+            // A patch made with additional processors must never keep playing
+            // the previously selected effect under the missing name.
+            module.set(None);
             return false;
         };
         prepare(module, entry, routing, size as usize, f64::from(rate))
@@ -64,7 +68,7 @@ unsafe extern "C" fn awc_process(module: *const Engine, frame: *mut Frame) {
 
 #[unsafe(no_mangle)]
 extern "C" fn awc_count() -> u32 {
-    entries().len() as u32
+    entries().count() as u32
 }
 #[unsafe(no_mangle)]
 unsafe extern "C" fn awc_find(name: *const c_char) -> u32 {
@@ -74,7 +78,7 @@ unsafe extern "C" fn awc_find(name: *const c_char) -> u32 {
         }
         // SAFETY: The SDK passes a live NUL-terminated JSON or C++ string.
         let name = unsafe { CStr::from_ptr(name) }.to_str().ok();
-        name.and_then(find).unwrap_or(GALACTIC).index() as u32
+        name.and_then(find).map_or(u32::MAX, |e| e.index() as u32)
     })
 }
 #[unsafe(no_mangle)]
@@ -179,7 +183,7 @@ unsafe extern "C" fn awc_list(
             },
             ..Browser::default()
         };
-        let results = browser.results();
+        let results = browser.results_in(entries());
         for (id, e) in out.iter_mut().zip(&results) {
             *id = e.index() as u32;
         }
@@ -192,6 +196,29 @@ const _: () = assert!(size_of::<Frame>() == 1148);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unavailable_patch_silences_the_previous_processor() {
+        let module = Engine::default();
+        let mut frame: Frame = Frame::default();
+        frame.inputs[0].channels = 1;
+        frame.inputs[0].voltages[0] = 1.;
+        frame.knobs[0] = 0.5;
+        // SAFETY: The module and both name literals stay alive through these calls.
+        unsafe {
+            let previous = awc_find(c"BitShiftGain".as_ptr());
+            assert!(awc_prepare(&module, previous, 0, 4, 48_000.));
+            for _ in 0..4 {
+                module.step(&mut frame);
+            }
+            assert_eq!(frame.outputs[0].get(0), 1.);
+            let missing = awc_find(c"UnavailableEffect".as_ptr());
+            assert_eq!(missing, u32::MAX);
+            assert!(!awc_prepare(&module, missing, 0, 4, 48_000.));
+            module.step(&mut frame);
+            assert_eq!(frame.outputs[0].get(0), 0.);
+        }
+    }
 
     #[test]
     fn rack_can_retrieve_the_same_complete_utf8_articles_as_the_editor() {

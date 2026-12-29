@@ -1,5 +1,6 @@
 //! Per-user preferences and notes. Called at startup and on UI actions only.
-use airwindows_manual::{Browser, Collection, Entry, GALACTIC, Order, find};
+use airwindows_manual::{Browser, Collection, Entry, Order};
+use rs_consolidated::catalog::{GALACTIC, find};
 use std::{
     env, fs,
     io::{self, Read, Write},

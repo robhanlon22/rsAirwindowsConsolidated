@@ -136,7 +136,7 @@ dependencies = [
 [[package]]
 name = "airwindows-au-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "atomic_refcell",
  "objc2-app-kit 0.3.2",
@@ -148,7 +148,7 @@ dependencies = [
 [[package]]
 name = "airwindows-auv3-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "block2 0.6.2",
  "objc2 0.6.5",
@@ -161,7 +161,7 @@ dependencies = [
 [[package]]
 name = "airwindows-baseview"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "bytemuck",
  "calloop",
@@ -181,7 +181,7 @@ dependencies = [
 [[package]]
 name = "airwindows-build"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "tempfile",
 ]
@@ -189,7 +189,7 @@ dependencies = [
 [[package]]
 name = "airwindows-catalog"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-dsp",
 ]
@@ -197,7 +197,7 @@ dependencies = [
 [[package]]
 name = "airwindows-clap-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "clack-extensions",
  "clack-plugin",
@@ -207,7 +207,7 @@ dependencies = [
 [[package]]
 name = "airwindows-dsp"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-tables",
 ]
@@ -215,7 +215,7 @@ dependencies = [
 [[package]]
 name = "airwindows-editor"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-dsp",
  "airwindows-gpui",
@@ -227,7 +227,7 @@ dependencies = [
 [[package]]
 name = "airwindows-gpui"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-baseview",
  "anyhow",
@@ -248,7 +248,7 @@ dependencies = [
 [[package]]
 name = "airwindows-host-kit"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "anyhow",
  "clack-extensions",
@@ -268,7 +268,7 @@ dependencies = [
 [[package]]
 name = "airwindows-lv2-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "lv2-sys",
  "raw-window-handle",
@@ -278,7 +278,7 @@ dependencies = [
 [[package]]
 name = "airwindows-manual"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-catalog",
  "airwindows-dsp",
@@ -288,7 +288,7 @@ dependencies = [
 [[package]]
 name = "airwindows-packaging"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "object",
  "serde_json",
@@ -300,16 +300,26 @@ dependencies = [
 [[package]]
 name = "airwindows-panel"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-dsp",
  "raw-window-handle",
 ]
 
 [[package]]
+name = "airwindows-plus"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=c5b3b24cb7b441974e6a647e1cedd78a5c702936#c5b3b24cb7b441974e6a647e1cedd78a5c702936"
+dependencies = [
+ "airwindows-dsp",
+ "airwindows-manual",
+ "airwindows-texture",
+]
+
+[[package]]
 name = "airwindows-processors"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-catalog",
  "airwindows-dsp",
@@ -318,7 +328,7 @@ dependencies = [
 [[package]]
 name = "airwindows-rack-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "airwindows-dsp",
  "atomic_refcell",
@@ -328,16 +338,24 @@ dependencies = [
 [[package]]
 name = "airwindows-tables"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
 ]
 
 [[package]]
+name = "airwindows-texture"
+version = "0.0.0"
+source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=c5b3b24cb7b441974e6a647e1cedd78a5c702936#c5b3b24cb7b441974e6a647e1cedd78a5c702936"
+dependencies = [
+ "rustfft",
+]
+
+[[package]]
 name = "airwindows-vst3-core"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindows?rev=3b91bee336742b02b5a9b268f1a25dfe84544dbc#3b91bee336742b02b5a9b268f1a25dfe84544dbc"
+source = "git+https://github.com/robhanlon22/rsAirwindows?rev=6da85f225110ce2d00a058fedb3419006828b638#6da85f225110ce2d00a058fedb3419006828b638"
 dependencies = [
  "raw-window-handle",
  "vst3",
@@ -4556,6 +4574,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
 
 [[package]]
+name = "primal-check"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc0d895b311e3af9902528fbb8f928688abbd95872819320517cc24ca6b2bd08"
+dependencies = [
+ "num-integer",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4947,6 +4974,7 @@ dependencies = [
  "airwindows-dsp",
  "airwindows-manual",
  "airwindows-panel",
+ "airwindows-plus",
  "airwindows-processors",
  "allocation-counter",
  "atomic_refcell",
@@ -4961,7 +4989,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-gpui",
- "airwindows-manual",
  "allocation-counter",
  "anyhow",
  "cpal",
@@ -5008,7 +5035,6 @@ dependencies = [
  "airwindows-auv3-core",
  "airwindows-dsp",
  "airwindows-host-kit",
- "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "anyhow",
@@ -5068,7 +5094,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-lv2-core",
- "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "atomic_refcell",
@@ -5087,7 +5112,6 @@ name = "rs-consolidated-rack"
 version = "0.0.0"
 dependencies = [
  "airwindows-manual",
- "airwindows-processors",
  "airwindows-rack-core",
  "allocation-counter",
  "rs-consolidated",
@@ -5099,7 +5123,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-host-kit",
- "airwindows-manual",
  "airwindows-panel",
  "anyhow",
  "clack-extensions",
@@ -5165,6 +5188,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
+]
+
+[[package]]
+name = "rustfft"
+version = "6.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "21db5f9893e91f41798c88680037dba611ca6674703c1a18601b01a72c8adb89"
+dependencies = [
+ "num-complex",
+ "num-integer",
+ "num-traits",
+ "primal-check",
+ "strength_reduce",
+ "transpose",
 ]
 
 [[package]]
@@ -5552,6 +5589,12 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "strength_reduce"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
 
 [[package]]
 name = "strict-num"
@@ -5994,6 +6037,16 @@ name = "tracing-core"
 version = "0.1.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+
+[[package]]
+name = "transpose"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad61aed86bc3faea4300c7aee358b4c6d0c8d6ccc36524c96e4c92ccf26e77e"
+dependencies = [
+ "num-integer",
+ "strength_reduce",
+]
 
 [[package]]
 name = "ttf-parser"
@@ -7107,6 +7160,7 @@ dependencies = [
  "airwindows-build",
  "airwindows-manual",
  "airwindows-packaging",
+ "airwindows-plus",
  "anyhow",
  "rs-consolidated-product",
 ]

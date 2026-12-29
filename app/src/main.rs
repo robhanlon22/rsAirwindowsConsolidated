@@ -5,8 +5,8 @@ mod audio;
 mod standalone;
 mod wave;
 
-use airwindows_manual::{entries, find};
 use anyhow::{Context, Result, bail, ensure};
+use rs_consolidated::catalog::{entries, find};
 use rs_consolidated::{INPUT, OUTPUT, Parameters, Session};
 use std::path::PathBuf;
 

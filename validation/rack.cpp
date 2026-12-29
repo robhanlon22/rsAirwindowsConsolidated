@@ -48,6 +48,16 @@ static void check(plugin::Model *model)
             }
         }
     }
+    // Missing optional effects stay round-trippable without silently
+    // loading the default or processing through the previous processor.
+    json_object_set_new(state, "airwindowSelectedFX", json_string("UnavailableEffect"));
+    effect->dataFromJson(state);
+    saved = effect->dataToJson();
+    assert(json_equal(saved, state));
+    json_decref(saved);
+    effect->process({192000.f, 1 / 192000.f, 32});
+    for (auto &out : effect->outputs)
+        assert(out.getVoltage(0) == 0.f);
     json_object_set_new(state, "airwindowSelectedFX", json_string("ConsoleX3"));
     json_object_set_new(state, "polyphonyMode", json_integer(999));
     json_object_set_new(state, "blockSize", json_integer(1024));

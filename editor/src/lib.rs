@@ -200,7 +200,7 @@ impl View {
     }
 
     fn filter(&mut self, reveal: bool) {
-        self.list = self.browser.results();
+        self.list = self.browser.results_in(rs_consolidated::catalog::entries());
         self.highlight = if reveal {
             self.selected_row().unwrap_or(0)
         } else {
@@ -286,7 +286,7 @@ impl View {
                 })
                 .collect(),
             Menu::Category => {
-                let cats = airwindows_manual::entries()
+                let cats = rs_consolidated::catalog::entries()
                     .map(|e| e.category)
                     .collect::<std::collections::BTreeSet<_>>();
                 std::iter::once((

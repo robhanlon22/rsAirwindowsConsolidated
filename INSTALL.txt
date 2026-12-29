@@ -2,7 +2,7 @@ rsAirwindowsConsolidated 0
 ==========================
 
 Consolidated is an audio plug-in and a standalone app. Both let you
-choose from 568 effects and run one at a time. Install the plug-in to
+choose from 565 effects and run one at a time. Install the plug-in to
 work on a track. Use the app to hear a WAV file or live input through
 an effect.
 
@@ -12,6 +12,11 @@ Choose a build
 From the source folder, run cargo xtask package for the app and desktop
 plug-ins. Use the files in dist/. For the build tools and requirements,
 see https://github.com/robhanlon22/rsAirwindowsConsolidated#build
+
+For 570 effects, run cargo xtask-plus package. This adds TexturePhase,
+TextureKalman, ClipOnly3Mod, Madoggy, and Slew4Mod. Install this build
+before opening sessions that use those effects. The two builds have
+the same filenames and plug-in IDs. Install just one.
 
 For a 32-bit x86 host on Windows or Linux, use the multilib or x86 tools
 and run cargo xtask package --i686. Use the plug-ins in dist/i686/.
@@ -63,7 +68,7 @@ Linux
 
 Plug-in editors need X11 or XWayland. For LV2, copy the entire .lv2
 directory. The editor needs a host that can embed an X11 view and
-provide access to the plug-in instance. The 568 factory presets need
+provide access to the plug-in instance. Factory presets need
 state support and URI mapping. Audio works without a mapper.
 
 First use

@@ -7,13 +7,15 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+plus = ["rs-consolidated/plus"]
+
 [lints]
 workspace = true
 
 [dependencies]
 rs-consolidated.workspace = true
 rs-consolidated-product.workspace = true
-airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 airwindows-host-kit = { workspace = true, features = ["native"] }
 airwindows-panel.workspace = true

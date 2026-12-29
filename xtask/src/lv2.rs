@@ -23,6 +23,8 @@ pub(super) fn verify(dist: &Path, target: Target) -> Result<()> {
     // i686 distributions contain plug-ins only. Both variants must match the
     // complete catalog, and the native app must independently report it too.
     let mut expected: Vec<_> = entries().map(|e| e.metadata.name).collect();
+    #[cfg(feature = "plus")]
+    expected.extend(airwindows_plus::MANUAL.iter().map(|e| e.metadata.name));
     expected.sort_unstable();
     if !target.is_i686() {
         let app = |arg: &str| -> Result<String> {

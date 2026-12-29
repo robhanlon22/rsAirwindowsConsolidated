@@ -19,7 +19,7 @@
 //!
 //! ```
 //! use airwindows_dsp::Precision;
-//! use airwindows_manual::find;
+//! use rs_consolidated::catalog::find;
 //! use rs_consolidated::{Layout, Parameters, Session};
 //!
 //! let reverb = find("Galactic").expect("catalog entry");
@@ -43,6 +43,7 @@
 //! means the configuration succeeded and needs no latency compensation.
 #![forbid(unsafe_code)]
 mod automation;
+pub mod catalog;
 mod controls;
 mod rate;
 mod render;
@@ -64,7 +65,7 @@ pub use state::{EditorSize, STATE_SIZE};
 // Only one thread owns an effect at a time. A nullable box is one word.
 type Slot = AtomicCell<Option<Box<Prepared>>>;
 const _: () = assert!(Slot::is_lock_free());
-use airwindows_manual::{Entry, GALACTIC, at};
+use catalog::{Entry, GALACTIC, at};
 use std::{
     fmt,
     sync::{
@@ -226,7 +227,12 @@ impl Default for Session {
 
 impl Session {
     /// Create an inactive session. No effect is allocated until activation.
+    ///
+    /// # Panics
+    /// Panics if the supplied page is absent from this build. Use
+    /// [catalog::find] to check an effect name before creating the session.
     pub fn new(entry: &Entry) -> Self {
+        let entry = catalog::linked(entry).expect("effect missing from this build");
         Self(Arc::new(Shared {
             slots: PresetSlots::new(|| Bank::new(entry)),
             writer: Mutex::default(),
@@ -338,7 +344,11 @@ impl Session {
     ///
     /// Input and output trims, bypass, mono output, and editor size survive a
     /// selection. The old processor's tail ends when audio adopts the new one.
+    /// A page absent from this build leaves the session unchanged.
     pub fn select(&self, entry: &'static Entry) {
+        let Some(entry) = catalog::linked(entry) else {
+            return;
+        };
         let mut writer = self
             .0
             .writer

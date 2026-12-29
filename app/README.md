@@ -92,9 +92,15 @@ from `--list`.
 | `input.wav` | Open the editor with a file ready to loop. |
 | `--effect ConsoleX3 input.wav` | Open the ConsoleX3 desk. The WAV path is optional. |
 | `--render NAME input.wav output.wav` | Render offline without opening a window or audio device. Append settings and a tail as needed. |
-| `--list` | Print 568 tab-separated rows with name, category, and summary. |
+| `--list` | Print names, categories, and summaries in 565 tab-separated rows (570 with Plus). |
 | `--version` or `-V` | Print the product name and build number. |
 | `--help` or `-h` | Show command syntax. |
+
+For the optional effects, build with `cargo xtask-plus package app`.
+Try `--render TexturePhase input.wav phase.wav 4=-6` to turn
+**Texture** down 6 dB. Repeat with `TextureKalman` and a new output
+path to compare the two detectors. Changing only **Attack** sounds
+the same because the two effects share that detector.
 
 If **Stream stopped** appears, check that the selected devices are still
 available and that the file is readable. For an **Unknown display value**

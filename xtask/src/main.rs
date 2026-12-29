@@ -20,7 +20,16 @@ fn cargo() -> Command {
     Command::new(env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
 }
 
-const USAGE: &str = "cargo xtask check [--format]
+// xtask runs a separate Cargo process for each distribution and test host.
+const FEATURES: &[&str] = if cfg!(feature = "plus") {
+    &["plus"]
+} else {
+    &[]
+};
+
+const USAGE: &str =
+    "Use cargo xtask-plus for packages and verification with the optional Plus effects.
+cargo xtask check [--format]
 cargo xtask test
 cargo xtask release [--stamp|--publish]
 cargo xtask package [all|app|clap|vst3|au|lv2] [--debug] [--i686]
@@ -70,21 +79,27 @@ fn main() -> Result<()> {
                 version: RELEASE,
                 manifest: &rack_manifest(),
             }
-            .run(root, command == "verify")?;
+            .run_with_features(root, command == "verify", FEATURES)?;
             Ok(())
         }
-        Some("package") => Ok(desktop::package(
+        Some("package") => Ok(desktop::package_with_features(
             root,
             target,
             &args,
             NAME,
             "rs-consolidated",
+            FEATURES,
             #[cfg(target_os = "macos")]
             macos::DESKTOP,
         )?),
         Some("verify") => {
-            let mut check =
-                desktop::verification(root, target, "rs-consolidated-validation", &args)?;
+            let mut check = desktop::verification_with_features(
+                root,
+                target,
+                "rs-consolidated-validation",
+                &args,
+                FEATURES,
+            )?;
             #[cfg(target_os = "linux")]
             if let Some(dist) = check.lv2 {
                 lv2::verify(&dist, target)?;
@@ -139,6 +154,18 @@ fn test() -> Result<()> {
         "au_starts",
         "--",
         "--check",
+    ]))?;
+    // Check recall, browsing and offline rendering without Plus too.
+    run(cargo().args([
+        "test",
+        "--locked",
+        "-p",
+        "rs-consolidated",
+        "-p",
+        "rs-consolidated-editor",
+        "-p",
+        "rs-consolidated-app",
+        "--tests",
     ]))?;
     run(cargo().args(["test", "--locked", "--workspace", "--all-features"]))
 }

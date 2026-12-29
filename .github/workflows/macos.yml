@@ -50,7 +50,9 @@ jobs:
       - name: Verify the app and packaged plug-ins
         run: cargo xtask verify
       - name: Check AUv3 layouts, factory presets, recall and scheduled automation
-        run: cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
+        run: |
+          cargo run --locked -p rs-consolidated-auv3 --example auv3_host -- --headless
+          cargo run --locked -p rs-consolidated-auv3 --features plus --example auv3_host -- --headless
       - name: Archive the tested app and plug-ins with permissions and notices
         if: github.event_name == 'workflow_dispatch'
         run: cargo xtask archive

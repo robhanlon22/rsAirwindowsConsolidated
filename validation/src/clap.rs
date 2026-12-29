@@ -99,7 +99,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             .context("missing controls")?;
         ensure!(params.count(&handle) == COUNT as u32);
         let mut buffer = ParamInfoBuffer::default();
-        for entry in airwindows_manual::entries() {
+        for entry in rs_consolidated::catalog::entries() {
             session.select(entry);
             let bytes = session.state();
             state.load(&handle, &mut bytes.as_slice())?;
@@ -121,7 +121,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
                 }
             }
         }
-        session.select(airwindows_manual::GALACTIC);
+        session.select(rs_consolidated::catalog::GALACTIC);
         let bytes = session.state();
         state.load(&handle, &mut bytes.as_slice())?;
         eprintln!("CLAP rejection test. The next read deliberately supplies a truncated state.");
@@ -194,6 +194,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     for (config, layout, effect) in [
         (1, Layout::Mono, "BitShiftPan"),
         (2, Layout::MonoToStereo, "ConsoleX3"),
+        #[cfg(feature = "plus")]
+        (0, Layout::Stereo, "TexturePhase"),
+        #[cfg(feature = "plus")]
+        (0, Layout::Stereo, "TextureKalman"),
         (0, Layout::Stereo, "Galactic"),
     ] {
         let handle = instance.plugin_handle();
@@ -207,7 +211,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         ensure!(info.main_input.context("no input")?.channel_count == layout.inputs() as u32);
         ensure!(info.main_output.context("no output")?.channel_count == layout.outputs() as u32);
         layouts.select(&handle, info.id)?;
-        let entry = airwindows_manual::find(effect).context("missing test effect")?;
+        let entry = rs_consolidated::catalog::find(effect).context("missing test effect")?;
         let session = Session::new(entry);
         session.set_size(EditorSize {
             width: 960,
@@ -216,6 +220,11 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         if layout == Layout::Mono {
             session.set(1, 0.25);
             session.set(MONO, 1.);
+        }
+        #[cfg(feature = "plus")]
+        if matches!(effect, "TexturePhase" | "TextureKalman") {
+            // Neutral gains would only test the delay line.
+            session.set(3, 0.25);
         }
         let state = handle.get_extension::<PluginState>().context("no state")?;
         state.load(&handle, &mut session.state().as_slice())?;
@@ -367,7 +376,8 @@ fn drag(
 fn host_clocks(instance: &mut PluginInstance<Host>) -> Result<()> {
     let handle = instance.plugin_handle();
     let state = handle.get_extension::<PluginState>().context("no state")?;
-    let effect = Session::new(airwindows_manual::find("BitShiftGain").context("missing effect")?);
+    let effect =
+        Session::new(rs_consolidated::catalog::find("BitShiftGain").context("missing effect")?);
     state.load(&handle, &mut effect.state().as_slice())?;
     let latency = handle
         .get_extension::<PluginLatency>()
@@ -527,7 +537,8 @@ fn process(
     if rate == 48_000. && layout == Layout::Stereo {
         ensure!(delay > 0 && (delay as usize) < N);
         let state = handle.get_extension::<PluginState>().context("no state")?;
-        let other = Session::new(airwindows_manual::find("PurestGain").context("missing effect")?);
+        let other =
+            Session::new(rs_consolidated::catalog::find("PurestGain").context("missing effect")?);
         state.load(&handle, &mut other.state().as_slice())?;
         ensure!(latency.get(&handle) == delay);
         let mut dry = samples(|x| x);

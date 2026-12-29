@@ -7,6 +7,9 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+plus = ["dep:airwindows-plus"]
+
 [lints]
 workspace = true
 
@@ -18,3 +21,4 @@ rs-consolidated-product.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 airwindows-manual.workspace = true
+airwindows-plus = { workspace = true, optional = true }

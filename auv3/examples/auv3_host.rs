@@ -5,7 +5,7 @@ mod au_presets;
 #[cfg(target_os = "macos")]
 #[path = "../../validation/src/input.rs"]
 mod input;
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "plus"))]
 #[path = "auv3_host/latency.rs"]
 mod latency;
 
@@ -87,17 +87,20 @@ fn main() -> anyhow::Result<()> {
     // while querying it and setting the preset through the public API.
     unsafe {
         let factory = unit.factoryPresets().context("missing presets")?;
-        ensure!(factory.count() == airwindows_manual::entries().len());
+        ensure!(factory.count() == rs_consolidated::catalog::entries().count());
         let select = |name: &str| -> anyhow::Result<()> {
-            let entry = airwindows_manual::find(name).context("effect")?;
+            let entry = rs_consolidated::catalog::find(name).context("effect")?;
             let preset = factory.objectAtIndex(entry.index());
             ensure!(preset.name().to_string() == name);
             unit.setCurrentPreset(Some(&preset));
             ensure!(unit.currentPreset().context("preset")?.number() == preset.number());
             Ok(())
         };
-        select("Madoggy")?;
-        latency::check(&unit)?;
+        #[cfg(feature = "plus")]
+        {
+            select("Madoggy")?;
+            latency::check(&unit)?;
+        }
         select("ConsoleXPre")?;
         let tree = unit.parameterTree().context("no parameter tree")?;
         let fader = tree
@@ -146,7 +149,7 @@ fn main() -> anyhow::Result<()> {
         unit.setFullState(Some(&malformed));
         ensure!(unit.fullState().context("state after malformed load")? == saved);
         let mut ids = std::collections::BTreeSet::new();
-        for entry in airwindows_manual::entries() {
+        for entry in rs_consolidated::catalog::entries() {
             use rs_consolidated::Parameters;
             select(entry.metadata.name)?;
             let preset = unit.currentPreset().context("preset number")?;
@@ -224,7 +227,7 @@ fn main() -> anyhow::Result<()> {
 fn check_layouts(unit: &objc2_audio_toolbox::AUAudioUnit, rate: f64) -> anyhow::Result<()> {
     use rs_consolidated::Layout;
     for layout in [Layout::Stereo, Layout::MonoToStereo, Layout::Mono] {
-        check(unit, airwindows_manual::GALACTIC, rate, layout)?;
+        check(unit, rs_consolidated::catalog::GALACTIC, rate, layout)?;
     }
     Ok(())
 }
@@ -233,7 +236,7 @@ fn check_layouts(unit: &objc2_audio_toolbox::AUAudioUnit, rate: f64) -> anyhow::
 #[expect(unsafe_code, reason = "Run AudioToolbox render and resource checks")]
 fn check(
     unit: &objc2_audio_toolbox::AUAudioUnit,
-    entry: &airwindows_manual::Entry,
+    entry: &rs_consolidated::catalog::Entry,
     rate: f64,
     layout: rs_consolidated::Layout,
 ) -> anyhow::Result<()> {

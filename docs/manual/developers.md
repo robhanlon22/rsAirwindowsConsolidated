@@ -5,6 +5,11 @@ playing. The [Rust engine](https://robhanlon22.github.io/rsAirwindowsConsolidate
 keeps the same control slots for each effect. The standalone app and
 the CLAP, VST3, AUv2, AUv3, and LV2 plug-ins all use this engine.
 
+To add rsAirwindowsPlus, build with `cargo xtask-plus package`. For a
+Rust application, enable the `plus` feature on `rs-consolidated`. Query
+`rs_consolidated::catalog::entries()` for the effects in that build.
+Save a stable effect key or name. Positions can change between builds.
+
 <h2 id="signal-path">What happens to automation when you switch effects?</h2>
 
 A recording program saves automation against a numbered control slot.
