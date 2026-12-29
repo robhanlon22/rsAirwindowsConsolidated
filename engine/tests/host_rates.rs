@@ -27,17 +27,19 @@ fn peak(plane: &[f64]) -> usize {
 
 #[test]
 fn converted_impulses_and_exact_dry_path_share_the_reported_delay() {
-    // ClipOnly below threshold delays by an integral number of DSP ticks.
-    // At 8 kHz it needs two 48 kHz ticks, or one third of a host frame.
+    // ClipOnly always delays by one processor sample. At 8 kHz that is
+    // one sixth of a host frame, rounded up for compensation. Conversion
+    // adds two 64-frame filters at the slower of the two rates.
     for (rate, expected) in [
         (1_234.567_8, 129),
         (8_000., 129),
         (22_050., 129),
         (32_000., 129),
         (44_100., 1),
-        (192_000., 5),
-        (384_000., 266),
-        (768_000., 532),
+        (48_000., 1),
+        (192_000., 1),
+        (384_000., 258),
+        (768_000., 516),
     ] {
         for precision in PRECISIONS {
             let session = activate("ClipOnly", rate, Layout::MonoToStereo);
