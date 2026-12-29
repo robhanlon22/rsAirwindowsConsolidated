@@ -678,9 +678,13 @@ fn document_recall_of_the_same_effect_cancels_the_old_drag() {
 fn browser_saves_preserve_other_lines_and_leave_unreadable_or_busy_files_alone() {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("browser.txt");
-    let file = "favorite=Galactic\n# My notes\nfavorite=UnrecognizedEffect\n";
+    let file = "favorite=Galactic\n# My notes\nfavorite=UnrecognizedEffect\nfavorite=Madoggy\n";
     std::fs::write(&path, file).unwrap();
     let mut v = View::new(Session::default(), None, Some(folder.path().to_owned()));
+    assert_eq!(
+        v.browser.favorites.contains("Madoggy"),
+        cfg!(feature = "plus")
+    );
     let lock = std::fs::File::create(folder.path().join("browser.lock")).unwrap();
     lock.lock().unwrap();
     click(&mut v, Target::Favorite);

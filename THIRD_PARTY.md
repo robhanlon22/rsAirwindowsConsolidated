@@ -11,11 +11,13 @@ text, effect selection, level controls, and Rack routing. See the
 
 ## Shared code
 
-[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/3b91bee336742b02b5a9b268f1a25dfe84544dbc)
+[rsAirwindows](https://github.com/robhanlon22/rsAirwindows/tree/c5e988356655d85dd80fea16e5498dd403f30452)
 provides the processors, control metadata, meters, native GPUI bridge,
-and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/3b91bee336742b02b5a9b268f1a25dfe84544dbc/editor/README.md)
+and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/c5e988356655d85dd80fea16e5498dd403f30452/editor/README.md)
 for the 13 desks and standard dials. It also supplies the offline catalog,
 articles, plug-in adapters, validation hosts, packaging, and release tools.
+The optional [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus/tree/af47f7fc450637c4d520124701a28cacc15a7007)
+dependency supplies five more processors and their offline guides.
 The [Consolidated guides](docs/manual/), screenshots, and Audio Unit
 presets come from the [suite manual at 2b1f086e](https://github.com/robhanlon22/rsAirwindows/tree/2b1f086e08590dacb9fe4c840e0261e5e5f67597/site).
 The editor, contributor checks, and
@@ -39,6 +41,7 @@ and [UI extension](https://lv2plug.in/ns/extensions/ui).
 
 MIT License
 
+Copyright (c) 2026 Rob Hanlon
 Copyright (c) 2018 Chris Johnson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

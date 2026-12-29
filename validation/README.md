@@ -53,6 +53,10 @@ cargo xtask package
 cargo xtask verify --gui
 ```
 
+To include the five optional effects, replace `cargo xtask` with
+`cargo xtask-plus` for both packaging and verification. Use the same
+catalog for the plug-ins and the test host.
+
 Omit `--gui` for headless checks. Add `--debug` to both commands for
 `dist/debug/`. To check [32-bit x86 plug-ins](../CONTRIBUTING.md#32-bit-hosts)
 on Windows or Linux, add `--i686` to both commands. The test host must
@@ -79,10 +83,11 @@ the experimental AUv3 extension.
 
 ```sh
 cargo run --locked -p rs-consolidated-auv3 --example auv3_host
+cargo run --locked -p rs-consolidated-auv3 --features plus --example auv3_host
 ```
 
 Append `-- --headless` to skip the AppKit window. The host creates the
-principal class in process, compares 568 factory renders, and checks
+principal class in process, compares every factory render, and checks
 the [AUv3 downloads](../docs/manual/presets/auv3/). Loading an AUv2
 preset into AUv3 must leave the current state unchanged. Check both
 sets against the [session generator](../site/README.md#audio-unit-presets)
@@ -100,7 +105,7 @@ cargo xtask verify --lv2-info
 ```
 
 The [discovery check](../xtask/src/lv2.rs) verifies release metadata,
-ports, latency, state, X11 support, and all 568 preset names. On a
+ports, latency, state, X11 support, and all preset names. On a
 native build it also checks the app’s `--version` and `--list`. For
 x86, use `dist/i686/rsAirwindowsConsolidated.lv2/*.ttl` and add
 `--i686` to `verify`.
@@ -151,7 +156,7 @@ RACK_GUIDE_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
 ```
 
 The SDK’s NanoVG renderer checks line lengths and vertical positions
-for all 568 articles. Inspect `rack/build/guide.png` for Galactic.
+for every guide. Inspect `rack/build/guide.png` for Galactic.
 The module uses Rack’s own font at runtime.
 
 ## Trace an effect
@@ -159,8 +164,8 @@ The module uses Rack’s own font at runtime.
 Reproduce a sound difference with the same effect, settings, layout,
 rate, precision, block size, and starting history.
 
-1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/3b91bee336742b02b5a9b268f1a25dfe84544dbc/validation/provenance.csv)
-   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/3b91bee336742b02b5a9b268f1a25dfe84544dbc/validation/PROVENANCE.md)
+1. Check the [processor ledger](https://github.com/robhanlon22/rsAirwindows/blob/c5e988356655d85dd80fea16e5498dd403f30452/validation/provenance.csv)
+   and its [guide](https://github.com/robhanlon22/rsAirwindows/blob/c5e988356655d85dd80fea16e5498dd403f30452/validation/PROVENANCE.md)
    for calibration or intentional changes.
 2. Compare the direct processor with the [Consolidated session](../engine/README.md).
    If the first difference occurs here, inspect trims, mono folding,

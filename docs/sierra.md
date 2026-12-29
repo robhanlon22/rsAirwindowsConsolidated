@@ -156,7 +156,7 @@ On the destination Mac, play a steady signal through PurestGain. Leave
 **Slow Fade** at 100% and set **Gain** to −6 dB. Toggle bypass and
 check for a 6 dB difference after the level settles. If the level stays
 the same, check the render status and input callback. Try Galactic and
-Madoggy and watch both meters during playback. Drag a control,
+Mackity and watch both meters during playback. Drag a control,
 resize and reopen the editor, then save and reload the session. To
 exercise a console, select **All effects** and search for **ConsoleX3**.
 From **Recommended**, the first Return can widen the

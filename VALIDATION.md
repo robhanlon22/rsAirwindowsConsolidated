@@ -9,11 +9,11 @@ that supplies it. To repeat a check, use the
 | --- | --- |
 | Does the browser preserve the original collections? | The registration calls in airwin2rack at `3117e4a` |
 | Does Consolidated route and scale the signal as before? | The original C++ callback with deterministic inputs |
-| Does each selection run the right processor? | A separately activated Rust processor from the pinned suite |
+| Does each selection run the right processor? | A separately activated Rust processor from the pinned suite or Plus |
 | Does the host get the expected audio and state? | A fresh session outside the packaged plug-in |
 
 The [porting notes](PORTING.md) describe intentional differences. The
-[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/3b91bee336742b02b5a9b268f1a25dfe84544dbc/VALIDATION.md)
+[suite’s validation record](https://github.com/robhanlon22/rsAirwindows/blob/c5e988356655d85dd80fea16e5498dd403f30452/VALIDATION.md)
 covers comparisons of the individual processors with Chris Johnson’s
 originals.
 
@@ -23,9 +23,10 @@ originals.
 
 [Registry tests](engine/tests/registry.rs) compare all 537 original
 registrations by name, category, order, mono flag, and collection.
-The full catalog has 568 entries, including 13 Console desks. The search
-tests include a category, a control name, a prefixed name, and an empty
-favorites list.
+The default catalog has 565 entries, including 13 Console desks. Plus
+adds five effects after the original entries. The tests check both
+session keys and AUv3 preset numbers for duplicates. Search covers a
+category, a control name, a prefixed name, and an empty favorites list.
 
 The [C++ comparison](validation/original.cpp) covers 960 renders of
 23 frames each. It uses different left and right patterns so a swapped
@@ -43,9 +44,15 @@ precision. Both Clang on macOS and GCC on Linux have matched.
 The harness substitutes small buffer and bus interfaces for JUCE.
 It exercises the original callback. To check every selection, the
 [Rust engine test](engine/tests/engine.rs) runs a 63-frame factory
-block through each of 568 processors at the four rates in both
+block through every linked processor at the four rates in both
 precisions. It checks identical output against the direct Rust kernel,
 finite samples, reported latency, and zero measured heap activity.
+
+The Plus tests also run both texture filters past their analysis delay
+with nonzero gain changes. [Recall tests](engine/tests/recall.rs) load
+v437 states for the three moved effects. They check the saved controls
+and delay with Plus and verify that a missing key leaves the session
+unchanged in the default build.
 
 [Session tests](engine/src/lib.rs) cover a change during rendering and
 a paused write to a recycled bank. The current callback keeps its effect.
@@ -81,9 +88,13 @@ with a 1 MiB stack.
 | Format | What must work |
 | --- | --- |
 | [CLAP](validation/src/clap.rs) | Catalog state and parameters, three bus layouts, both precisions, timed edits, truncated streams, restart, and delayed dry audio |
-| [VST3](validation/src/vst.rs) | Component and controller, 568 state round trips and parameter displays, short reads, stepped bypass, interpolated trims, repeated endpoints, invalid queue entries, and editor sizing |
+| [VST3](validation/src/vst.rs) | Component and controller, per-effect state round trips and parameter displays, short reads, stepped bypass, interpolated trims, repeated endpoints, invalid queue entries, and editor sizing |
 | [AUv2](validation/src/au.rs) | Process-local registration, parameter and property queries, single and double precision, preset loads, render callbacks on both scopes, and Cocoa view sizing |
-| [LV2](validation/src/lv2.rs) | State round trips for all 568 entries, invalid state, crossed channels, and a resize before the first idle callback |
+| [LV2](validation/src/lv2.rs) | State round trips for all entries, invalid state, crossed channels, and a resize before the first idle callback |
+
+The Plus CLAP host turns down Texture on both detectors. It compares
+each sample with a fresh engine through automation, bypass, and
+precision changes and checks the delay reported to the host.
 
 The AUv2 host also pulls PurestGain at unity with `AudioUnitRender`.
 At 48 kHz a silent block of 128 frames precedes two stereo ramps with
@@ -94,8 +105,8 @@ The host attaches a second view, resizes it and checks the next opening.
 
 Gestures have separate checks for retries across selection and document
 changes. The [LV2 metadata check](xtask/src/lv2.rs) uses Lilv to discover
-46 ports, state, the X11 UI, and 568 named presets. The audio host also
-runs without a URI mapper. Unmapped state calls must return
+46 ports, state, the X11 UI, and a named preset for each effect.
+The audio host also runs without a URI mapper. Unmapped state calls must return
 `LV2_STATE_ERR_NO_FEATURE`. Providing the mapper at creation or only
 during save and restore must work.
 
@@ -143,9 +154,10 @@ normalized controls. The AUv2 host loads all eight AUv2 files through
 
 The [AUv3 host](auv3/examples/auv3_host.rs) creates the principal class
 in process.
-It compares all 568 factory parameter trees and stereo renders at 48 kHz.
-It checks retained controls, document recall, latency notifications, eight
-AUv3 presets, and rejection of the eight AUv2 counterparts.
+It compares all factory parameter trees and stereo renders at 48 kHz.
+It checks retained controls, document recall, eight AUv3 presets, and
+rejection of the eight AUv2 counterparts. The Plus build also checks
+latency notifications when Madoggy’s oversampling changes.
 
 Galactic runs in three planar `f32` layouts at eight rates. The host checks
 borrowed and supplied buffers, crossed inputs, bypass, and zero measured
@@ -169,15 +181,16 @@ and trims. CV returns to the same value at each block boundary to isolate
 when the module samples it from how the processor smooths a change.
 MixMaster cases use two full input cables.
 
-[Rust tests](rack/src/tests.rs) compare all 568 selections at 48 kHz,
+[Rust tests](rack/src/tests.rs) compare all selections at 48 kHz,
 including the 15 samples of buffering for a 16-frame block. They check
 changing CV targets, all 16 pair counts, short and odd cables, mono CV
 fan-out, per-channel CV, gain, and allocations during voice replacement.
 
 The [SDK host](validation/rack.cpp) checks registration, patch recall,
 16 channels, four rates, malformed routing and block sizes, and the last
-faders of ConsoleX3 and ConsoleXPre. The optional
-[NanoVG preview](validation/rack_guide.cpp) checks 568 guide layouts with
+faders of ConsoleX3 and ConsoleXPre. When a name is missing, the host
+checks for silence and a round-trip of the original selection. The optional
+[NanoVG preview](validation/rack_guide.cpp) checks all guide layouts with
 a supplied font. Testing Rack’s window, scrolling, and cable gestures
 requires Rack itself.
 
@@ -218,7 +231,7 @@ loss of focus. The [Metal preview](site/README.md#update-examples)
 renders real scenes for visual inspection.
 
 The [suite manual](https://robhanlon22.github.io/rsAirwindows/consolidated/)
-has its own checks for 568 pages, provenance, comparisons, signal paths,
+has its own checks for 565 pages, provenance, comparisons, signal paths,
 presets, app commands, desk images, and links. Browser checks cover 320,
 390, 768, 1,024, and 1,440 pixel widths, both themes, search, collections,
 saved effects, clipboard, and preset downloads.

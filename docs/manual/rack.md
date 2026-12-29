@@ -1,11 +1,16 @@
 # Consolidated for VCV Rack 2
 
 Consolidated is an effects module for VCV Rack 2. You can switch among
-568 effects while the cables stay in place. The first ten controls
+565 effects while the cables stay in place. The first ten controls
 accept modulation from control voltages (CV). For a separate module
 per effect with a CV input for every control, use
 [rsAirwindows for Rack](https://robhanlon22.github.io/rsAirwindows/rack/).
 The panel follows Rack’s light or dark panel preference.
+
+If a saved effect is unavailable, the module keeps its name and stays
+silent. To recall a patch with **ClipOnly3Mod**, **Madoggy**, or
+**Slew4Mod**, build the module with `cargo xtask-plus package rack`
+and reload the patch.
 
 <!-- patch -->
 
@@ -45,8 +50,8 @@ first result.
 
 Right-click the panel to change **Collection** or **Routing**. Select
 **Chris’s order** to sort effects within each category. Leave
-**Include effect when randomizing** off. It can pick any of the 568
-effects, even outside your collection. **Lock effect** keeps the
+**Include effect when randomizing** off. It can pick any effect
+in the build, even outside your collection. **Lock effect** keeps the
 selected effect while you randomize its controls. Turn it off to
 browse again.
 

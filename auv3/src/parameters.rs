@@ -277,7 +277,9 @@ fn scheduled_changes_respect_the_active_control_bank() {
             );
         }
     }
-    assert!(saw_setup && saw_menu);
+    assert!(saw_menu);
+    // Only Madoggy has a latency setting in this catalog.
+    assert_eq!(saw_setup, cfg!(feature = "plus"));
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # rsAirwindows Consolidated
 
-Consolidated is an audio plug-in that lets you switch between 568
+Consolidated is an audio plug-in that lets you switch between 565
 Airwindows effects on a track. You can compare reverbs, compressors,
 or tape sounds without replacing the plug-in. The standalone app lets
 you [listen to a WAV file](#app) through the same effects.
@@ -96,6 +96,11 @@ for the custom editors. [Latest](https://robhanlon22.github.io/rsAirwindows/?cat
 uses the selection from the original Airwindows collection. If a name
 is missing from **All effects**, check the **Mono-compatible only**
 filter in the three-dot menu.
+
+If a project uses **ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**, install
+the [Plus build](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus)
+before reopening it. That build also adds **TexturePhase** and
+**TextureKalman** to **All effects**.
 
 Search for `Galactic` in **All effects**. Under **Reverb**, choose
 **Galactic**. The first match can be **GalacticVibe**, a different

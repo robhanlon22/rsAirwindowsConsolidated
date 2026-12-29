@@ -5,6 +5,17 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v438](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v438) — 2026-12-29
+
+- The default build now contains the 565 effects from rsAirwindows.
+  **Before opening projects that use ClipOnly3Mod, Madoggy, or Slew4Mod**,
+  [build with Plus](README.md#include-plus). Those effects keep their
+  original settings and IDs in the Plus build.
+- Plus also includes TexturePhase and TextureKalman. Compare how each
+  separates the body, attack, and texture of a sound.
+- Rack shows an unavailable effect by name and keeps the module silent.
+  Saving the patch preserves the missing selection.
+
 ## [v437](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v437) — 2026-12-29
 
 - Updated the processors and offline Guide to

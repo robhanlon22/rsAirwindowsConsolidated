@@ -1,6 +1,6 @@
 # rsAirwindows Consolidated
 
-rsAirwindows Consolidated is a plug-in that puts 568 Airwindows audio
+rsAirwindows Consolidated is a plug-in that puts 565 Airwindows audio
 effects in one window. You can try different reverbs, compressors, or
 tape sounds on the same track without replacing the plug-in. The
 standalone app lets you hear the same effects on a WAV file or live
@@ -59,10 +59,30 @@ input monitoring. In a recording program, disconnect the test track
 from the master, sends, and hardware outputs. Use the
 [offline renderer](app/README.md) and inspect the samples without playback.
 
+## Include Plus
+
+The default build includes the 565 effects in rsAirwindows. To add
+[rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus),
+enable the `plus` Cargo feature. Run this command to package the
+standalone app and all desktop plug-ins for your platform.
+
+```sh
+cargo xtask-plus package
+```
+
+In **All effects**, search for **TexturePhase** or **TextureKalman**.
+Both split audio into body, attack, and texture. To hear the difference
+between them, change one of those gains from 0 dB.
+
+The Plus build also includes **ClipOnly3Mod**, **Madoggy**, and
+**Slew4Mod**. Install it before opening projects that use those effects,
+including projects saved with earlier versions of Consolidated. Both
+builds use the same filenames and plug-in IDs. Install just one.
+
 ## Install a plug-in
 
-Run `cargo xtask package` to build the app and all desktop plug-ins for
-your platform, or [build one format](CONTRIBUTING.md#build-a-format).
+For a standard build, run `cargo xtask package`. You can also
+[build one format](CONTRIBUTING.md#build-a-format).
 Copy the files listed in [INSTALL.txt](INSTALL.txt), then rescan for
 **rsAirwindowsConsolidated** under **rsAirwindows**.
 

@@ -27,12 +27,15 @@ fn registry_and_added_effects_are_unique_and_documented() {
     assert_eq!(AU_SUBTYPE, "Z3OG");
     assert_ne!(AU_SUBTYPE, AUV3_SUBTYPE);
     let mut keys = HashSet::new();
+    let mut preset_numbers = HashSet::new();
     for (index, e) in all.enumerate() {
         let m = e.metadata;
         assert_eq!(e.index(), index);
         assert_eq!(at(index).unwrap().metadata.key, m.key);
         assert_eq!(descriptor(e).unwrap().key, m.key);
         assert!(keys.insert(m.key));
+        // AUv3 stores the effect subtype as the factory preset number.
+        assert!(preset_numbers.insert(m.au_subtype()), "{}", m.name);
         assert_eq!(find(m.name).unwrap().index(), e.index());
         assert_eq!(find(&m.plugin_name()).unwrap().index(), e.index());
         assert_ne!(m.au_subtype(), AU_SUBTYPE.as_bytes());

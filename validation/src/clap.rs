@@ -194,6 +194,10 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     for (config, layout, effect) in [
         (1, Layout::Mono, "BitShiftPan"),
         (2, Layout::MonoToStereo, "ConsoleX3"),
+        #[cfg(feature = "plus")]
+        (0, Layout::Stereo, "TexturePhase"),
+        #[cfg(feature = "plus")]
+        (0, Layout::Stereo, "TextureKalman"),
         (0, Layout::Stereo, "Galactic"),
     ] {
         let handle = instance.plugin_handle();
@@ -216,6 +220,11 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         if layout == Layout::Mono {
             session.set(1, 0.25);
             session.set(MONO, 1.);
+        }
+        #[cfg(feature = "plus")]
+        if matches!(effect, "TexturePhase" | "TextureKalman") {
+            // Neutral gains would only test the delay line.
+            session.set(3, 0.25);
         }
         let state = handle.get_extension::<PluginState>().context("no state")?;
         state.load(&handle, &mut session.state().as_slice())?;

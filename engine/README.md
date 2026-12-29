@@ -7,8 +7,10 @@ A [`Session`](https://robhanlon22.github.io/rsAirwindowsConsolidated/api/rs_cons
 owns one effect’s controls, history, meters, and editor size. Clone its
 handle to connect a view to the same sound. Create a new session for a
 second track. If you only need to search the catalog, use
-[`airwindows-manual`](https://robhanlon22.github.io/rsAirwindows/api/airwindows_manual/)
-without allocating a processor.
+[`rs_consolidated::catalog`](src/catalog.rs) without allocating a processor.
+Use `entries()` or `find(name)` to get an effect compiled into the current
+build. Enable `--features plus` to add the five rsAirwindowsPlus effects.
+If a saved key is absent, `restore` leaves the session intact.
 
 ## Use the engine
 

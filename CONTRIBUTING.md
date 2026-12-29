@@ -1,6 +1,6 @@
 # Contributing to rsAirwindowsConsolidated
 
-You can test all 568 effects through the Rust engine without installing
+You can test all 565 effects through the Rust engine without installing
 a plug-in. Install the [build tools](README.md#build) and use a full
 clone if you plan to [compare against airwin2rack](validation/README.md).
 Those tests read the original C++ from Git history. A numbered source
@@ -10,6 +10,7 @@ release or shallow checkout is enough for the Rust tests alone.
 git clone https://github.com/robhanlon22/rsAirwindowsConsolidated.git
 cd rsAirwindowsConsolidated
 cargo test --locked -p rs-consolidated
+cargo test --locked -p rs-consolidated --features plus
 ```
 
 Run commands from the workspace root. The [source map](PORTING.md#where-the-behavior-lives)
@@ -24,11 +25,11 @@ cargo xtask test
 
 - `check` runs rustfmt and Clippy. Use `cargo xtask check --format` to
   apply formatting before linting.
-- `test` checks the 16 Audio Unit preset files and runs the workspace
-  tests, including Rustdoc examples. On macOS and Linux it also tests
-  the sync helper offline and compares the original registry and C++
-  callback. Use Python 3.11 or later and a C++17 compiler. Set `CXX`
-  to select the compiler.
+- `test` checks the 16 Audio Unit preset files, tests the default engine,
+  editor and app, and runs the workspace tests with Plus, including
+  Rustdoc examples. On macOS and Linux it also tests the sync helper
+  offline and compares the original registry and C++ callback. Use
+  Python 3.11 or later and a C++17 compiler. Set `CXX` to select it.
 - Without the original history, use `cargo test --locked --workspace --all-features`.
   The [comparison guide](validation/README.md) lists the narrower checks.
 
@@ -104,9 +105,15 @@ cargo xtask package
 cargo xtask verify --gui
 ```
 
+To test all 570 effects, run `cargo xtask-plus package` followed by
+`cargo xtask-plus verify`. Both commands pass `--features plus` to their
+Cargo builds. Use the same prefix for Rack, or when building a subset
+of the formats. Both catalogs use the same output paths. Rebuild the
+complete set when switching between them.
+
 Use `cargo xtask verify` for headless audio and state checks. Add
 `--debug` to both commands for `dist/debug/`. On Linux, add `--lv2-info`
-for discovery and all 568 preset names. The
+for discovery and every preset name. The
 [host checks](validation/README.md#test-the-packaged-binaries) cover
 AUv3, Linux pointer tests on a private X11 display, and the small-stack
 host. See [validation](VALIDATION.md) for the signals and pass criteria.
@@ -114,9 +121,9 @@ host. See [validation](VALIDATION.md) for the signals and pass criteria.
 ## 32-bit hosts
 
 Use `--i686` for x86 CLAP and VST3 on Windows or Linux, plus LV2 on
-Linux. Each plug-in contains all 568 effects. The build tool still runs
-natively. A 32-bit test host loads the plug-ins. The i686 build omits
-the standalone app and Rack module.
+Linux. Each plug-in contains the full selected catalog. The build tool
+runs natively and a 32-bit test host loads the plug-ins. The i686
+build omits the standalone app and Rack module.
 
 On **Windows**, install the x86 MSVC tools and add the Rust target.
 
@@ -167,9 +174,8 @@ The desktop `package` and `verify` commands omit Rack.
 
 ## Sync with Airwindows
 
-Two projects supply the effect implementations and the reference
-browser. To see what changed in each one, run the inventory from a
-full clone with Python 3.11 or later.
+To see what changed in the suite and the reference browser, run the
+inventory from a full clone with Python 3.11 or later.
 
 ```sh
 python3 -B .agents/skills/airwindows-consolidated-sync/scripts/upstream_delta.py --fetch
@@ -184,6 +190,10 @@ covers the checks for each source.
 - [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) supplies
   Rust crates. Update their revision together in [Cargo.toml](Cargo.toml)
   and inspect the [lockfile](Cargo.lock).
+- [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus)
+  supplies optional effects. Pin its own revision separately. Choose a
+  revision that uses the same rsAirwindows commit as Consolidated so
+  the DSP and manual types match across both catalogs.
 - [airwin2rack](https://github.com/baconpaul/airwin2rack) supplies the
   C++ reference. The registry, callback, and Rack checks read `BASE`
   from [registry.py](validation/registry.py). Keep that commit reachable
@@ -206,7 +216,7 @@ For a dependency change, regenerate notices with `cargo-about` (checked
 with 0.9.3). Run this from the root after a build has created `target/`.
 
 ```sh
-cargo about generate --locked --workspace -c xtask/notices/about.toml -o target/DEPENDENCIES.txt xtask/notices/licenses.hbs
+cargo about generate --locked --workspace --all-features -c xtask/notices/about.toml -o target/DEPENDENCIES.txt xtask/notices/licenses.hbs
 ```
 
 Review [the target list](xtask/notices/about.toml) and the difference
