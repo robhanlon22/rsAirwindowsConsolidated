@@ -5,6 +5,16 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v437](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v437) — 2026-12-29
+
+- Updated the processors and offline Guide to
+  [rsAirwindows `3b91bee`](https://github.com/robhanlon22/rsAirwindows/blob/3b91bee336742b02b5a9b268f1a25dfe84544dbc/validation/PROVENANCE.md#restoring-documented-behavior).
+  The update restores timing, control response and dynamics in 89 effects.
+  Saved sessions can sound different, especially at higher sample rates.
+  Let your host refresh delay compensation before playback.
+- Biquad now shows Frequency as a percentage of Nyquist. The control
+  keeps its saved value and the cutoff follows the project sample rate.
+
 ## [v435](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v435) — 2026-12-28
 
 - New windows open at 1,200 × 500. The 16 Audio Unit starting presets
