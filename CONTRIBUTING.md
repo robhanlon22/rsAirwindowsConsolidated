@@ -174,18 +174,24 @@ The desktop `package` and `verify` commands omit Rack.
 
 ## Sync with Airwindows
 
-To see what changed in the suite and the reference browser, run the
-inventory from a full clone with Python 3.11 or later.
+To see what changed in the suite, Plus and the reference browser,
+run the inventory from a full clone with Python 3.11 or later.
 
 ```sh
 python3 -B .agents/skills/airwindows-consolidated-sync/scripts/upstream_delta.py --fetch
 ```
 
-The helper fetches both public tips, lists the changes since each pin,
-and compares the original menu with the [offline registry](https://github.com/robhanlon22/rsAirwindows/tree/main/manual).
-It leaves your branch, index, working files, and pins unchanged. The
+The helper fetches all three public tips and lists the changes since
+each pin. It compares the original menu with the [offline registry](https://github.com/robhanlon22/rsAirwindows/tree/main/manual)
+and checks the suite revision required by Plus. It leaves your branch,
+index, working files and pins unchanged.
+
+For an offline Plus review, replace `--fetch` with `--plus "$plus_tip"`.
+The helper checks that commit against the suite in your checkout. Add
+`--suite "$suite_tip"` to review a coordinated update. Each option also
+accepts a base and a tip for an explicit range. The
 [sync checklist](.agents/skills/airwindows-consolidated-sync/SKILL.md)
-covers the checks for each source.
+covers the checks for each source and how to verify a squash merge.
 
 - [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) supplies
   Rust crates. Update their revision together in [Cargo.toml](Cargo.toml)
