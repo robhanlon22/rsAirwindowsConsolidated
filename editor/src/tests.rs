@@ -3,8 +3,8 @@ use airwindows_gpui::baseview::{
     Event, MouseButton, MouseEvent, ScrollDelta, WindowEvent, dpi::PhysicalPosition,
 };
 use airwindows_gpui::gpui::WindowAppearance;
-use airwindows_manual::find;
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
+use rs_consolidated::catalog::find;
 fn view(name: &str) -> View {
     View::new(Session::new(find(name).unwrap()), None, None)
 }
@@ -229,7 +229,7 @@ fn previews() {
     ]
     .into_iter()
     .chain(
-        airwindows_manual::entries()
+        rs_consolidated::catalog::entries()
             .filter(|e| e.console)
             .map(|e| e.metadata.name),
     ) {
@@ -316,7 +316,7 @@ fn search_can_expand_to_desks_and_recover_from_no_matches() {
     pointer(&mut v, x, y);
     down(&mut v);
     assert!(v.browser.query.is_empty());
-    assert_eq!(v.list.len(), airwindows_manual::entries().len());
+    assert_eq!(v.list.len(), rs_consolidated::catalog::entries().len());
 }
 
 #[test]
@@ -516,7 +516,7 @@ fn controls_and_menus_fit_with_the_browser_and_playback_visible() {
         for app in [true, false] {
             let g = Geometry::new(size, true, app);
             assert!(g.rows() >= 9);
-            for entry in airwindows_manual::entries().filter(|e| !e.console) {
+            for entry in rs_consolidated::catalog::entries().filter(|e| !e.console) {
                 let count = entry.metadata.params.len();
                 let summary = g.summary_y(count);
                 assert!(summary - 20. >= g.body.y && summary + 40. < g.bottom);
@@ -727,7 +727,7 @@ fn guide_reads_personal_notes_on_demand_from_its_own_directory() {
 fn every_desk_exposes_each_control_once_per_keyboard_pass() {
     use std::collections::BTreeSet;
     let mut count = 0;
-    for entry in airwindows_manual::entries().filter(|e| e.console) {
+    for entry in rs_consolidated::catalog::entries().filter(|e| e.console) {
         let mut view = view(entry.metadata.name);
         let n = view.controls();
         // ConsoleX3 also has a local scope control outside the host slots.
@@ -773,7 +773,7 @@ fn every_desk_exposes_each_control_once_per_keyboard_pass() {
 #[test]
 fn fader_drags_end_outside_each_reflowed_desk_or_on_focus_loss() {
     use rs_consolidated::EditorSize;
-    for entry in airwindows_manual::entries().filter(|e| e.console) {
+    for entry in rs_consolidated::catalog::entries().filter(|e| e.console) {
         for (browse, width, height, scale) in [
             (true, 800, 700, 1.25),
             (false, 1600, 560, 1.5),

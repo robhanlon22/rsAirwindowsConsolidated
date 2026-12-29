@@ -1,6 +1,5 @@
 //! Exercise the Linux release module through the public LV2 C interfaces.
 use crate::{N, RATES, gesture::Edits, samples};
-use airwindows_manual::{Entry, GALACTIC, entries, find};
 use airwindows_panel::Edit;
 use anyhow::{Context, Result, ensure};
 use libloading::Library;
@@ -11,6 +10,7 @@ use lv2_sys::{
     LV2_UI__resize, LV2_UI__touch, LV2_URID__map, LV2_URID_Map, LV2UI_Descriptor,
     LV2UI_Idle_Interface, LV2UI_Resize, LV2UI_Touch,
 };
+use rs_consolidated::catalog::{Entry, GALACTIC, entries, find};
 use rs_consolidated::{COUNT, EditorSize, Layout, Parameters, STATE_SIZE, Session};
 use std::{
     ffi::{CStr, CString, c_char, c_void},

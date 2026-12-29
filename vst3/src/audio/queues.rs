@@ -106,7 +106,7 @@ fn points<'a>(
 
 #[test]
 fn latency_takes_precedence_over_menu_automation() {
-    let entry = airwindows_manual::find("Madoggy").expect("Madoggy");
+    let entry = rs_consolidated::catalog::find("Madoggy").expect("Madoggy");
     let session = Session::new(entry);
     let source = Source::new(entry.metadata, |i| session.value(i));
     assert_eq!(source.mode(2), Some(Mode::Setup));

@@ -1,6 +1,6 @@
 //! Write an LV2 bundle from the same ordered port definitions as the processor.
 #![forbid(unsafe_code)]
-use airwindows_manual::{GALACTIC, entries};
+use rs_consolidated::catalog::{GALACTIC, entries};
 use rs_consolidated::{BYPASS, COUNT, MONO, Parameters, SLOTS};
 use rs_consolidated_lv2::{EFFECT, FIRST, LATENCY, UI, URI};
 use rs_consolidated_product::NAME;

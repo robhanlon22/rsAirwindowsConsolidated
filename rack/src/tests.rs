@@ -1,6 +1,6 @@
 use super::prepare;
-use airwindows_manual::{GALACTIC, find};
 use airwindows_rack_core::{Engine, Frame, Port, Routing, SLOTS};
+use rs_consolidated::catalog::{GALACTIC, find};
 
 fn frame() -> Frame {
     Frame {
@@ -108,10 +108,7 @@ fn poly_cv_is_per_voice_and_mono_cv_broadcasts() {
 #[test]
 fn changing_cv_drives_the_same_ramps_as_the_standalone_processor() {
     let entry = find("DCVoltage").expect("offset");
-    let descriptor = airwindows_processors::entries()
-        .nth(entry.index())
-        .expect("processor")
-        .descriptor();
+    let descriptor = rs_consolidated::catalog::descriptor(entry).expect("processor");
     let m = Engine::default();
     let mut f = frame();
     f.inputs[0] = cable(1, 0.);
@@ -145,11 +142,9 @@ fn every_rack_selection_matches_its_named_processor_after_block_delay() {
     const N: usize = 16;
     const RATE: f64 = 48_000.;
     let module = Engine::default();
-    for entry in airwindows_manual::entries() {
+    for entry in rs_consolidated::catalog::entries() {
         let name = entry.metadata.name;
-        let desc = airwindows_processors::find(name)
-            .expect("named processor")
-            .descriptor();
+        let desc = rs_consolidated::catalog::descriptor(entry).expect("named processor");
         let mut direct = (desc.activate)(RATE);
         let mut f = frame();
         let knobs = &mut f.knobs[..desc.params.len()];

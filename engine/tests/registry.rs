@@ -1,5 +1,6 @@
 //! AirwinRegistry and the DAW editor's menu behavior at 3117e4a.
-use airwindows_manual::{Browser, Collection, Direction, Order, entries, find};
+use airwindows_manual::{Browser, Collection, Direction, Order};
+use rs_consolidated::catalog::{at, descriptor, entries, find};
 use rs_consolidated_product::{AU_SUBTYPE, AUV3_SUBTYPE, ID, KEY, NAME};
 use std::collections::HashSet;
 
@@ -23,8 +24,11 @@ fn registry_and_added_effects_are_unique_and_documented() {
     assert_eq!(AU_SUBTYPE, "Z3OG");
     assert_ne!(AU_SUBTYPE, AUV3_SUBTYPE);
     let mut keys = HashSet::new();
-    for e in all {
+    for (index, e) in all.enumerate() {
         let m = e.metadata;
+        assert_eq!(e.index(), index);
+        assert_eq!(at(index).unwrap().metadata.key, m.key);
+        assert_eq!(descriptor(e).unwrap().key, m.key);
         assert!(keys.insert(m.key));
         assert_eq!(find(m.name).unwrap().index(), e.index());
         assert_eq!(find(&m.plugin_name()).unwrap().index(), e.index());

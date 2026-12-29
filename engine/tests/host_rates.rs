@@ -1,7 +1,7 @@
 //! Converted CLAP clocks. Exercise both processor precisions independently
 //! of the CLAP test host and its view of delay compensation.
 use airwindows_dsp::Precision;
-use airwindows_manual::find;
+use rs_consolidated::catalog::find;
 use rs_consolidated::{BYPASS, Layout, OUTPUT, Session, UNITY};
 use std::f64::consts::TAU;
 

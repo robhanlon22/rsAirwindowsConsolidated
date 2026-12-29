@@ -19,7 +19,7 @@
 //!
 //! ```
 //! use airwindows_dsp::Precision;
-//! use airwindows_manual::find;
+//! use rs_consolidated::catalog::find;
 //! use rs_consolidated::{Layout, Parameters, Session};
 //!
 //! let reverb = find("Galactic").expect("catalog entry");
@@ -43,6 +43,7 @@
 //! means the configuration succeeded and needs no latency compensation.
 #![forbid(unsafe_code)]
 mod automation;
+pub mod catalog;
 mod controls;
 mod rate;
 mod render;
@@ -64,7 +65,7 @@ pub use state::{EditorSize, STATE_SIZE};
 // Only one thread owns an effect at a time. A nullable box is one word.
 type Slot = AtomicCell<Option<Box<Prepared>>>;
 const _: () = assert!(Slot::is_lock_free());
-use airwindows_manual::{Entry, GALACTIC, at};
+use catalog::{Entry, GALACTIC, at};
 use std::{
     fmt,
     sync::{

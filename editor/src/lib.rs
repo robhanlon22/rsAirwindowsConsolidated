@@ -286,7 +286,7 @@ impl View {
                 })
                 .collect(),
             Menu::Category => {
-                let cats = airwindows_manual::entries()
+                let cats = rs_consolidated::catalog::entries()
                     .map(|e| e.category)
                     .collect::<std::collections::BTreeSet<_>>();
                 std::iter::once((

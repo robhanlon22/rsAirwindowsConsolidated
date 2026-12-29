@@ -18,7 +18,6 @@ path = "src/main.rs"
 airwindows-gpui.workspace = true
 rs-consolidated.workspace = true
 rs-consolidated-product.workspace = true
-airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 rs-consolidated-editor.workspace = true
 rtrb = "0.4"

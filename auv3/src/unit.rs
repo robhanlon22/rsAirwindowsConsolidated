@@ -5,7 +5,6 @@ use airwindows_auv3_core::{
     Busses, Internal, fail,
     state::{self, Dictionary},
 };
-use airwindows_manual::entries;
 use block2::DynBlock;
 use objc2::{AnyThread, DefinedClass, define_class, msg_send, rc::Retained, runtime::Bool};
 use objc2_audio_toolbox::{
@@ -15,6 +14,7 @@ use objc2_audio_toolbox::{
 use objc2_avf_audio::AVAudioFormat;
 use objc2_core_audio_types::AudioStreamBasicDescription;
 use objc2_foundation::{NSArray, NSError, NSNumber, NSObjectProtocol, NSString};
+use rs_consolidated::catalog::entries;
 use rs_consolidated::{Layout, STATE_SIZE, Session};
 use rs_consolidated_editor::Change;
 

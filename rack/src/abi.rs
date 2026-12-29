@@ -1,7 +1,8 @@
 //! The complete ABI is internal to the Rack binary. See bridge.cpp for callers.
 use super::prepare;
-use airwindows_manual::{Browser, Collection, GALACTIC, Order, at, entries, find};
+use airwindows_manual::{Browser, Collection, Order};
 use airwindows_rack_core::{Engine, Frame, Routing};
+use rs_consolidated::catalog::{GALACTIC, at, entries, find};
 use rs_consolidated::{Parameters, SLOTS};
 use std::{
     ffi::{CStr, c_char},

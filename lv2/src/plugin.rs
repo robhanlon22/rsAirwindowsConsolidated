@@ -2,9 +2,9 @@
 use super::{FIRST, LATENCY, PORTS, URI, state};
 use airwindows_dsp::Precision;
 use airwindows_lv2_core::Stereo;
-use airwindows_manual::GALACTIC;
 use atomic_refcell::AtomicRefCell;
 use lv2_sys::{LV2_Descriptor, LV2_Feature, LV2_Handle};
+use rs_consolidated::catalog::GALACTIC;
 use rs_consolidated::{COUNT, Layout, Parameters, Session};
 use std::{
     ffi::{c_char, c_void},

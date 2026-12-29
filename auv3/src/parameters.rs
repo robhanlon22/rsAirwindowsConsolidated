@@ -1,6 +1,5 @@
 //! A parameter tree follows the chosen effect. Stable identifiers follow the slots.
 //! The audio callback reads Rust state directly and never traverses the tree.
-use airwindows_manual::{Entry, entries};
 use airwindows_panel::Edit;
 use block2::RcBlock;
 use objc2::rc::{Retained, Weak};
@@ -9,6 +8,7 @@ use objc2_audio_toolbox::{
     AUParameterTree, AudioUnitParameterOptions as Flags, AudioUnitParameterUnit as Unit,
 };
 use objc2_foundation::{NSArray, NSString};
+use rs_consolidated::catalog::{Entry, entries};
 use rs_consolidated::{BYPASS, COUNT, MONO, Parameters, Session};
 use std::{
     ptr::{self, NonNull},

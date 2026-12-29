@@ -17,7 +17,6 @@ workspace = true
 rs-consolidated.workspace = true
 airwindows-manual.workspace = true
 airwindows-rack-core.workspace = true
-airwindows-processors.workspace = true
 
 [dev-dependencies]
 allocation-counter.workspace = true

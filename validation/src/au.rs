@@ -312,7 +312,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
                 .context("invalid saved AU state")?;
             ensure!(session.entry().metadata.name == name);
         }
-        session.select(airwindows_manual::GALACTIC);
+        session.select(rs_consolidated::catalog::GALACTIC);
         let dict = make(&session);
         unit.set(au::kAudioUnitProperty_ClassInfo, 0, &NonNull::from(&*dict))?;
         let latency: f64 = unit.get(au::kAudioUnitProperty_Latency)?;
@@ -334,7 +334,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
     // ClassInfo payload alive through the setter. PurestGain defaults to
     // exact unity, so a silent, stale or channel-swapped pull fails.
     unsafe {
-        session.select(airwindows_manual::find("PurestGain").context("missing PurestGain")?);
+        session.select(rs_consolidated::catalog::find("PurestGain").context("missing PurestGain")?);
         let dict = make(&session);
         unit.set(au::kAudioUnitProperty_ClassInfo, 0, &NonNull::from(&*dict))?;
         airwindows_host_kit::check_au_passthrough(unit.0)?;

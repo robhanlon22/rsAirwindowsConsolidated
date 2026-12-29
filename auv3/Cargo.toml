@@ -19,7 +19,6 @@ rs-consolidated.workspace = true
 rs-consolidated-product.workspace = true
 airwindows-au-core.workspace = true
 airwindows-auv3-core.workspace = true
-airwindows-manual.workspace = true
 airwindows-dsp.workspace = true
 airwindows-panel.workspace = true
 rs-consolidated-editor.workspace = true

@@ -4961,7 +4961,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-gpui",
- "airwindows-manual",
  "allocation-counter",
  "anyhow",
  "cpal",
@@ -5008,7 +5007,6 @@ dependencies = [
  "airwindows-auv3-core",
  "airwindows-dsp",
  "airwindows-host-kit",
- "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "anyhow",
@@ -5068,7 +5066,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-lv2-core",
- "airwindows-manual",
  "airwindows-panel",
  "allocation-counter",
  "atomic_refcell",
@@ -5087,7 +5084,6 @@ name = "rs-consolidated-rack"
 version = "0.0.0"
 dependencies = [
  "airwindows-manual",
- "airwindows-processors",
  "airwindows-rack-core",
  "allocation-counter",
  "rs-consolidated",
@@ -5099,7 +5095,6 @@ version = "0.0.0"
 dependencies = [
  "airwindows-dsp",
  "airwindows-host-kit",
- "airwindows-manual",
  "airwindows-panel",
  "anyhow",
  "clack-extensions",

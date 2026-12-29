@@ -1,6 +1,6 @@
 //! Characterization of AWConsolidatedProcessor, plus whole-catalog checks.
 use airwindows_dsp::Precision;
-use airwindows_manual::{entries, find};
+use rs_consolidated::catalog::{entries, find};
 use rs_consolidated::{
     BYPASS, INPUT, Layout, MONO, OUTPUT, Parameters, SLOTS, Session, UNITY, gain,
 };

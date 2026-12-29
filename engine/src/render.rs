@@ -33,11 +33,8 @@ impl Prepared {
         active_latency: u32,
     ) -> Self {
         let rate = clock.processor;
-        let descriptor = airwindows_processors::entries()
-            .nth(entry.index())
-            .expect("catalog and processors are pinned together")
-            .descriptor();
-        debug_assert_eq!(entry.metadata.key, descriptor.key);
+        let descriptor =
+            crate::catalog::descriptor(entry).expect("catalog and processors are pinned together");
         Self {
             effect: Feed::observe(entry.console.then_some(feed), (descriptor.activate)(rate)),
             converter: clock.converter(active_latency),

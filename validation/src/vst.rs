@@ -65,7 +65,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             .context("missing edit controller")?;
         ensure!(controller.getParameterCount() == COUNT as i32);
         let session = Session::default();
-        for entry in airwindows_manual::entries() {
+        for entry in rs_consolidated::catalog::entries() {
             let name = entry.metadata.name;
             session.select(entry);
             stream::round_trip(&component, &session.state())
@@ -90,7 +90,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             }
         }
         // The audio comparison and first mouse gesture use Galactic.
-        session.select(airwindows_manual::GALACTIC);
+        session.select(rs_consolidated::catalog::GALACTIC);
         stream::round_trip(&component, &session.state())?;
         let processor = component
             .cast::<IAudioProcessor>()
