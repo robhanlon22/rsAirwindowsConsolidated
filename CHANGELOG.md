@@ -5,6 +5,15 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v439](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v439) — 2026-12-30
+
+- The [optional Plus build](README.md#include-plus) now uses
+  [TexturePhase from Plus v4](https://github.com/robhanlon22/rsAirwindowsPlus/blob/d29c521ae59a429e8e75b0d6cab934971c16e245/texture/README.md).
+  It reduces whistles in cymbal tails and keeps steady bass notes in Body.
+  Saved projects with different Body and Texture gains can sound different
+  and use more CPU. The controls and delay stay the same.
+- The default build still contains the same 565 effects.
+
 ## [v438](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v438) — 2026-12-29
 
 - The default build now contains the 565 effects from rsAirwindows.

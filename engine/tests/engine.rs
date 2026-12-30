@@ -273,6 +273,41 @@ fn x3_tape_lamp_tracks_drive_before_the_muted_fader() {
 
 #[cfg(feature = "plus")]
 #[test]
+fn recalled_texture_phase_body_boost_tracks_a_low_note() {
+    // A 40 Hz tone straddles DC in the 48 kHz analysis window. Recall a
+    // Body-only boost and check its level after the detector settles.
+    let original = Session::new(find("TexturePhase").unwrap());
+    original.set(0, 0.2);
+    original.set(1, 1.);
+    original.set(2, 0.);
+    original.set(3, 0.);
+    let recalled = Session::default();
+    recalled.restore(&original.state()).unwrap();
+    assert_eq!(recalled.entry().metadata.name, "TexturePhase");
+    assert_eq!(recalled.activate(48_000., Layout::Stereo), Some(1024));
+
+    let input: Vec<_> = (0..24_000)
+        .map(|i| 0.2 * (std::f64::consts::TAU * f64::from(i) / 1200.).sin())
+        .collect();
+    let mut left = input.clone();
+    let mut right = input.clone();
+    let mut block = recalled.block().unwrap();
+    for (l, r) in left.chunks_mut(127).zip(right.chunks_mut(127)) {
+        block.render(Precision::Double, l, r, 0);
+    }
+    for channel in [left, right] {
+        let error = channel[1024..]
+            .iter()
+            .zip(&input)
+            .skip(12_000)
+            .map(|(wet, dry)| (wet - 2. * dry).abs())
+            .fold(0., f64::max);
+        assert!(error < 0.01, "peak error after recall {error}");
+    }
+}
+
+#[cfg(feature = "plus")]
+#[test]
 fn texture_controls_process_past_startup_and_reset_without_allocating() {
     for name in ["TexturePhase", "TextureKalman"] {
         let entry = find(name).expect("linked processor");
