@@ -71,10 +71,15 @@ cargo xtask-plus package
 ```
 
 In **All effects**, search for **SpectralRuin**. Turn down your monitors
-first. In a 48 kHz project, loop a kick and bass line. Leave **Tune** at
-187.5 Hz, **Ruin** at 0%, and **Dry/Wet** at 100%. Raise **Drive** slowly,
-all the way up for a dense crush. Match the bypass level with **Output**,
-then sweep **Tune** to hear which notes drop away.
+first. Loop a kick and bass line with a snare roll. Leave **Tune** at
+187.5 Hz and **Dry/Wet** at 100%. Raise **Drive** slowly, then turn
+**Ruin** all the way up. Set **Output** to match the bypass level.
+
+Bring **Restore** down from 100% to 0% and listen for the pitch of
+the kick to drop away. Turn it back up. Raise **Link** from 36% to
+hear the noise run together between hits. Lower it to separate them.
+For the original driven sound, set both **Restore** and **Ruin** to
+0%. Earlier four-control SpectralRuin presets won’t load in this build.
 
 For a gentler edit, search for **TexturePhase** or **TextureKalman**.
 Try turning **Texture** down 6 dB on the same drum loop in each effect.

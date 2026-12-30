@@ -1,6 +1,9 @@
 //! Session compatibility across catalog revisions.
+#[cfg(feature = "plus")]
 use airwindows_dsp::Precision;
 use rs_consolidated::{INPUT, Layout, OUTPUT, Session, UNITY};
+
+const SPECTRAL_RUIN: u64 = 0x8210_30f2_ed7b_40d9;
 
 // Keep keys, offsets and control counts independent of the live registry.
 fn rsc1(key: u64, controls: &[f32], input: f32, output: f32) -> [u8; 188] {
@@ -53,18 +56,41 @@ fn previously_saved_sessions_keep_their_controls_and_delay() {
 }
 
 #[test]
-fn spectral_ruin_recalls_the_driven_sound_only_with_plus() {
-    let bytes = rsc1(0x8210_30f2_ed7b_40d9, &[1., 0.5, 0., 1.], UNITY, UNITY);
+fn spectral_ruin_recalls_restoration_only_with_plus_and_rejects_four_controls() {
+    let bytes = rsc1(
+        SPECTRAL_RUIN,
+        &[1., 0.5, 0.75, 1., 0.625, 0.875],
+        UNITY,
+        UNITY,
+    );
     let session = Session::default();
-    if !cfg!(feature = "plus") {
+    let reject = |state: &[u8]| {
         let before = session.state();
-        assert!(session.restore(&bytes).is_none());
+        let generation = session.generation();
+        assert!(session.restore(state).is_none());
         assert_eq!(session.state(), before);
-        return;
+        assert_eq!(session.generation(), generation);
+    };
+    if cfg!(feature = "plus") {
+        session.restore(&bytes).unwrap();
+        assert_eq!(session.entry().metadata.name, "SpectralRuin");
+        assert_eq!(session.value(4), 0.625);
+        assert_eq!(session.value(5), 0.875);
+        assert_eq!(session.state(), bytes);
+    } else {
+        reject(&bytes);
     }
+
+    let old = rsc1(SPECTRAL_RUIN, &[1., 0.5, 0., 1.], UNITY, UNITY);
+    reject(&old);
+}
+
+#[cfg(feature = "plus")]
+#[test]
+fn spectral_ruin_at_zero_restore_recalls_the_driven_sound() {
+    let bytes = rsc1(SPECTRAL_RUIN, &[1., 0.5, 0., 1., 0., 1.], UNITY, UNITY);
+    let session = Session::default();
     session.restore(&bytes).unwrap();
-    assert_eq!(session.entry().metadata.name, "SpectralRuin");
-    assert_eq!(session.state(), bytes);
     for precision in [Precision::Single, Precision::Double] {
         assert_eq!(session.activate(48_000., Layout::Stereo), Some(0));
         // A 375 Hz cosine starts at its peak. Drive multiplies sample zero by

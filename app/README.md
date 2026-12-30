@@ -97,9 +97,18 @@ from `--list`.
 | `--help` or `-h` | Show command syntax. |
 
 For the optional effects, build with `cargo xtask-plus package app`.
-Try `--render SpectralRuin input.wav crush.wav 1=@1 2=187.5 3=0 4=100 out=-15`
-for 64× drive at 187.5 Hz with Ruin off and a fully wet signal. The
-output trim lowers the listening level by 15 dB after processing.
+Try these two renders on a drum loop. Both use 64× drive at 187.5 Hz
+and a fully wet signal. The first gives you the original driven sound.
+The second turns up **Ruin** and brings back the pitch of the kick
+with **Restore** at 100% and **Link** at 36%.
+
+```sh
+rsAirwindowsConsolidated --render SpectralRuin input.wav crush.wav 1=@1 2=187.5 3=0 4=100 5=0 out=-15
+rsAirwindowsConsolidated --render SpectralRuin input.wav signed.wav 1=@1 2=187.5 3=100 4=100 5=100 6=36 out=-15
+```
+
+The output trim lowers the level by 15 dB after processing. Match the
+listening levels before comparing the two files.
 
 Try `--render TexturePhase input.wav phase.wav 4=-6` to turn
 **Texture** down 6 dB. Repeat with `TextureKalman` and a new output
