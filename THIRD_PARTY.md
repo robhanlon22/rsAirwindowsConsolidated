@@ -16,8 +16,8 @@ provides the processors, control metadata, meters, native GPUI bridge,
 and [shared editor](https://github.com/robhanlon22/rsAirwindows/blob/6da85f225110ce2d00a058fedb3419006828b638/editor/README.md)
 for the 13 desks and standard dials. It also supplies the offline catalog,
 articles, plug-in adapters, validation hosts, packaging, and release tools.
-The optional [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus/tree/d29c521ae59a429e8e75b0d6cab934971c16e245)
-dependency supplies five more processors and their offline guides.
+The optional [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus/tree/48b67a0eab3b25278ccc60b4ffa714a7372a91d3)
+dependency supplies six more processors and their offline guides.
 The [Consolidated guides](docs/manual/), screenshots, and Audio Unit
 presets come from the [suite manual at 2b1f086e](https://github.com/robhanlon22/rsAirwindows/tree/2b1f086e08590dacb9fe4c840e0261e5e5f67597/site).
 The editor, contributor checks, and

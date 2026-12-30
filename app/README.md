@@ -92,11 +92,15 @@ from `--list`.
 | `input.wav` | Open the editor with a file ready to loop. |
 | `--effect ConsoleX3 input.wav` | Open the ConsoleX3 desk. The WAV path is optional. |
 | `--render NAME input.wav output.wav` | Render offline without opening a window or audio device. Append settings and a tail as needed. |
-| `--list` | Print names, categories, and summaries in 565 tab-separated rows (570 with Plus). |
+| `--list` | Print names, categories, and summaries in 565 tab-separated rows (571 with Plus). |
 | `--version` or `-V` | Print the product name and build number. |
 | `--help` or `-h` | Show command syntax. |
 
 For the optional effects, build with `cargo xtask-plus package app`.
+Try `--render SpectralRuin input.wav crush.wav 1=@1 2=187.5 3=0 4=100 out=-15`
+for 64× drive at 187.5 Hz with Ruin off and a fully wet signal. The
+output trim lowers the listening level by 15 dB after processing.
+
 Try `--render TexturePhase input.wav phase.wav 4=-6` to turn
 **Texture** down 6 dB. Repeat with `TextureKalman` and a new output
 path to compare the two detectors. Changing only **Attack** sounds

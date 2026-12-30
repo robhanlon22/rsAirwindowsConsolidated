@@ -13,10 +13,10 @@ From the source folder, run cargo xtask package for the app and desktop
 plug-ins. Use the files in dist/. For the build tools and requirements,
 see https://github.com/robhanlon22/rsAirwindowsConsolidated#build
 
-For 570 effects, run cargo xtask-plus package. This adds TexturePhase,
-TextureKalman, ClipOnly3Mod, Madoggy, and Slew4Mod. Install this build
-before opening sessions that use those effects. The two builds have
-the same filenames and plug-in IDs. Install just one.
+For 571 effects, run cargo xtask-plus package. This adds ClipOnly3Mod,
+Madoggy, Slew4Mod, TexturePhase, TextureKalman, and SpectralRuin.
+Install this build before opening sessions that use those effects.
+The two builds have the same filenames and plug-in IDs. Install just one.
 
 For a 32-bit x86 host on Windows or Linux, use the multilib or x86 tools
 and run cargo xtask package --i686. Use the plug-ins in dist/i686/.

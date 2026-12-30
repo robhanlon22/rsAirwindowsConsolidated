@@ -53,7 +53,7 @@ cargo xtask package
 cargo xtask verify --gui
 ```
 
-To include the five optional effects, replace `cargo xtask` with
+To include the six optional effects, replace `cargo xtask` with
 `cargo xtask-plus` for both packaging and verification. Use the same
 catalog for the plug-ins and the test host.
 
