@@ -52,10 +52,12 @@ The Plus tests also run both texture filters past their analysis delay
 with nonzero gain changes. [Recall tests](engine/tests/recall.rs) load
 v437 states for the three moved effects. They check the saved controls
 and delay with Plus and verify that a missing key leaves the session
-unchanged in the default build. A separate SpectralRuin state selects
-64× drive, 187.5 Hz tuning, 0% Ruin, and fully wet output. At 48 kHz
-the test checks the first sample and the level of a 375 Hz tone after
-the 256-sample window fills, in both precisions.
+unchanged in the default build. A six-control SpectralRuin state
+recalls Restore at 62.5% and Link at 87.5%. Both builds reject the old
+four-control state without changing the session or its generation.
+With Restore at zero, 64× drive, 187.5 Hz tuning, 0% Ruin and fully
+wet output, the test checks the first sample and the level of a 375 Hz
+tone after the 256-sample window fills at 48 kHz in both precisions.
 
 [Session tests](engine/src/lib.rs) cover a change during rendering and
 a paused write to a recycled bank. The current callback keeps its effect.
@@ -97,7 +99,9 @@ with a 1 MiB stack.
 
 The Plus CLAP host turns down Texture on both detectors and drives
 SpectralRuin at 64×. It compares each sample with a fresh engine through
-automation, bypass, and precision changes. Switching from SpectralRuin
+automation, bypass, and precision changes. It then resets SpectralRuin
+and sends Restore to zero at the first frame. The original 375 Hz
+test must still pass with Link at 87.5%. Switching from SpectralRuin
 to Galactic at 48 kHz must keep the dry signal undelayed until the host
 restarts to compensate for Galactic.
 

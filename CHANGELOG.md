@@ -5,6 +5,15 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v442](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v442) — 2026-12-30
+
+- In the [Plus build](README.md#include-plus), SpectralRuin now has
+  **Restore** and **Link**. Restore starts at 100% to bring back bass
+  notes. Raise Link from 36% to let more noise through between hits.
+- Four-control SpectralRuin presets won’t load. To recover the original
+  sound, enter the four settings and turn Restore down to 0%.
+  The standard build still has 565 effects.
+
 ## [v440](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v440) — 2026-12-30
 
 - The [optional Plus build](README.md#include-plus) adds **SpectralRuin**,

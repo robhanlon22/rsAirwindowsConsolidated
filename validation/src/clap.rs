@@ -229,6 +229,7 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
             session.set(3, 0.25);
         } else if effect == "SpectralRuin" {
             session.set(0, 1.);
+            session.set(5, 0.875);
         }
         let state = handle.get_extension::<PluginState>().context("no state")?;
         state.load(&handle, &mut session.state().as_slice())?;
@@ -543,6 +544,28 @@ fn process(
         // to zero from the delayed effects. Keep the old timing until restart.
         let immediate = reference.entry().metadata.name == "SpectralRuin";
         ensure!((delay == 0) == immediate && (delay as usize) < N);
+        if immediate {
+            // Reset the history and automate Restore to zero at the first sample.
+            // The 375 Hz cosine must reproduce the original driven DFT even at high Link.
+            processor.reset();
+            let restore = ParamValueEvent::new(0, ClapId::new(4), Pckn::match_all(), 0.);
+            let mut tone = [1., -0.5].map(|gain| {
+                (0..N)
+                    .map(|i| gain * (std::f64::consts::TAU * i as f64 / 128.).cos() / 1024.)
+                    .collect()
+            });
+            let [left, right] = stereo_block(
+                &mut processor,
+                &mut tone,
+                &InputEvents::from_buffer(&restore),
+            )?;
+            for (i, expected) in [(0, 64. / 1024.), (256, 2. / 256.)] {
+                ensure!(
+                    (left[i] - expected).abs() < 1e-7 && (right[i] + expected * 0.5).abs() < 1e-7,
+                    "SpectralRuin driven DFT at frame {i}"
+                );
+            }
+        }
         let state = handle.get_extension::<PluginState>().context("no state")?;
         let replacement = if immediate { "Galactic" } else { "PurestGain" };
         let other =

@@ -4,7 +4,7 @@ use airwindows_gpui::baseview::{
 };
 use airwindows_gpui::gpui::WindowAppearance;
 use keyboard_types::{Key, KeyState, KeyboardEvent, NamedKey};
-use rs_consolidated::catalog::find;
+use rs_consolidated::{Parameters, catalog::find};
 fn view(name: &str) -> View {
     View::new(Session::new(find(name).unwrap()), None, None)
 }
@@ -1002,10 +1002,16 @@ fn spectral_ruin_search_opens_the_plus_listening_guide() {
     key(&mut v, Key::Named(NamedKey::Enter));
     assert_eq!(v.entry.metadata.name, "SpectralRuin");
     assert_eq!(v.session.entry().metadata.name, "SpectralRuin");
-    assert_eq!(v.controls(), 4);
+    assert_eq!(v.controls(), 6);
+    assert_eq!(v.entry.label(4), Some("Restore"));
+    assert_eq!(v.entry.label(5), Some("Link"));
+    assert_eq!(v.session.value(4), 1.);
+    assert_eq!(v.session.value(5), 0.36);
     key(&mut v, Key::Named(NamedKey::F7));
     assert!(v.read);
     assert!(v.entry.guide.contains("187.5 Hz"));
+    assert!(v.entry.guide.contains("Restore"));
     assert!(v.entry.signal_path.contains("Drive"));
+    assert!(v.entry.signal_path.contains("Link"));
     assert!(v.entry.article.is_empty());
 }

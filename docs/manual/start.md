@@ -100,9 +100,14 @@ filter in the three-dot menu.
 If a project uses **ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**, install
 the [Plus build](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus)
 before reopening it. That build also adds **TexturePhase**,
-**TextureKalman**, and **SpectralRuin** to **All effects**. Try
-**SpectralRuin** on a drum loop at low monitor volume. Push **Drive**
-up and sweep **Tune** to hear how the kick changes against the cymbals.
+**TextureKalman**, and **SpectralRuin** to **All effects**.
+
+Try [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
+on a drum loop at low monitor volume. Raise **Drive** slowly and
+turn **Ruin** all the way up. Use **Output** to match the bypass level.
+Lower **Restore** to hear the kick lose its pitch. Turn it back up
+and raise **Link** from 36% to let the hiss carry between snare hits.
+For the original crush, turn **Restore** down to 0%.
 
 Search for `Galactic` in **All effects**. Under **Reverb**, choose
 **Galactic**. The first match can be **GalacticVibe**, a different
