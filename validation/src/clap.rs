@@ -198,6 +198,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         (0, Layout::Stereo, "TexturePhase"),
         #[cfg(feature = "plus")]
         (0, Layout::Stereo, "TextureKalman"),
+        #[cfg(feature = "plus")]
+        (0, Layout::Stereo, "SpectralRuin"),
         (0, Layout::Stereo, "Galactic"),
     ] {
         let handle = instance.plugin_handle();
@@ -225,6 +227,8 @@ pub(super) fn check(path: &Path, gui: bool) -> Result<()> {
         if matches!(effect, "TexturePhase" | "TextureKalman") {
             // Neutral gains would only test the delay line.
             session.set(3, 0.25);
+        } else if effect == "SpectralRuin" {
+            session.set(0, 1.);
         }
         let state = handle.get_extension::<PluginState>().context("no state")?;
         state.load(&handle, &mut session.state().as_slice())?;
@@ -535,10 +539,14 @@ fn process(
         }
     }
     if rate == 48_000. && layout == Layout::Stereo {
-        ensure!(delay > 0 && (delay as usize) < N);
+        // Exercise a latency increase from SpectralRuin as well as a drop
+        // to zero from the delayed effects. Keep the old timing until restart.
+        let immediate = reference.entry().metadata.name == "SpectralRuin";
+        ensure!((delay == 0) == immediate && (delay as usize) < N);
         let state = handle.get_extension::<PluginState>().context("no state")?;
+        let replacement = if immediate { "Galactic" } else { "PurestGain" };
         let other =
-            Session::new(rs_consolidated::catalog::find("PurestGain").context("missing effect")?);
+            Session::new(rs_consolidated::catalog::find(replacement).context("missing effect")?);
         state.load(&handle, &mut other.state().as_slice())?;
         ensure!(latency.get(&handle) == delay);
         let mut dry = samples(|x| x);

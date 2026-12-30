@@ -1,9 +1,9 @@
 //! Session compatibility across catalog revisions.
-use rs_consolidated::{INPUT, Layout, OUTPUT, Session};
+use airwindows_dsp::Precision;
+use rs_consolidated::{INPUT, Layout, OUTPUT, Session, UNITY};
 
-// Captured on v437 (e17b9b563) at 48 kHz with non-default settings. Keep
-// these keys, offsets and control counts independent of the live registry.
-fn v437(key: u64, controls: &[f32]) -> [u8; 188] {
+// Keep keys, offsets and control counts independent of the live registry.
+fn rsc1(key: u64, controls: &[f32], input: f32, output: f32) -> [u8; 188] {
     let mut bytes = [0; 188];
     bytes[..4].copy_from_slice(b"RSC1");
     bytes[4..12].copy_from_slice(&key.to_be_bytes());
@@ -13,13 +13,14 @@ fn v437(key: u64, controls: &[f32]) -> [u8; 188] {
     for (slot, value) in bytes[24..].as_chunks_mut::<4>().0.iter_mut().zip(controls) {
         slot.copy_from_slice(&value.to_le_bytes());
     }
-    bytes[172..176].copy_from_slice(&0.3125_f32.to_le_bytes());
-    bytes[176..180].copy_from_slice(&0.6875_f32.to_le_bytes());
+    bytes[172..176].copy_from_slice(&input.to_le_bytes());
+    bytes[176..180].copy_from_slice(&output.to_le_bytes());
     bytes
 }
 
 #[test]
 fn previously_saved_sessions_keep_their_controls_and_delay() {
+    // Captured on v437 (e17b9b563) at 48 kHz with non-default settings.
     let session = Session::default();
     session.activate(48_000., Layout::Stereo).unwrap();
     for (name, key, controls, delay) in [
@@ -33,7 +34,7 @@ fn previously_saved_sessions_keep_their_controls_and_delay() {
         ),
         ("Slew4Mod", 0x92d5_f78a_cc76_bf60, &[0.875], 94),
     ] {
-        let bytes = v437(key, controls);
+        let bytes = rsc1(key, controls, 0.3125, 0.6875);
         if name != "PurestGain" && !cfg!(feature = "plus") {
             let previous = session.state();
             let generation = session.generation();
@@ -48,5 +49,38 @@ fn previously_saved_sessions_keep_their_controls_and_delay() {
         assert_eq!(session.value(OUTPUT), 0.6875);
         assert_eq!(session.latency(), delay);
         assert_eq!(session.state(), bytes);
+    }
+}
+
+#[test]
+fn spectral_ruin_recalls_the_driven_sound_only_with_plus() {
+    let bytes = rsc1(0x8210_30f2_ed7b_40d9, &[1., 0.5, 0., 1.], UNITY, UNITY);
+    let session = Session::default();
+    if !cfg!(feature = "plus") {
+        let before = session.state();
+        assert!(session.restore(&bytes).is_none());
+        assert_eq!(session.state(), before);
+        return;
+    }
+    session.restore(&bytes).unwrap();
+    assert_eq!(session.entry().metadata.name, "SpectralRuin");
+    assert_eq!(session.state(), bytes);
+    for precision in [Precision::Single, Precision::Double] {
+        assert_eq!(session.activate(48_000., Layout::Stereo), Some(0));
+        // A 375 Hz cosine starts at its peak. Drive multiplies sample zero by
+        // 64. After 256 frames only the two bins at ±375 Hz contribute.
+        let mut left: [f64; 257] =
+            std::array::from_fn(|i| (std::f64::consts::TAU * i as f64 / 128.).cos() / 1024.);
+        let mut right = left.map(|x| -x * 0.5);
+        for (l, r) in left.chunks_mut(127).zip(right.chunks_mut(127)) {
+            session.block().unwrap().render(precision, l, r, 0);
+        }
+        for (i, expected) in [(0, 64. / 1024.), (256, 2. / 256.)] {
+            assert!((left[i] - expected).abs() < 1e-7, "{precision:?} L at {i}");
+            assert!(
+                (right[i] + expected * 0.5).abs() < 1e-7,
+                "{precision:?} R at {i}"
+            );
+        }
     }
 }
