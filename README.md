@@ -70,7 +70,13 @@ standalone app and all desktop plug-ins for your platform.
 cargo xtask-plus package
 ```
 
-In **All effects**, search for **TexturePhase** or **TextureKalman**.
+In **All effects**, search for **SpectralRuin**. Turn down your monitors
+first. In a 48 kHz project, loop a kick and bass line. Leave **Tune** at
+187.5 Hz, **Ruin** at 0%, and **Dry/Wet** at 100%. Raise **Drive** slowly,
+all the way up for a dense crush. Match the bypass level with **Output**,
+then sweep **Tune** to hear which notes drop away.
+
+For a gentler edit, search for **TexturePhase** or **TextureKalman**.
 Try turning **Texture** down 6 dB on the same drum loop in each effect.
 They share the attack detector. Listen for how each separates sustained
 sound from texture. At 0 dB on all three gains, both pass the input

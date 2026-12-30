@@ -24,7 +24,7 @@ originals.
 [Registry tests](engine/tests/registry.rs) compare all 537 original
 registrations by name, category, order, mono flag, and collection.
 The default catalog has 565 entries, including 13 Console desks. Plus
-adds five effects after the original entries. The tests check both
+adds six effects after the original entries. The tests check both
 session keys and AUv3 preset numbers for duplicates. Search covers a
 category, a control name, a prefixed name, and an empty favorites list.
 
@@ -52,7 +52,10 @@ The Plus tests also run both texture filters past their analysis delay
 with nonzero gain changes. [Recall tests](engine/tests/recall.rs) load
 v437 states for the three moved effects. They check the saved controls
 and delay with Plus and verify that a missing key leaves the session
-unchanged in the default build.
+unchanged in the default build. A separate SpectralRuin state selects
+64× drive, 187.5 Hz tuning, 0% Ruin, and fully wet output. At 48 kHz
+the test checks the first sample and the level of a 375 Hz tone after
+the 256-sample window fills, in both precisions.
 
 [Session tests](engine/src/lib.rs) cover a change during rendering and
 a paused write to a recycled bank. The current callback keeps its effect.
@@ -92,9 +95,11 @@ with a 1 MiB stack.
 | [AUv2](validation/src/au.rs) | Process-local registration, parameter and property queries, single and double precision, preset loads, render callbacks on both scopes, and Cocoa view sizing |
 | [LV2](validation/src/lv2.rs) | State round trips for all entries, invalid state, crossed channels, and a resize before the first idle callback |
 
-The Plus CLAP host turns down Texture on both detectors. It compares
-each sample with a fresh engine through automation, bypass, and
-precision changes and checks the delay reported to the host.
+The Plus CLAP host turns down Texture on both detectors and drives
+SpectralRuin at 64×. It compares each sample with a fresh engine through
+automation, bypass, and precision changes. Switching from SpectralRuin
+to Galactic at 48 kHz must keep the dry signal undelayed until the host
+restarts to compensate for Galactic.
 
 The AUv2 host also pulls PurestGain at unity with `AudioUnitRender`.
 At 48 kHz a silent block of 128 frames precedes two stereo ramps with

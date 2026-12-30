@@ -5,9 +5,9 @@ audio effects without moving your cables. The first ten effect
 parameters have a knob, a depth control, and a control voltage (CV) input.
 
 Run `cargo xtask-plus package rack` with the [Rack SDK](#build) for all
-570 effects. Use this build to reopen patches that use ClipOnly3Mod,
-Madoggy, or Slew4Mod. The standard build keeps the name in the patch
-and silences the module if the selected effect is missing.
+571 effects. Use this build to reopen patches that use Plus effects,
+including ClipOnly3Mod, Madoggy, and Slew4Mod. The standard build keeps
+the name in the patch and silences the module if the effect is missing.
 
 ## Install the module
 

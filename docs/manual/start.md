@@ -99,8 +99,10 @@ filter in the three-dot menu.
 
 If a project uses **ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**, install
 the [Plus build](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus)
-before reopening it. That build also adds **TexturePhase** and
-**TextureKalman** to **All effects**.
+before reopening it. That build also adds **TexturePhase**,
+**TextureKalman**, and **SpectralRuin** to **All effects**. Try
+**SpectralRuin** on a drum loop at low monitor volume. Push **Drive**
+up and sweep **Tune** to hear how the kick changes against the cymbals.
 
 Search for `Galactic` in **All effects**. Under **Reverb**, choose
 **Galactic**. The first match can be **GalacticVibe**, a different

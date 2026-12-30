@@ -981,5 +981,31 @@ fn texture_search_and_jog_follow_the_linked_catalog() {
     assert_eq!(v.session.entry().metadata.name, "TexturePhase");
     key(&mut v, Key::Named(NamedKey::F7));
     assert!(v.read);
-    assert!(v.entry.guide.contains("Memory"));
+    assert!(v.entry.guide.contains("Texture"));
+    assert!(v.entry.signal_path.contains("Memory"));
+}
+
+#[test]
+fn spectral_ruin_search_opens_the_plus_listening_guide() {
+    let mut v = view("Galactic");
+    key(&mut v, Key::Character("/".into()));
+    key(&mut v, Key::Character("rsspectralruin".into()));
+    assert!(v.list.is_empty());
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.browser.collection, Collection::All);
+    if !cfg!(feature = "plus") {
+        assert!(v.list.is_empty());
+        assert_eq!(v.session.entry().metadata.name, "Galactic");
+        return;
+    }
+    assert_eq!(v.list.len(), 1);
+    key(&mut v, Key::Named(NamedKey::Enter));
+    assert_eq!(v.entry.metadata.name, "SpectralRuin");
+    assert_eq!(v.session.entry().metadata.name, "SpectralRuin");
+    assert_eq!(v.controls(), 4);
+    key(&mut v, Key::Named(NamedKey::F7));
+    assert!(v.read);
+    assert!(v.entry.guide.contains("187.5 Hz"));
+    assert!(v.entry.signal_path.contains("Drive"));
+    assert!(v.entry.article.is_empty());
 }

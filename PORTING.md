@@ -47,11 +47,11 @@ without adding noise.
 
 The [compiled catalog](engine/src/catalog.rs) pairs each manual page
 with the processor at the same position and checks its key. The `plus`
-feature appends ClipOnly3Mod, Madoggy, Slew4Mod, TexturePhase, and
-TextureKalman. The first three retain their previous keys. Sessions use
-stable keys to recall effects across builds. An unknown key leaves the
-running session intact. Rack keeps an unavailable name in the patch
-and silences the module until an effect is available.
+feature appends ClipOnly3Mod, Madoggy, Slew4Mod, TexturePhase,
+TextureKalman, and SpectralRuin. The first three retain their previous
+keys. Sessions use stable keys to recall effects across builds. An
+unknown key leaves the running session intact. Rack keeps an unavailable
+name in the patch and silences the module until an effect is available.
 
 ## From one callback to the next
 

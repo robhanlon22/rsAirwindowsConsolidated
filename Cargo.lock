@@ -309,7 +309,7 @@ dependencies = [
 [[package]]
 name = "airwindows-plus"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=d29c521ae59a429e8e75b0d6cab934971c16e245#d29c521ae59a429e8e75b0d6cab934971c16e245"
+source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=48b67a0eab3b25278ccc60b4ffa714a7372a91d3#48b67a0eab3b25278ccc60b4ffa714a7372a91d3"
 dependencies = [
  "airwindows-dsp",
  "airwindows-manual",
@@ -347,7 +347,7 @@ dependencies = [
 [[package]]
 name = "airwindows-texture"
 version = "0.0.0"
-source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=d29c521ae59a429e8e75b0d6cab934971c16e245#d29c521ae59a429e8e75b0d6cab934971c16e245"
+source = "git+https://github.com/robhanlon22/rsAirwindowsPlus?rev=48b67a0eab3b25278ccc60b4ffa714a7372a91d3#48b67a0eab3b25278ccc60b4ffa714a7372a91d3"
 dependencies = [
  "rustfft",
 ]

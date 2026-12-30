@@ -9,7 +9,7 @@ handle to connect a view to the same sound. Create a new session for a
 second track. If you only need to search the catalog, use
 [`rs_consolidated::catalog`](src/catalog.rs) without allocating a processor.
 Use `entries()` or `find(name)` to get an effect compiled into the current
-build. Enable `--features plus` to add the five rsAirwindowsPlus effects.
+build. Enable `--features plus` to add the six rsAirwindowsPlus effects.
 If a saved key is absent, `restore` leaves the session intact.
 
 ## Use the engine
