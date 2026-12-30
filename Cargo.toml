@@ -32,7 +32,7 @@ airwindows-processors = { git = "https://github.com/robhanlon22/rsAirwindows", r
 airwindows-panel = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
 airwindows-gpui = { git = "https://github.com/robhanlon22/rsAirwindows", rev = "6da85f225110ce2d00a058fedb3419006828b638" }
 # Optional effects use the same suite types.
-airwindows-plus = { git = "https://github.com/robhanlon22/rsAirwindowsPlus", rev = "48b67a0eab3b25278ccc60b4ffa714a7372a91d3", features = ["manual"] }
+airwindows-plus = { git = "https://github.com/robhanlon22/rsAirwindowsPlus", rev = "16bcbda0120fd1b092433f97393eaf05ee641f33", features = ["manual"] }
 anyhow = "1"
 raw-window-handle = { version = "0.6", features = ["std"] }
 allocation-counter = "0.8.1"
