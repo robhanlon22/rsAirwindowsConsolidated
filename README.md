@@ -4,7 +4,8 @@ rsAirwindows Consolidated is a plug-in that puts 565 Airwindows audio
 effects in one window. You can try different reverbs, compressors, or
 tape sounds on the same track without replacing the plug-in. The
 standalone app lets you hear the same effects on a WAV file or live
-input without opening your recording software.
+input without opening your recording software. The optional
+[Plus build](#include-plus) adds eleven more effects.
 
 Search by effect or control name. The built-in **Guide** includes Chris
 Johnson’s Airwindopedia and works offline. Each instance runs one effect.
@@ -71,39 +72,13 @@ for your platform with all 576 effects.
 cargo xtask-plus package
 ```
 
-Turn down your monitors. In **All effects**, choose **Spit** and loop
-a drum break. Raise **Lifetime** from 12 to 48 ms. Listen for the
-distortion to spread from the attack into the body of the snare.
-Try **Friction** on a bus with bass and drums. On a synth, use
-**Beating** to bring out the pulse between two close notes or
-**Fray** to spread the upper harmonics.
+The two builds share filenames and plug-in IDs. Install only one.
+Keep a Plus build for sessions that use **ClipOnly3Mod**, **Madoggy**,
+**Slew4Mod**, or another Plus effect.
 
-Send a chord and the drum loop to a stereo return running **Afterimage**.
-Set **Dry/Wet** to 100%. Play the chord alone, turn **Hold** on, then
-stop the chord. Bring in the drums after the reverb dies away. Listen
-for the notes of the chord in the snare.
-
-Turn down your monitors before trying **SpectralRuin**.
-Loop a kick and bass line with a snare roll. Leave **Tune** at
-187.5 Hz and **Dry/Wet** at 100%. Raise **Drive** slowly, then turn
-**Ruin** all the way up. Set **Output** to match the bypass level.
-
-Bring **Restore** down from 100% to 0% and listen for the pitch of
-the kick to drop away. Turn it back up. Raise **Link** from 36% to
-hear the noise run together between hits. Lower it to separate them.
-For the original driven sound, set both **Restore** and **Ruin** to
-0%. Earlier four-control SpectralRuin presets won’t load in this build.
-
-For a gentler edit, search for **TexturePhase** or **TextureKalman**.
-Try turning **Texture** down 6 dB on the same drum loop in each effect.
-They share the attack detector. Listen for how each separates sustained
-sound from texture. At 0 dB on all three gains, both pass the input
-through with the same delay.
-
-The Plus build also includes **ClipOnly3Mod**, **Madoggy**, and
-**Slew4Mod**. Install it before opening projects that use those effects,
-including projects saved with earlier versions of Consolidated. Both
-builds use the same filenames and plug-in IDs. Install just one.
+Choose **All effects**, select a Plus effect and open **Guide** to
+read its listening notes offline. The [Plus walkthrough](https://robhanlon22.github.io/rsAirwindows/consolidated/#plus)
+takes you from the attack of a snare to a reverb tuned by a chord.
 
 ## Install a plug-in
 
@@ -130,8 +105,8 @@ The app and desktop plug-ins share a [Rust engine](engine/README.md)
 and [resizable editor](editor/README.md). See the [porting notes](PORTING.md)
 for timing and saved state, the [validation record](VALIDATION.md) for
 comparisons with the original C++, and [Contributing](CONTRIBUTING.md)
-for host checks. [rsMeter](https://github.com/robhanlon22/rsMeter) is the
-companion analyzer.
+for host checks. [rsMeter](https://github.com/robhanlon22/rsMeter)
+measures the level and attack of a sound without changing it.
 
 ## Credits
 

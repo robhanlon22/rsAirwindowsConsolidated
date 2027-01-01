@@ -7,6 +7,7 @@ you [listen to a WAV file](#app) through the same effects.
 
 Each copy runs one effect at a time. To chain effects, add another
 copy or use the [individual plug-ins](https://robhanlon22.github.io/rsAirwindows/start/).
+The optional [Plus build](#plus) adds eleven more effects.
 
 ![Galactic selected in the Recommended collection with five reverb controls and input and output meters](screens/Galactic.png)
 
@@ -97,38 +98,6 @@ uses the selection from the original Airwindows collection. If a name
 is missing from **All effects**, check the **Mono-compatible only**
 filter in the three-dot menu.
 
-If a project uses **ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**, install
-the [Plus build](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus)
-before reopening it. Look under **All effects** for the
-[11 Plus effects](https://robhanlon22.github.io/rsAirwindows/?category=plus),
-including **TexturePhase** and **TextureKalman**.
-
-Turn down your monitors and play the drum loop through
-[Spit](https://robhanlon22.github.io/rsAirwindows/plugins/spit/?product=consolidated).
-Raise **Drive** to 90% and leave **Residue** at 0%. Turn **Lifetime**
-from 12 to 48 ms. Listen for the crack to spread into the body of
-the snare. Try
-[Friction](https://robhanlon22.github.io/rsAirwindows/plugins/friction/?product=consolidated)
-with a bass line under the drums,
-[Beating](https://robhanlon22.github.io/rsAirwindows/plugins/beating/?product=consolidated)
-on two close pitches, or
-[Fray](https://robhanlon22.github.io/rsAirwindows/plugins/fray/?product=consolidated)
-on a mono synth feeding a stereo track.
-
-For a pitched reverb, send a chord and a drum loop to the same
-[Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/?product=consolidated)
-return. Set **Dry/Wet** to 100% and **Resonance** to 90%. Play the
-chord alone and turn **Hold** on. Stop the chord, wait for the tail
-to fade, then start the drums. Listen for the chord in the snare.
-When you reopen the project, play the chord again to set the tuning.
-
-Try [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
-on a drum loop at low monitor volume. Raise **Drive** slowly and
-turn **Ruin** all the way up. Use **Output** to match the bypass level.
-Lower **Restore** to hear the kick lose its pitch. Turn it back up
-and raise **Link** from 36% to let the hiss carry between snare hits.
-For the original crush, turn **Restore** down to 0%.
-
 Search for `Galactic` in **All effects**. Under **Reverb**, choose
 **Galactic**. The first match can be **GalacticVibe**, a different
 effect. To compare reverbs, try
@@ -150,6 +119,54 @@ current effect name to open it again and search.
 Press F4 for collections, F6 for categories and F10 for options. Use the
 arrows and Enter to choose a menu item. If your DAW uses these keys,
 click the matching control in the editor.
+
+<h2 id="plus">Try the Plus effects</h2>
+
+The [Plus build](https://robhanlon22.github.io/rsAirwindows/plus/#consolidated)
+adds [eleven effects](https://robhanlon22.github.io/rsAirwindows/?category=plus)
+to **All effects**. Use this build to reopen projects with
+**ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**. These are variations
+on [three Airwindows designs](https://robhanlon22.github.io/rsAirwindows/plus/#variants).
+The other eight effects began in Plus.
+
+Turn down your monitors and play the drum loop through
+[Spit](https://robhanlon22.github.io/rsAirwindows/plugins/spit/?product=consolidated).
+Raise **Drive** to 90% and leave **Residue** at 0%. Turn **Lifetime**
+from 12 to 48 ms. Listen for the crack to spread into the body of
+the snare. Try
+[Friction](https://robhanlon22.github.io/rsAirwindows/plugins/friction/?product=consolidated)
+with a bass line under the drums,
+[Beating](https://robhanlon22.github.io/rsAirwindows/plugins/beating/?product=consolidated)
+on two close pitches, or
+[Fray](https://robhanlon22.github.io/rsAirwindows/plugins/fray/?product=consolidated)
+on a mono synth feeding a stereo track.
+
+For a pitched reverb, turn down a stereo return in your recording
+software. Send a chord and a drum loop to that return. Insert
+Consolidated on the return. Choose
+[Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/?product=consolidated)
+and set **Dry/Wet** to 100% and **Resonance** to 90%. Play the chord
+alone and raise the return. Once you hear the chord ring, set **Hold**
+to **On**. Stop the chord, wait for the tail to fade, then start the
+drums. Listen for the chord in the snare.
+When you reopen the project, play the chord again to set the tuning.
+
+Try [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
+on a drum loop. Turn down your monitors first. Raise **Drive** slowly and
+turn **Ruin** all the way up. Use **Output** to match the bypass level.
+Lower **Restore** to hear the kick lose its pitch. Turn it back up
+and raise **Link** from 36% to let the hiss carry between snare hits.
+For the driven sound before any folding or restoration, set **Ruin**
+and **Restore** to 0%.
+
+Consolidated can’t load the old four-control SpectralRuin presets.
+Before updating, record **Drive**, **Tune**, **Ruin**, and **Dry/Wet**
+in the older build. Enter those values in the new one and set
+**Restore** to 0% to hear the old sound.
+
+To compare two ways of separating the cymbal from the room, try
+[TexturePhase and TextureKalman](https://robhanlon22.github.io/rsAirwindows/plus/#texture)
+on the same loop. Choose **Guide** to see what to listen for.
 
 <h2 id="automation">What happens to automation</h2>
 
@@ -202,6 +219,10 @@ Choose **Guide** or press F7. The text takes the place of the controls.
 You can read the listening notes, Chris Johnson’s Airwindopedia entry
 when available, and the signal path offline. For example, try
 [Galactic’s Airwindopedia entry](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/#airwindopedia).
+
+The [Plus effects](#plus) have their own listening guides and signal
+paths. For Chris’s original descriptions of ClipOnly3, Mackity, and
+Slew4, select those names in **All effects**.
 
 Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and
 End jump to the top and bottom. Choose **Controls** or press Escape
