@@ -7,10 +7,11 @@ per effect with a CV input for every control, use
 [rsAirwindows for Rack](https://robhanlon22.github.io/rsAirwindows/rack/).
 The panel follows Rack’s light or dark panel preference.
 
-If a saved effect is unavailable, the module keeps its name and stays
-silent. To recall a patch with **ClipOnly3Mod**, **Madoggy**, or
-**Slew4Mod**, build the module with `cargo xtask-plus package rack`
-and reload the patch.
+For all 576 effects, build the module with `cargo xtask-plus package rack`.
+Use this build to reopen patches with any of the
+[Plus effects](https://robhanlon22.github.io/rsAirwindows/?category=plus),
+including **ClipOnly3Mod**, **Madoggy**, and **Slew4Mod**. If a saved
+effect is unavailable, the module keeps its name and stays silent.
 
 <!-- patch -->
 

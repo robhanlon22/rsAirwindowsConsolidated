@@ -61,17 +61,30 @@ from the master, sends, and hardware outputs. Use the
 
 ## Include Plus
 
-The default build includes the 565 effects in rsAirwindows. To add
-[rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus),
-enable the `plus` Cargo feature. Run this command to package the
-standalone app and all desktop plug-ins for your platform.
+The default build includes 565 effects. The `plus` Cargo feature adds
+[11 more](https://robhanlon22.github.io/rsAirwindows/?category=plus)
+from [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus).
+Run this command to package the standalone app and all desktop plug-ins
+for your platform with all 576 effects.
 
 ```sh
 cargo xtask-plus package
 ```
 
-In **All effects**, search for **SpectralRuin**. Turn down your monitors
-first. Loop a kick and bass line with a snare roll. Leave **Tune** at
+Turn down your monitors. In **All effects**, choose **Spit** and loop
+a drum break. Raise **Lifetime** from 12 to 48 ms. Listen for the
+distortion to spread from the attack into the body of the snare.
+Try **Friction** on a bus with bass and drums. On a synth, use
+**Beating** to bring out the pulse between two close notes or
+**Fray** to spread the upper harmonics.
+
+Send a chord and the drum loop to a stereo return running **Afterimage**.
+Set **Dry/Wet** to 100%. Play the chord alone, turn **Hold** on, then
+stop the chord. Bring in the drums after the reverb dies away. Listen
+for the notes of the chord in the snare.
+
+Turn down your monitors before trying **SpectralRuin**.
+Loop a kick and bass line with a snare roll. Leave **Tune** at
 187.5 Hz and **Dry/Wet** at 100%. Raise **Drive** slowly, then turn
 **Ruin** all the way up. Set **Output** to match the bypass level.
 

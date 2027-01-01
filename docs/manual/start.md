@@ -99,8 +99,28 @@ filter in the three-dot menu.
 
 If a project uses **ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**, install
 the [Plus build](https://github.com/robhanlon22/rsAirwindowsConsolidated#include-plus)
-before reopening it. That build also adds **TexturePhase**,
-**TextureKalman**, and **SpectralRuin** to **All effects**.
+before reopening it. Look under **All effects** for the
+[11 Plus effects](https://robhanlon22.github.io/rsAirwindows/?category=plus),
+including **TexturePhase** and **TextureKalman**.
+
+Turn down your monitors and play the drum loop through
+[Spit](https://robhanlon22.github.io/rsAirwindows/plugins/spit/?product=consolidated).
+Raise **Drive** to 90% and leave **Residue** at 0%. Turn **Lifetime**
+from 12 to 48 ms. Listen for the crack to spread into the body of
+the snare. Try
+[Friction](https://robhanlon22.github.io/rsAirwindows/plugins/friction/?product=consolidated)
+with a bass line under the drums,
+[Beating](https://robhanlon22.github.io/rsAirwindows/plugins/beating/?product=consolidated)
+on two close pitches, or
+[Fray](https://robhanlon22.github.io/rsAirwindows/plugins/fray/?product=consolidated)
+on a mono synth feeding a stereo track.
+
+For a pitched reverb, send a chord and a drum loop to the same
+[Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/?product=consolidated)
+return. Set **Dry/Wet** to 100% and **Resonance** to 90%. Play the
+chord alone and turn **Hold** on. Stop the chord, wait for the tail
+to fade, then start the drums. Listen for the chord in the snare.
+When you reopen the project, play the chord again to set the tuning.
 
 Try [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
 on a drum loop at low monitor volume. Raise **Drive** slowly and
