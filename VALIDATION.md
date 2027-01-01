@@ -24,9 +24,10 @@ originals.
 [Registry tests](engine/tests/registry.rs) compare all 537 original
 registrations by name, category, order, mono flag, and collection.
 The default catalog has 565 entries, including 13 Console desks. Plus
-adds six effects after the original entries. The tests check both
-session keys and AUv3 preset numbers for duplicates. Search covers a
-category, a control name, a prefixed name, and an empty favorites list.
+appends 11 entries for a total of 576. The tests check their order
+and look for duplicate session keys and AUv3 preset numbers. Search
+covers a category, a control name, a prefixed name, and an empty
+favorites list.
 
 The [C++ comparison](validation/original.cpp) covers 960 renders of
 23 frames each. It uses different left and right patterns so a swapped

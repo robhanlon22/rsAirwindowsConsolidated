@@ -22,7 +22,7 @@ fn registry_and_added_effects_are_unique_and_documented() {
     let all = entries();
     assert_eq!(
         entries().count(),
-        if cfg!(feature = "plus") { 571 } else { 565 }
+        if cfg!(feature = "plus") { 576 } else { 565 }
     );
     assert_eq!(AU_SUBTYPE, "Z3OG");
     assert_ne!(AU_SUBTYPE, AUV3_SUBTYPE);
@@ -179,6 +179,11 @@ fn plus_is_opt_in_and_preserves_the_suite_directory() {
         "TexturePhase",
         "TextureKalman",
         "SpectralRuin",
+        "Spit",
+        "Friction",
+        "Beating",
+        "Fray",
+        "Afterimage",
     ];
     if cfg!(feature = "plus") {
         assert_eq!(added, names);

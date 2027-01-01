@@ -110,3 +110,44 @@ fn spectral_ruin_at_zero_restore_recalls_the_driven_sound() {
         }
     }
 }
+
+#[test]
+fn plus_v8_settings_recall_only_in_a_build_with_the_effects() {
+    let session = Session::default();
+    session.activate(48_000., Layout::Stereo).unwrap();
+    for (name, key, controls) in [
+        (
+            "Spit",
+            0xddcd_ee2c_1f91_19b1,
+            &[0.75, 0.5, 0.625, 0., 1.][..],
+        ),
+        (
+            "Friction",
+            0xd59d_2dad_9280_8be1,
+            &[1., 0.25, 0.375, 0.75, 1.],
+        ),
+        ("Beating", 0x6c26_3bdf_868c_a7e5, &[0.875, 0.625, 0.25, 1.]),
+        (
+            "Fray",
+            0xae40_d48b_d990_3235,
+            &[0.125, 0.875, 0.75, 0.625, 0.5],
+        ),
+        (
+            "Afterimage",
+            0x1927_51e5_ab98_36bc,
+            &[0.625, 0.375, 0.875, 1., 0.75],
+        ),
+    ] {
+        let bytes = rsc1(key, controls, UNITY, UNITY);
+        let before = session.state();
+        if cfg!(feature = "plus") {
+            session.restore(&bytes).expect("Plus v8 settings");
+            assert_eq!(session.entry().metadata.name, name);
+            assert_eq!(session.latency(), 0);
+            assert_eq!(session.state(), bytes);
+        } else {
+            assert!(session.restore(&bytes).is_none(), "{name}");
+            assert_eq!(session.state(), before);
+        }
+    }
+}

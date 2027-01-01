@@ -105,7 +105,7 @@ cargo xtask package
 cargo xtask verify --gui
 ```
 
-To test all 571 effects, run `cargo xtask-plus package` followed by
+To test all 576 effects, run `cargo xtask-plus package` followed by
 `cargo xtask-plus verify`. Both commands pass `--features plus` to their
 Cargo builds. Use the same prefix for Rack, or when building a subset
 of the formats. Both catalogs use the same output paths. Rebuild the

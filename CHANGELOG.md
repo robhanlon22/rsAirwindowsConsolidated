@@ -5,6 +5,17 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v443](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v443) — 2027-01-01
+
+- The [Plus build](README.md#include-plus) now includes
+  [rsAirwindowsPlus v8](https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v8).
+  **Spit** distorts the start of a hit. **Friction** brings out the
+  distortion two sounds make together. **Beating** follows the pulse
+  between close pitches.
+- **Fray** spreads a rough edge across the stereo field. **Afterimage**
+  lets a drum hit ring with the notes of an earlier chord.
+- Choose from 576 effects with Plus or 565 in the default build.
+
 ## [v442](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v442) — 2026-12-30
 
 - In the [Plus build](README.md#include-plus), SpectralRuin now has
