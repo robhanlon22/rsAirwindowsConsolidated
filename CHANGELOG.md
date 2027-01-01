@@ -5,6 +5,15 @@ file on the [release page](https://github.com/robhanlon22/rsAirwindowsConsolidat
 and [build locally](README.md#build). The earlier 0.1.0 entry uses the
 version number from that checkout.
 
+## [v444](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v444) — 2027-01-01
+
+- The optional [Plus build](README.md#include-plus) includes the
+  [Plus v9](https://github.com/robhanlon22/rsAirwindowsPlus/releases/tag/v9)
+  listening guides for all eleven effects. Choose **Guide** or press
+  F7 to read each one offline. The audio and controls are unchanged.
+- The [Plus walkthrough](https://robhanlon22.github.io/rsAirwindows/consolidated/#plus)
+  explains how to hear the notes of a chord in a snare hit.
+
 ## [v443](https://github.com/robhanlon22/rsAirwindowsConsolidated/releases/tag/v443) — 2027-01-01
 
 - The [Plus build](README.md#include-plus) now includes

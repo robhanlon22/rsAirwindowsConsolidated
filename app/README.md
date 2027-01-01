@@ -97,6 +97,7 @@ from `--list`.
 | `--help` or `-h` | Show command syntax. |
 
 For the optional effects, build with `cargo xtask-plus package app`.
+Turn down your monitors before playing these files.
 To hear **Spit** on a snare, render a drum loop with **Drive** at 90%
 and **Lifetime** at 12 ms. Change `2=12` to `2=48` and use a second
 output name to hear the distortion last longer on each hit.
