@@ -159,15 +159,16 @@ impl Notes {
             }
             y += 16.;
         };
-        if offline_warning(view.entry.metadata.name).is_some() {
+        let offline = offline_warning(view.entry.metadata.name).is_some();
+        if offline {
             add("Offline test", view.entry.guide);
-            add("My notes", &view.custom);
-        } else {
-            add("My notes", &view.custom);
-            add("What to listen for", view.entry.guide);
         }
-        add("Airwindopedia by Chris Johnson", view.entry.article);
+        add("My notes", &view.custom);
         add("How it works", view.entry.signal_path);
+        add("Airwindopedia by Chris Johnson", view.entry.article);
+        if !offline {
+            add("Operating notes and examples", view.entry.guide);
+        }
         notes.height = y - 13.;
         notes
     }
