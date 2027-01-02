@@ -167,7 +167,7 @@ impl Notes {
         add("How it works", view.entry.signal_path);
         add("Airwindopedia by Chris Johnson", view.entry.article);
         if !offline {
-            add("Operating notes and examples", view.entry.guide);
+            add("Operating notes", view.entry.guide);
         }
         notes.height = y - 13.;
         notes
