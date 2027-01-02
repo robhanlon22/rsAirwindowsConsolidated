@@ -1,21 +1,6 @@
 # rsAirwindows Consolidated
 
-rsAirwindows Consolidated is a plug-in that puts 565 Airwindows audio
-effects in one window. You can try different reverbs, compressors, or
-tape sounds on the same track without replacing the plug-in. The
-standalone app lets you hear the same effects on a WAV file or live
-input without opening your recording software. The optional
-[Plus build](#include-plus) adds eleven more effects.
-
-Search by effect or control name. The built-in **Guide** includes Chris
-Johnson’s Airwindopedia and works offline. Each instance runs one effect.
-To build a chain, use several copies or the
-[individual plug-ins](https://github.com/robhanlon22/rsAirwindows).
-
-This is an experimental, independent Rust port of Paul Walker’s
-[Airwindows Consolidated](https://github.com/baconpaul/airwin2rack).
-Chris Johnson created [Airwindows](https://www.airwindows.com/).
-[Support Chris on Patreon](https://www.patreon.com/airwindows).
+Independent Rust port of Paul Walker’s [Airwindows Consolidated](https://github.com/baconpaul/airwin2rack), using [rsAirwindows](https://github.com/robhanlon22/rsAirwindows) DSP. One processor per instance, selected from 565 effects; optional Plus build adds eleven. Searchable catalog, offline Airwindopedia, presets, standalone WAV/live-input app and VCV Rack module.
 
 [Manual](https://robhanlon22.github.io/rsAirwindows/consolidated/) ·
 [Get started](https://robhanlon22.github.io/rsAirwindows/consolidated/start/) ·
@@ -43,77 +28,48 @@ Install [rustup](https://rustup.rs/) and the tools for your platform.
 | Windows | Visual Studio Build Tools with **Desktop development with C++** and the Windows SDK | CLAP, VST3 |
 | Linux | C++ compiler and [Linux build dependencies](CONTRIBUTING.md#linux-build-dependencies) | CLAP, VST3, LV2 |
 
-From the folder containing `Cargo.toml`, build the standalone app or
-skip to the [plug-in build](#install-a-plug-in).
+From the workspace root:
 
 ```sh
 cargo xtask package app
 ```
 
-Open `dist/rsAirwindowsConsolidated.app` on macOS,
-`dist/rsAirwindowsConsolidated.exe` on Windows, or
-`dist/rsAirwindowsConsolidated` on Linux. See the [app guide](https://robhanlon22.github.io/rsAirwindows/consolidated/#app)
-for WAV playback and live monitoring.
+Standalone app in `dist/`; see [WAV playback and rendering](app/README.md).
 
-Keep **DCVoltage** and **DitherFloat** offline. Stop app playback and
-input monitoring. In a recording program, disconnect the test track
-from the master, sends, and hardware outputs. Use the
-[offline renderer](app/README.md) and inspect the samples without playback.
+**DCVoltage** and **DitherFloat** are for offline measurement only. Use the [offline renderer](app/README.md) with playback and monitoring stopped.
 
 ## Include Plus
 
-The default build includes 565 effects. The `plus` Cargo feature adds
-[11 more](https://robhanlon22.github.io/rsAirwindows/?category=plus)
-from [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus).
-Run this command to package the standalone app and all desktop plug-ins
-for your platform with all 576 effects.
+The `plus` Cargo feature adds eleven [rsAirwindowsPlus](https://github.com/robhanlon22/rsAirwindowsPlus) processors to the catalog.
 
 ```sh
 cargo xtask-plus package
 ```
 
-The two builds share filenames and plug-in IDs. Install only one.
-Keep a Plus build for sessions that use **ClipOnly3Mod**, **Madoggy**,
-**Slew4Mod**, or another Plus effect.
-
-Choose **All effects**, select a Plus effect and open **Guide** to
-read its listening notes offline. The [Plus walkthrough](https://robhanlon22.github.io/rsAirwindows/consolidated/#plus)
-takes you from the attack of a snare to a reverb tuned by a chord.
+Default and Plus builds share plug-in IDs and filenames. Install one.
 
 ## Install a plug-in
 
-For a standard build, run `cargo xtask package`. You can also
-[build one format](CONTRIBUTING.md#build-a-format).
-Copy the files listed in [INSTALL.txt](INSTALL.txt), then rescan for
-**rsAirwindowsConsolidated** under **rsAirwindows**.
+Run `cargo xtask package` or [build one format](CONTRIBUTING.md#build-a-format).
+Install according to [INSTALL.txt](INSTALL.txt). Vendor **rsAirwindows**, name **rsAirwindowsConsolidated**.
 
-For a **32-bit x86 host** on Windows or Linux, use the
-[i686 build](CONTRIBUTING.md#32-bit-hosts). Match the host’s architecture,
-regardless of the audio sample format.
+- [i686](CONTRIBUTING.md#32-bit-hosts): Windows and Linux 32-bit x86 hosts.
+- [VCV Rack 2](rack/README.md): separate Apple silicon and x86-64 Linux build.
 
-For [VCV Rack 2](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-on Apple silicon or x86-64 Linux, [build the Rack package](rack/README.md)
-separately.
-
-If a track has automation, try other effects in a second instance.
-[Automation follows the control’s position](PORTING.md#saved-sessions-and-automation),
-so switching effects can change what a recorded move controls.
+[Automation addresses control slots](PORTING.md#saved-sessions-and-automation), not effect-specific parameter identities. Switching effects can change the target of an existing lane.
 
 ## Verify and contribute
 
 The app and desktop plug-ins share a [Rust engine](engine/README.md)
 and [resizable editor](editor/README.md). See the [porting notes](PORTING.md)
-for timing and saved state, the [validation record](VALIDATION.md) for
-comparisons with the original C++, and [Contributing](CONTRIBUTING.md)
-for host checks. [rsMeter](https://github.com/robhanlon22/rsMeter)
-measures the level and attack of a sound without changing it.
+for timing and saved state, the [validation record](VALIDATION.md) for C++ parity, and [Contributing](CONTRIBUTING.md) for host checks.
 
 ## Credits
 
 Chris Johnson created the effects and wrote the Airwindopedia.
 Paul Walker brought them together in one plug-in and in VCV Rack.
 
-[Airwindows](https://www.airwindows.com/) ·
+[Airwindows](https://www.airwindows.com/) · [Patreon](https://www.patreon.com/airwindows) ·
 [YouTube](https://www.youtube.com/user/airwindows) ·
 [Bluesky](https://bsky.app/profile/airwindows.com) ·
 [GitHub](https://github.com/airwindows) ·

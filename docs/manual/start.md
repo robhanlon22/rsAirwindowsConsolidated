@@ -1,62 +1,22 @@
 # rsAirwindows Consolidated
 
-Consolidated is an audio plug-in that lets you switch between 565
-Airwindows effects on a track. You can compare reverbs, compressors,
-or tape sounds without replacing the plug-in. The standalone app lets
-you [listen to a WAV file](#app) through the same effects.
-
-Each copy runs one effect at a time. To chain effects, add another
-copy or use the [individual plug-ins](https://robhanlon22.github.io/rsAirwindows/start/).
-The optional [Plus build](#plus) adds eleven more effects.
+One Airwindows processor per instance, selected from the built-in catalog. The standalone app processes WAV files and live input through the same engine. The [Plus build](#plus) adds eleven effects.
 
 ![Galactic selected in the Recommended collection with five reverb controls and input and output meters](screens/Galactic.png)
 
 <!-- downloads -->
 
-<h2 id="app">Play a drum loop</h2>
+<h2 id="app">Standalone app</h2>
 
-Start with a beat that leaves some space between snare hits. In your
-recording software, stop playback and mute the track before inserting
-Consolidated. Check that the effect above the dials is [Galactic](#browser).
-Turn down your monitors, unmute the track, and [try the reverb](#check)
-on a loop.
+Open the packaged app in `dist/`. Drag in a mono or stereo WAV, or use **Open WAV** (⌘O / Ctrl+O). **Loop WAV** starts playback, **Pause** retains position, **Stop** rewinds. Playback uses the default output device; see [live input](#monitor).
 
-For the standalone app, use a mono or stereo WAV.
+<h2 id="check">Default effect</h2>
 
-1. [Build the app](https://robhanlon22.github.io/rsAirwindows/consolidated/start/#build),
-   then open `dist/rsAirwindowsConsolidated.app` on macOS,
-   `dist/rsAirwindowsConsolidated.exe` on Windows, or
-   `dist/rsAirwindowsConsolidated` on Linux.
-2. Drop the file onto the window or choose **Open WAV**
-   (<kbd>⌘O</kbd> on macOS, <kbd>Ctrl+O</kbd> elsewhere).
-3. Check the name above the dials. If you changed the startup effect,
-   [choose Galactic](#browser). Turn down your monitors and choose
-   **Loop WAV**.
+[Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/) is the startup effect unless overridden. Its default **Dry/Wet** is 100%; at 20%, the dry and reverb levels are nearly equal. **Bypass** excludes processing and both trims.
 
-**Pause** holds your place. Choose **Loop WAV** to resume or **Stop**
-to start the next loop at the beginning. Playback follows the default
-output device. For a microphone or instrument, see
-[Monitor live input](#monitor).
+<h3 id="render">Offline rendering</h3>
 
-<h2 id="check">Keep the snap of the snare</h2>
-
-[Galactic](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/),
-the default effect, starts with **Dry/Wet** at 100%. You hear only
-the stereo reverb. Listen for the tail of the last hit as the loop
-comes back around.
-
-Click the value under **Dry/Wet**, type `20`, and press Enter.
-The crack of the snare comes back, with the reverb still spreading
-out between hits. At 20%, Galactic gives the original sound and the
-reverb nearly equal weight. Click **Bypass** to hear the beat alone,
-then **Bypassed** to bring the reverb back.
-
-<h3 id="render">Render a WAV with the reverb tail</h3>
-
-Put a mono or stereo `input.wav` at 44.1–192 kHz in the source folder.
-Run this command there. Choose a different name if `hall.wav` already
-exists. Each render starts from factory settings, so include any
-changes you made in the window.
+Example: stereo 32-bit float output at the input rate (44.1–192 kHz, mono or stereo input), including an eight-second tail:
 
 ```sh
 cargo run --locked --release -p rs-consolidated-app -- --render Galactic input.wav hall.wav 5=20 --tail 8
@@ -74,11 +34,7 @@ for normalized values, input and output trims, and file limits.
 
 <h2 id="browser">Choose an effect</h2>
 
-The browser on the left lists effects. The right side shows the
-selected effect’s controls. Switching loads the new effect’s defaults
-and cuts off the previous reverb or echoes. To compare tails, render
-each effect to its own file. If you’ve recorded automation,
-[check what the lanes control](#automation) before you switch.
+Switching effects loads factory defaults and discards the old processor's tail. See [automation](#automation) for control-slot behavior.
 
 Keep [DCVoltage](https://robhanlon22.github.io/rsAirwindows/plugins/dcvoltage/)
 and [DitherFloat](https://robhanlon22.github.io/rsAirwindows/plugins/ditherfloat/)
@@ -98,12 +54,6 @@ uses the selection from the original Airwindows collection. If a name
 is missing from **All effects**, check the **Mono-compatible only**
 filter in the three-dot menu.
 
-Search for `Galactic` in **All effects**. Under **Reverb**, choose
-**Galactic**. The first match can be **GalacticVibe**, a different
-effect. To compare reverbs, try
-[Galactic2](https://robhanlon22.github.io/rsAirwindows/plugins/galactic2/)
-on the same loop.
-
 Use the sidebar button at the top left to hide the browser. Click the
 current effect name to open it again and search.
 
@@ -120,61 +70,13 @@ Press F4 for collections, F6 for categories and F10 for options. Use the
 arrows and Enter to choose a menu item. If your DAW uses these keys,
 click the matching control in the editor.
 
-<h2 id="plus">Try the Plus effects</h2>
+<h2 id="plus">Plus catalog</h2>
 
-The [Plus build](https://robhanlon22.github.io/rsAirwindows/plus/#consolidated)
-adds [eleven effects](https://robhanlon22.github.io/rsAirwindows/?category=plus)
-to **All effects**. Use this build to reopen projects with
-**ClipOnly3Mod**, **Madoggy**, or **Slew4Mod**. These are variations
-on [three Airwindows designs](https://robhanlon22.github.io/rsAirwindows/plus/#variants).
-The other eight effects began in Plus.
-
-Turn down your monitors and play the drum loop through
-[Spit](https://robhanlon22.github.io/rsAirwindows/plugins/spit/?product=consolidated).
-Raise **Drive** to 90% and leave **Residue** at 0%. Turn **Lifetime**
-from 12 to 48 ms. Listen for the crack to spread into the body of
-the snare. Try
-[Friction](https://robhanlon22.github.io/rsAirwindows/plugins/friction/?product=consolidated)
-with a bass line under the drums,
-[Beating](https://robhanlon22.github.io/rsAirwindows/plugins/beating/?product=consolidated)
-on two close pitches, or
-[Fray](https://robhanlon22.github.io/rsAirwindows/plugins/fray/?product=consolidated)
-on a mono synth feeding a stereo track.
-
-For a pitched reverb, turn down a stereo return in your recording
-software. Send a chord and a drum loop to that return. Insert
-Consolidated on the return. Choose
-[Afterimage](https://robhanlon22.github.io/rsAirwindows/plugins/afterimage/?product=consolidated)
-and set **Dry/Wet** to 100% and **Resonance** to 90%. Play the chord
-alone and raise the return. Once you hear the chord ring, set **Hold**
-to **On**. Stop the chord, wait for the tail to fade, then start the
-drums. Listen for the chord in the snare.
-When you reopen the project, play the chord again to set the tuning.
-
-Try [SpectralRuin](https://robhanlon22.github.io/rsAirwindows/plus/#crush)
-on a drum loop. Turn down your monitors first. Raise **Drive** slowly and
-turn **Ruin** all the way up. Use **Output** to match the bypass level.
-Lower **Restore** to hear the kick lose its pitch. Turn it back up
-and raise **Link** from 36% to let the hiss carry between snare hits.
-For the driven sound before any folding or restoration, set **Ruin**
-and **Restore** to 0%.
-
-Consolidated can’t load the old four-control SpectralRuin presets.
-Before updating, record **Drive**, **Tune**, **Ruin**, and **Dry/Wet**
-in the older build. Enter those values in the new one and set
-**Restore** to 0% to hear the old sound.
-
-To compare two ways of separating the cymbal from the room, try
-[TexturePhase and TextureKalman](https://robhanlon22.github.io/rsAirwindows/plus/#texture)
-on the same loop. Choose **Guide** to see what to listen for.
+Enable Plus using `cargo xtask-plus package` or the `plus` Cargo feature. The additional effects appear under **All effects**. See the [Plus reference](https://robhanlon22.github.io/rsAirwindows/plus/) for processor-specific controls, including SpectralRuin and Afterimage. Standard and Plus builds share plug-in IDs.
 
 <h2 id="automation">What happens to automation</h2>
 
-Your recording software remembers each control’s position in the
-list. Galactic’s second control is **Brightness**. If you automate it
-and switch to Galactic2, the same lane now moves **Sustain**. Use
-another copy of Consolidated to keep the first sound and its automation
-intact.
+Automation addresses the numbered control slot, not a processor-specific parameter. Galactic slot 2 is **Brightness**; Galactic2 slot 2 is **Sustain**. Changing processors can therefore repurpose an existing automation lane.
 
 Input and output trims, bypass, and the mono output setting stay with
 each copy. Stop playback before switching between effects with different
@@ -213,23 +115,9 @@ channel setting at the foot of the window to hear either the left channel
 or the average of both. The menu’s **Mono-compatible only** option filters
 the list.
 
-<h2 id="guide">Read the effect guide</h2>
+<h2 id="guide">Offline reference</h2>
 
-Choose **Guide** or press F7. The text takes the place of the controls.
-You can read the listening notes, Chris Johnson’s Airwindopedia entry
-when available, and the signal path offline. For example, try
-[Galactic’s Airwindopedia entry](https://robhanlon22.github.io/rsAirwindows/plugins/galactic/#airwindopedia).
-
-The [Plus effects](#plus) have their own listening guides and signal
-paths. For Chris’s original descriptions of ClipOnly3, Mackity, and
-Slew4, select those names in **All effects**.
-
-Scroll over the text or use ↑, ↓, Page Up and Page Down. Home and
-End jump to the top and bottom. Choose **Controls** or press Escape
-to return. The input and output meters keep running while you read.
-
-You can also [try other effects on a loop](https://robhanlon22.github.io/rsAirwindows/start/#listen)
-or [mix through Console8](https://robhanlon22.github.io/rsAirwindows/start/#console).
+**Guide** (F7) displays listening notes, signal paths, and the original Airwindopedia when available. The meters remain active. Escape or **Controls** returns to the editor.
 
 <h2 id="favorites">Keep favorites and notes</h2>
 

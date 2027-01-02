@@ -1,9 +1,6 @@
 # Play and render WAV files
 
-The [standalone app](../README.md#build) runs one Airwindows effect on
-a looping WAV or live input. The command-line renderer processes a file
-without opening a window or audio device. See [the manual](https://robhanlon22.github.io/rsAirwindows/consolidated/#app)
-to try Galactic on a drum loop.
+Looping WAV and live-input playback through the Consolidated engine. The offline renderer runs without a window or audio device.
 
 ## Compare two effects
 

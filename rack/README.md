@@ -1,13 +1,6 @@
 # rsAirwindows Consolidated for VCV Rack 2
 
-Consolidated is a VCV Rack 2 module that lets you choose from 565
-audio effects without moving your cables. The first ten effect
-parameters have a knob, a depth control, and a control voltage (CV) input.
-
-Run `cargo xtask-plus package rack` with the [Rack SDK](#build) for all
-576 effects. Use this build to reopen patches that use Plus effects,
-including ClipOnly3Mod, Madoggy, and Slew4Mod. The standard build keeps
-the name in the patch and silences the module if the effect is missing.
+VCV Rack 2 module with 565 selectable effects. CV input and depth for the first ten parameters. `cargo xtask-plus package rack` adds eleven Plus effects. Missing effects retain their name in a patch and mute the module.
 
 ## Install the module
 

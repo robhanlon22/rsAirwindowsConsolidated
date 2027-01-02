@@ -1,35 +1,12 @@
 # Consolidated for VCV Rack 2
 
-Consolidated is an effects module for VCV Rack 2. You can switch among
-565 effects while the cables stay in place. The first ten controls
-accept modulation from control voltages (CV). For a separate module
-per effect with a CV input for every control, use
-[rsAirwindows for Rack](https://robhanlon22.github.io/rsAirwindows/rack/).
-The panel follows Rack’s light or dark panel preference.
-
-For all 576 effects, build the module with `cargo xtask-plus package rack`.
-Use this build to reopen patches with any of the
-[Plus effects](https://robhanlon22.github.io/rsAirwindows/?category=plus),
-including **ClipOnly3Mod**, **Madoggy**, and **Slew4Mod**. If a saved
-effect is unavailable, the module keeps its name and stays silent.
+VCV Rack module with a selectable processor and CV inputs for the first ten parameters. [Individual Rack modules](https://robhanlon22.github.io/rsAirwindows/rack/) expose CV on every parameter. The Plus build uses `cargo xtask-plus package rack`. A missing effect retains its name in the patch and mutes the module.
 
 <!-- patch -->
 
-<h2 id="first-patch">Give a snare a reverb tail</h2>
+<h2 id="first-patch">Signal and CV inputs</h2>
 
-1. Set Rack to 44.1–192 kHz and turn down your monitors. Add
-   **rsAirwindows → Consolidated**. A new module opens on **Galactic**.
-2. Patch a snare into **IN L**. For a stereo source, connect **IN R**
-   too. The module treats ±5 V as digital full scale. Connect **OUT L**
-   and **OUT R** to your mixer.
-3. At **Dry/Wet** 100%, you hear the reverb alone. Turn the large
-   **Dry/Wet** knob down to about 20% to bring back the snap of
-   each hit.
-
-To vary the mix, patch a slow sine wave into the CV jack beside
-**Dry/Wet**. Turn the small depth knob a little clockwise from center.
-Listen for the snare to move forward as the reverb recedes. Return
-the depth knob to center to stop the modulation.
+Supported rates: 44.1–192 kHz. ±5 V corresponds to digital full scale. **IN R** follows **IN L** when unpatched. The default effect is Galactic. The small depth knobs scale bipolar CV for their respective controls.
 
 ### Switch effects safely
 
