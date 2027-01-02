@@ -1,10 +1,6 @@
 # Browse effects and edit controls
 
-The Consolidated editor lets you choose an effect on the left and
-adjust it on the right. The plug-in and [standalone app](../app/README.md)
-share the same browser. The app adds playback and monitoring controls.
-The [Rack module](https://robhanlon22.github.io/rsAirwindows/consolidated/rack/)
-has its own panel.
+Shared resizable GPUI editor for standalone and native plug-ins. The app adds transport controls; Rack has a separate panel.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="Galactic-light.png">
